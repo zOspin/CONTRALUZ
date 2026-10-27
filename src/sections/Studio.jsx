@@ -152,7 +152,7 @@ export default function Studio() {
                   </h3>
                 </div>
                 <div className="mt-4 h-px w-full bg-white/10 transition-colors duration-500 group-hover:bg-ember/50" />
-                <p className="mt-4 text-sm leading-relaxed text-bone/60">{f.text}</p>
+                <p className="mt-4 text-sm leading-relaxed text-bone/75">{f.text}</p>
               </div>
             ))}
           </div>
@@ -178,7 +178,7 @@ export default function Studio() {
                 <h3 className="display mt-5 text-[7vw] leading-none text-bone sm:text-[3.4vw] lg:text-[1.5rem]">
                   {p.title}
                 </h3>
-                <p className="mt-4 text-sm leading-relaxed text-bone/60">{p.text}</p>
+                <p className="mt-4 text-sm leading-relaxed text-bone/75">{p.text}</p>
               </li>
             ))}
           </ol>

@@ -116,7 +116,7 @@ export default function Contact() {
                   placeholder={t.namePh}
                   onChange={() => sent && setSent(false)}
                   aria-describedby="contacto-error"
-                  className="mt-3 w-full border-b border-white/15 bg-transparent pb-3 text-lg text-bone placeholder:text-smoke/60 transition-colors focus:border-ember focus:outline-none"
+                  className="mt-3 w-full border-b border-white/15 bg-transparent pb-3 text-lg text-bone placeholder:text-smoke/80 transition-colors focus:border-ember focus:outline-none"
                 />
               </div>
 
@@ -133,7 +133,7 @@ export default function Contact() {
                   placeholder={t.emailPh}
                   onChange={() => sent && setSent(false)}
                   aria-describedby="contacto-error"
-                  className="mt-3 w-full border-b border-white/15 bg-transparent pb-3 text-lg text-bone placeholder:text-smoke/60 transition-colors focus:border-ember focus:outline-none"
+                  className="mt-3 w-full border-b border-white/15 bg-transparent pb-3 text-lg text-bone placeholder:text-smoke/80 transition-colors focus:border-ember focus:outline-none"
                 />
               </div>
 
@@ -150,7 +150,7 @@ export default function Contact() {
                   placeholder={t.msgPh}
                   onChange={() => sent && setSent(false)}
                   aria-describedby="contacto-error"
-                  className="mt-3 w-full resize-none border-b border-white/15 bg-transparent pb-3 text-lg leading-relaxed text-bone placeholder:text-smoke/60 transition-colors focus:border-ember focus:outline-none"
+                  className="mt-3 w-full resize-none border-b border-white/15 bg-transparent pb-3 text-lg leading-relaxed text-bone placeholder:text-smoke/80 transition-colors focus:border-ember focus:outline-none"
                 />
               </div>
 

@@ -11,7 +11,7 @@ export default {
         ash: '#2a2a2a',
         // Texto — blanco hueso, no blanco puro. Menos clinical, más papel.
         bone: '#ece8e1',
-        smoke: '#8a857d',
+        smoke: '#a19c93',
         ember: '#d9a15b',
         emberDim: '#a87c42',
       },

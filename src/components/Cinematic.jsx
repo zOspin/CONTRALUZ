@@ -7,6 +7,7 @@ import {
   easeIn,
   easeOut,
 } from 'framer-motion';
+import gsap from 'gsap';
 import { useLenisScrollBridge } from '../hooks/useScrollBridge';
 import SmartImage from './SmartImage';
 import { projects, localizeProject } from '../data/projects';
@@ -36,11 +37,21 @@ import { useLang, UI } from '../context/LanguageContext';
  * `currentTime` y las fotos dejan de usarse. Los titulos y el indice siguen
  * igual, repartidos en N tramos. Para que el scrub sea fluido el MP4 debe ir
  * con keyframes densos (ffmpeg -g 1 o -g 2) y sin audio.
+ *
+ * APERTURA
+ * --------
+ * El primer plano es el edificio (sin proyecto ni titulo). Encima, al
+ * terminar la intro del logo, corre el video portafolio (de la Tierra a
+ * Medellin hasta el edificio) con el scroll bloqueado. La foto es el ultimo
+ * cuadro del video con el mismo encuadre: los ultimos 2s el video se acerca,
+ * la foto toma el relevo a la misma escala, sigue el empuje y se detiene.
+ * Desde ahi el scroll arranca el recorrido normal.
  */
 
 // Orden del recorrido. `focus` es el punto (en % de la imagen) por donde
 // entra la camara: el foco de luz que "abre" el paso al siguiente espacio.
 const SHOTS = [
+  { src: '/proyectos/edificio.jpg', projectId: null, focus: [50, 50] },
   { src: '/proyectos/liuto-01.jpg', projectId: 'liuto', focus: [52, 52] },
   { src: '/proyectos/hecate-01.jpg', projectId: 'luz-de-hecate', focus: [74, 37] },
   // Mas planos (por ahora fuera del recorrido, siguen en el portafolio):
@@ -50,6 +61,13 @@ const SHOTS = [
   // { src: '/proyectos/spa-03.jpg', projectId: 'spa', focus: [49, 47] },
   // { src: '/proyectos/liuto-04.jpg', projectId: 'liuto', focus: [41, 62] },
 ];
+
+/** Video de apertura: corre una vez, al terminar la intro del logo. */
+// Acercamiento de los ultimos 2s del video; la foto lo retoma desde ahi.
+const EMPUJE = 1.08;
+const APERTURA = { src: '/intro/portafolio.mp4' };
+// Solo la primera vez por visita: al volver desde un proyecto ya no se repite.
+let aperturaVista = false;
 
 /** Video del recorrido. null = recorrido con fotos. Ej: { src: '/recorrido/recorrido.mp4', poster: '/proyectos/liuto-01.jpg' } */
 const VIDEO = null;
@@ -107,15 +125,17 @@ function CineShot({ progress, index, shot, alt, calma }) {
         transformOrigin: `${shot.focus[0]}% ${shot.focus[1]}%`,
       }}
     >
-      <SmartImage
-        base={shot.src}
-        alt={alt}
-        className="h-full w-full object-cover"
-        style={{ objectPosition: `${shot.focus[0]}% ${shot.focus[1]}%` }}
-        eager={index === 0}
-        sizes="100vw"
-        fetchPriority={index === 0 ? 'high' : 'low'}
-      />
+      <div className="h-full w-full" data-apertura-foto={isFirst ? '' : undefined}>
+        <SmartImage
+          base={shot.src}
+          alt={alt}
+          className="h-full w-full object-cover"
+          style={{ objectPosition: `${shot.focus[0]}% ${shot.focus[1]}%` }}
+          eager={index === 0}
+          sizes="100vw"
+          fetchPriority={index === 0 ? 'high' : 'low'}
+        />
+      </div>
     </motion.div>
   );
 }
@@ -155,6 +175,140 @@ function CineCaption({ progress, index, caption, calma }) {
           </p>
         </div>
       </motion.div>
+    </div>
+  );
+}
+
+/**
+ * Video de apertura sobre el primer plano. Bloquea el scroll mientras corre;
+ * en los ultimos 2s el video sigue acercandose y al terminar se funde en la
+ * foto del edificio, que continua el mismo empuje y se detiene.
+ */
+function Apertura({ calma }) {
+  const root = useRef(null);
+  const ref = useRef(null);
+  // Con #seccion en la URL (ej. desde "Hablemos") se va directo, sin video.
+  const [activa, setActiva] = useState(!aperturaVista && !window.location.hash);
+
+  useEffect(() => {
+    if (!activa) return;
+    const v = ref.current;
+    if (!v) return;
+    const lenis = () => window.__lenis;
+    let empuje;
+    let terminado = false;
+
+    // Bloqueo de scroll propio: lenis.stop() no frena la rueda nativa en
+    // todos los navegadores. Rueda, toque y teclas de desplazamiento.
+    const TECLAS = new Set(['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' ']);
+    const frenar = (e) => {
+      if (e.type === 'keydown' && !TECLAS.has(e.key)) return;
+      e.preventDefault();
+    };
+    const bloquear = (si) => {
+      const fn = si ? 'addEventListener' : 'removeEventListener';
+      window[fn]('wheel', frenar, { passive: false });
+      window[fn]('touchmove', frenar, { passive: false });
+      window[fn]('keydown', frenar);
+      if (si) lenis()?.stop();
+      else lenis()?.start();
+    };
+
+    const terminar = () => {
+      if (terminado) return;
+      terminado = true;
+      aperturaVista = true;
+      const foto = document.querySelector('[data-apertura-foto]');
+      const tl = gsap.timeline({
+        onComplete: () => {
+          bloquear(false);
+          setActiva(false);
+        },
+      });
+      // La foto entra ya acercada y sigue avanzando hasta quedar quieta.
+      if (foto && !calma) {
+        tl.fromTo(
+          foto,
+          { scale: EMPUJE, transformOrigin: '50% 50%' },
+          { scale: EMPUJE * 1.05, duration: 3, ease: 'power2.out' },
+          0
+        );
+      }
+      // La foto es el ultimo cuadro del video: el fundido es corto e invisible.
+      tl.to(root.current, { opacity: 0, duration: 0.6, ease: 'power1.inOut' }, 0);
+    };
+
+    const arrancar = () => {
+      bloquear(true);
+      window.scrollTo(0, 0);
+      v.muted = false;
+      v.play().catch(() => {
+        v.muted = true;
+        v.play().catch(terminar);
+      });
+    };
+
+    // Ultimos 2s: el video se sigue acercando para empalmar con la foto.
+    const onTime = () => {
+      if (empuje || !v.duration) return;
+      const resta = v.duration - v.currentTime;
+      if (resta < 2) {
+        empuje = gsap.to(v, { scale: calma ? 1 : EMPUJE, duration: resta, ease: 'power1.in', transformOrigin: '50% 50%' });
+        // Los mismos velos que oscurecen las fotos del recorrido: el video
+        // llega con la misma luz que la foto y el relevo no salta.
+        gsap.to(root.current.querySelector('[data-apertura-velo]'), { opacity: 1, duration: resta, ease: 'power1.inOut' });
+      }
+    };
+
+    // Un toque o tecla activa el sonido si arranco en silencio.
+    const sonido = () => {
+      if (v.muted) v.muted = false;
+    };
+
+    v.addEventListener('timeupdate', onTime);
+    v.addEventListener('ended', terminar);
+    v.addEventListener('error', terminar);
+    window.addEventListener('pointerdown', sonido);
+    window.addEventListener('keydown', sonido);
+
+    // Un instante despues del aviso: al desmontarse, el preloader reactiva
+    // Lenis y pisaria el bloqueo.
+    let espera;
+    const listo = () => {
+      espera = setTimeout(arrancar, 60);
+    };
+    if (window.__introFin) listo();
+    else window.addEventListener('contraluz:intro-fin', listo, { once: true });
+
+    return () => {
+      v.removeEventListener('timeupdate', onTime);
+      v.removeEventListener('ended', terminar);
+      v.removeEventListener('error', terminar);
+      window.removeEventListener('pointerdown', sonido);
+      window.removeEventListener('keydown', sonido);
+      window.removeEventListener('contraluz:intro-fin', listo);
+      clearTimeout(espera);
+      empuje?.kill();
+      bloquear(false);
+    };
+  }, [activa, calma]);
+
+  if (!activa) return null;
+  return (
+    <div ref={root} className="absolute inset-0 z-30 bg-void" aria-hidden="true">
+      <video
+        ref={ref}
+        src={APERTURA.src}
+        playsInline
+        preload="auto"
+        className="h-full w-full object-cover will-change-transform"
+      />
+      {/* Copia de los velos del recorrido; aparece en los ultimos 2s */}
+      <div data-apertura-velo className="pointer-events-none absolute inset-0 opacity-0">
+        <div className="absolute inset-0 bg-gradient-to-t from-void/70 via-transparent to-void/40" />
+        <div className="absolute inset-0 hidden bg-gradient-to-r from-void/75 via-void/20 to-transparent md:block" />
+        <div className="absolute inset-y-0 right-0 hidden w-[32%] bg-gradient-to-l from-void/70 to-transparent md:block" />
+      </div>
     </div>
   );
 }
@@ -298,7 +452,7 @@ export default function Cinematic({ lenisRef }) {
                     data-cursor="hover"
                     aria-current={active ? 'true' : undefined}
                     className={`group inline-flex min-h-[44px] items-center gap-3 font-mono text-[11px] uppercase tracking-wide2 transition-colors duration-500 ${
-                      active ? 'text-ember' : 'text-bone/60 hover:text-bone'
+                      active ? 'text-ember' : 'text-bone/75 hover:text-bone'
                     }`}
                   >
                     {p.name}
@@ -315,6 +469,9 @@ export default function Cinematic({ lenisRef }) {
             })}
           </ul>
         </nav>
+
+        {/* Apertura: video portafolio sobre la foto del edificio */}
+        {!VIDEO && <Apertura calma={prefersReduced} />}
 
         {/* Barras letterbox */}
         <motion.div

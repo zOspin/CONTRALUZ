@@ -78,7 +78,7 @@
   }
 
   .label {
-    @apply font-mono text-[10px] uppercase tracking-wide3 text-smoke;
+    @apply font-mono text-[11px] uppercase tracking-wide3 text-smoke;
   }
 
   /* El detalle en acento ámbar — usado con moderación. */

@@ -187,6 +187,27 @@ export default function ProjectDetail() {
         </div>
       </section>
 
+      {/* Llamado a la accion: del proyecto al contacto. */}
+      <section className="shell mt-24 md:mt-36">
+        <Link
+          to="/#contacto"
+          className="group block border border-white/10 px-6 py-12 transition-colors duration-500 hover:border-ember/50 md:px-14 md:py-16"
+          data-cursor="hover"
+        >
+          <span className="label text-ember">{t.ctaKicker}</span>
+          <div className="mt-5 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+            <div>
+              <h2 className="display text-[14vw] leading-none sm:text-[9vw] md:text-[5vw] lg:text-[4.5rem]">
+                {t.ctaTitle}
+                <span className="slash"> →</span>
+              </h2>
+              <p className="mt-4 max-w-md text-base leading-relaxed text-bone/75">{t.ctaText}</p>
+            </div>
+            <span className="h-px w-16 bg-ember transition-[width] duration-500 group-hover:w-32" aria-hidden="true" />
+          </div>
+        </Link>
+      </section>
+
       <Lightbox
         images={project.gallery}
         index={visor}

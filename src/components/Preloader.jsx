@@ -44,6 +44,9 @@ export default function Preloader({ onDone }) {
           v?.pause();
           window.__lenis?.start();
           onDone?.();
+          // Aviso para la apertura del recorrido (video portafolio).
+          window.__introFin = true;
+          window.dispatchEvent(new Event('contraluz:intro-fin'));
         },
       })
       .to(el, { opacity: 0, duration: 0.9, ease: 'power2.inOut' })

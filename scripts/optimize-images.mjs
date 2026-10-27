@@ -2,6 +2,7 @@
 //   <base>.jpg / .webp          1920 max (q86 / q84)
 //   <base>-960.jpg / -960.webp   960 (q80 / q78)
 //   <base>-2560.jpg / .webp      solo si el original mide 2560+ (q82 / q80)
+//   <base>-3840.jpg / .webp      solo si el original mide 3840+ (q84 / q82)
 // y escribe src/data/imagenesGrandes.js con las bases que tienen 2560.
 // Siempre desde el original: recomprimir lo ya comprimido degrada la foto.
 // Uso: node scripts/optimize-images.mjs
@@ -16,6 +17,7 @@ const OUT = join(ROOT, 'public', 'proyectos');
 
 const files = (await readdir(SRC)).filter((f) => /\.(jpe?g|png)$/i.test(f));
 const grandes = [];
+const ultra = [];
 let total = 0;
 
 for (const f of files) {
@@ -35,15 +37,22 @@ for (const f of files) {
       [`${base}-2560.webp`, 2560, (s) => s.webp({ quality: 80, smartSubsample: true })]
     );
   }
+  if (width >= 3840) {
+    ultra.push(`/proyectos/${base}.jpg`);
+    salida.push(
+      [`${base}-3840.jpg`, 3840, (s) => s.jpeg({ quality: 84, mozjpeg: true })],
+      [`${base}-3840.webp`, 3840, (s) => s.webp({ quality: 82, smartSubsample: true })]
+    );
+  }
   for (const [nombre, w, fmt] of salida) {
     await fmt(sharp(src).resize({ width: w, withoutEnlargement: true })).toFile(join(OUT, nombre));
     total += (await stat(join(OUT, nombre))).size;
   }
-  console.log(`${base}: ${width}px -> ${width >= 2560 ? '2560 + ' : ''}1920 + 960`);
+  console.log(`${base}: ${width}px -> ${width >= 3840 ? '3840 + ' : ''}${width >= 2560 ? '2560 + ' : ''}1920 + 960`);
 }
 
 await writeFile(
   join(ROOT, 'src', 'data', 'imagenesGrandes.js'),
-  `// Generado por scripts/optimize-images.mjs: fotos con version -2560.\nexport const IMAGENES_GRANDES = new Set(${JSON.stringify(grandes.sort(), null, 2)});\n`
+  `// Generado por scripts/optimize-images.mjs: fotos con version -2560.\nexport const IMAGENES_GRANDES = new Set(${JSON.stringify(grandes.sort(), null, 2)});\n\n// Fotos con original 4K real (3840 px): tienen version -3840.\nexport const IMAGENES_4K = new Set(${JSON.stringify(ultra.sort(), null, 2)});\n`
 );
 console.log(`${files.length} fotos, ${(total / 1048576).toFixed(1)} MB en total`);

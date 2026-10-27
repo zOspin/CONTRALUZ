@@ -24,7 +24,7 @@ export default function Home({ lenisRef, scrollTo }) {
   useEffect(() => {
     if (!location.hash) return;
     const id = location.hash.slice(1);
-    const t = setTimeout(() => {
+    const ir = () => {
       const target = document.getElementById(id);
       if (!target) return;
       if (scrollTo) scrollTo(target, { offset: -10 });
@@ -33,8 +33,15 @@ export default function Home({ lenisRef, scrollTo }) {
         if (lenis) lenis.scrollTo(target, { duration: 1.6, offset: -10 });
         else target.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
-    }, 150);
-    return () => clearTimeout(t);
+    };
+    // Segundo intento: al llegar desde otra pagina el layout sigue creciendo
+    // (pines de ScrollTrigger, imagenes) y la seccion queda mas abajo.
+    const t = setTimeout(ir, 150);
+    const t2 = setTimeout(ir, 1000);
+    return () => {
+      clearTimeout(t);
+      clearTimeout(t2);
+    };
   }, [location.hash, lenisRef, scrollTo]);
 
   return (
