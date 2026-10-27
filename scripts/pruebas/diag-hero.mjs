@@ -1,5 +1,5 @@
 // Diagnostico del solapamiento del hero: opacidades computadas y progreso.
-// Uso: node scripts/diag-hero.mjs
+// Uso: node scripts/pruebas/diag-hero.mjs
 import { chromium } from 'playwright-core';
 
 const URL = process.env.SHOT_URL || 'http://127.0.0.1:5174/';

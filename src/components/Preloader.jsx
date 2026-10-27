@@ -8,7 +8,7 @@ import { useLang } from '../context/LanguageContext';
  * Medellin opacado.
  *
  *   public/intro/logo-h.mp4 / logo-v.mp4  1920x1080 y 1080x1920, ~7s
- *     (video/src/IntroLogo.tsx, con el audio de Logo-Fondo/Logo.mp4)
+ *     (video/src/IntroLogo.tsx, con el audio de material-fuente/logos-y-fondos/Logo.mp4)
  *   public/intro/fondo-h.webp / fondo-v.webp  mapa ampliado x3 y re-entintado
  *
  * Pantalla horizontal -> versiones horizontales; vertical -> verticales. El

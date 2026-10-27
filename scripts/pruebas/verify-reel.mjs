@@ -1,5 +1,5 @@
 // Mide el ritmo del reel: altura de pista y fracciones de fundido por plano.
-// Uso: node scripts/verify-reel.mjs
+// Uso: node scripts/pruebas/verify-reel.mjs
 import { chromium } from 'playwright-core';
 
 const URL = process.env.SHOT_URL || 'http://127.0.0.1:5174/';

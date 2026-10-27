@@ -1,5 +1,5 @@
 // Version del logo para tamanos pequenos (barra de navegacion, cabecera del reel).
-// Uso: node scripts/logo-compacto.mjs
+// Uso: node scripts/imagenes/logo-compacto.mjs
 //
 // En el original, los trazos de "LUZ" miden ~6 px contra ~35 px de "CONTR".
 // A 150-280 px de ancho quedan por debajo de 1 px y se pierden. Aqui se
@@ -9,7 +9,7 @@ import sharp from 'sharp';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'public', 'logo');
+const DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'public', 'logo');
 const RADIO = 5; // px a resolucion completa: 6-7 px -> ~17 px
 
 const { data, info } = await sharp(join(DIR, 'contraluz.png'))

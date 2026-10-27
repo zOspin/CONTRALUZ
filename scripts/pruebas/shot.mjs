@@ -1,5 +1,5 @@
-// Captura dos planos de la cinematica (mitad del reel).
-// Uso: node scripts/shot_reel.mjs
+// Captura preloader (1.5s) y hero final (6s) de CONTRALUZ.
+// Uso: node scripts/pruebas/shot.mjs
 import { chromium } from 'playwright-core';
 
 const URL = process.env.SHOT_URL || 'http://127.0.0.1:5174/';
@@ -9,12 +9,12 @@ const EXE = 'C:/Users/user/AppData/Local/ms-playwright/chromium_headless_shell-1
 const browser = await chromium.launch({ executablePath: EXE });
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 await page.goto(URL, { waitUntil: 'networkidle' });
-await page.waitForTimeout(4200); // preloader fuera
-await page.evaluate(() => window.__lenis?.scrollTo(window.innerHeight * 1.4, { immediate: true }));
-await page.waitForTimeout(1000);
-await page.screenshot({ path: `${OUT}/shot_reel1.png` });
-await page.evaluate(() => window.__lenis?.scrollTo(window.innerHeight * 2.6, { immediate: true }));
-await page.waitForTimeout(1000);
-await page.screenshot({ path: `${OUT}/shot_reel2.png` });
+// Preloader por etapas: palabra primero, resto despues.
+const t1 = Number(process.env.SHOT_T1 || 700);
+const t2 = Number(process.env.SHOT_T2 || 2400);
+await page.waitForTimeout(t1);
+await page.screenshot({ path: `${OUT}/shot_pre.png` });
+await page.waitForTimeout(t2 - t1);
+await page.screenshot({ path: `${OUT}/shot_hero.png` });
 await browser.close();
 console.log('OK');

@@ -1,5 +1,5 @@
 // Verifica hero: una sola escena visible, sin choques, en N viewports.
-// Uso: node scripts/verify-hero.mjs
+// Uso: node scripts/pruebas/verify-hero.mjs
 import { chromium } from 'playwright-core';
 
 const URL = process.env.SHOT_URL || 'http://127.0.0.1:5174/';

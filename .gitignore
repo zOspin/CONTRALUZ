@@ -21,10 +21,14 @@ Thumbs.db
 
 # Locales / herramienta del agente
 .opencode/
+.claude/
 Open-Generative-AI/
+herramientas/Open-Generative-AI/
 
 # Playwright (capturas locales)
 ms-playwright/
 
-# Renders originales (fuente de scripts/optimize-images.mjs); no se publican
+# Material fuente (renders originales, logos, documentos): no se publica.
+# Los renders son la fuente de scripts/imagenes/optimize-images.mjs.
+material-fuente/
 originales/

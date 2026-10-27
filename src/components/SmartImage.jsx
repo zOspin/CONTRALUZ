@@ -3,7 +3,7 @@ import { IMAGENES_GRANDES, IMAGENES_4K } from '../data/imagenesGrandes';
 /**
  * SmartImage — <picture> responsive: WebP + srcset por ancho, JPG de respaldo.
  * `base` es la ruta .jpg (ej. '/proyectos/liuto-01.jpg'); se derivan
- * `.webp`, `-960.webp` y `-960.jpg` generados por scripts/optimize-images.mjs,
+ * `.webp`, `-960.webp` y `-960.jpg` generados por scripts/imagenes/optimize-images.mjs,
  * `-2560` en las fotos cuyo original lo permite (pantallas 2K) y `-3840`
  * en las que tienen original 4K real (pantallas 4K y celulares de alta densidad).
  */

@@ -21,6 +21,33 @@ npm run build    # bundle de produccion en dist/
 npm run preview  # sirve dist/ localmente
 ```
 
+## Estructura de carpetas
+
+```
+CONTRALUZ/
+├── src/                    Código del sitio (componentes, secciones, páginas, datos)
+├── public/                 Lo que se publica: imágenes optimizadas, intro, logos
+├── scripts/
+│   ├── imagenes/           Exportar renders (optimize-images.mjs) y logo compacto
+│   └── pruebas/            Verificaciones con navegador: responsive, hero, auditoría
+├── material-fuente/        NO se publica ni va a Git
+│   ├── originales/         Renders en máxima resolución (fuente del exportador)
+│   ├── logos-y-fondos/     Logo, fondos y videos base
+│   └── documentos/         Información del estudio
+├── video/                  Proyecto Remotion del video de intro (tiene su propio package.json)
+└── (configuración en la raíz: vite, tailwind, vercel, package.json)
+```
+
+`material-fuente/` está en `.gitignore`: en un clon nuevo hay que crearla a mano.
+Los renders originales se leen de `material-fuente/originales/proyectos/` (si todavía
+existe `originales/` en la raíz, el script usa esa).
+
+Exportar las imágenes del sitio desde los renders originales:
+
+```bash
+node scripts/imagenes/optimize-images.mjs
+```
+
 ## Qué editar y dónde
 
 | Quiero cambiar... | Archivo |

@@ -1,5 +1,5 @@
 // Auditoria funcional: errores consola, requests fallidos, overflow, rutas.
-// Uso: node scripts/audit.mjs
+// Uso: node scripts/pruebas/audit.mjs
 import { chromium } from 'playwright-core';
 
 const URL = process.env.SHOT_URL || 'http://127.0.0.1:5174/';

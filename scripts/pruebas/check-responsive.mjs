@@ -1,5 +1,5 @@
 // Chequeo responsive: overflow-x y render en 360 / 768 / 1440 / 2560.
-// Uso: node scripts/check-responsive.mjs
+// Uso: node scripts/pruebas/check-responsive.mjs
 import { chromium } from 'playwright-core';
 
 const URL = process.env.SHOT_URL || 'http://127.0.0.1:5174/';
