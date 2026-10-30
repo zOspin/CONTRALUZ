@@ -32,10 +32,15 @@ import { useReducedMotion, useCoarse } from '../hooks/useMedia';
  * movimiento, baja la resolucion si los cuadros tardan y todo se libera al
  * desmontar. La malla solo da el volumen: el detalle sale de la textura.
  *
- * Scroll: en lo alto de la pagina, la rueda sobre el mapa acerca al pin mas
- * cercano al mouse e inclina la vista hasta un plano 3D; hacia arriba se aleja.
- * Con el zoom al maximo, seguir bajando pasa a la siguiente seccion. En pantallas
- * tactiles el dedo mueve la pagina: solo botones y toque en la miniatura.
+ * Scroll: la seccion de la portada es mas alta que la pantalla y el mapa se queda
+ * fijo. Al bajar (`avance` de 0 a 1) pasa del encuadre junto al logo al mapa
+ * completo centrado, y ahi se detiene un tramo.
+ *
+ * Rueda: en esas dos paradas y con el mouse sobre el mapa, acerca al pin mas
+ * cercano e inclina la vista hasta un plano 3D; hacia arriba se aleja. Con el zoom
+ * al maximo, seguir bajando mueve la pagina. Fuera del mapa (junto al logo, arriba
+ * o abajo de el) la rueda siempre mueve la pagina. En pantallas tactiles el dedo
+ * mueve la pagina: solo botones y toque en la miniatura.
  */
 
 const VOID = 0x0a0a0a;
@@ -49,7 +54,10 @@ const ALTO_PX = 22;
 // Acercamiento con la rueda.
 const DIST_CERCA = 45; // distancia final de la camara, en grados del mapa
 const POLAR_LEJOS = 0.62;
+const POLAR_MAPA = 0.5; // el mapa completo, mas de frente
 const POLAR_CERCA = 1.08; // mas inclinado: el plano 3D
+const LAT_SUR = -62; // el terreno termina aqui, sin Antartida
+const LAT_NORTE = 84;
 const RUEDA = 0.0008; // avance de zoom por pixel de rueda
 const RUEDA_MAX = 120; // tope por evento: una rueda de pasos no da saltos
 const RESORTE = 5.5; // rapidez con que el zoom alcanza su meta
@@ -95,6 +103,7 @@ export default function MapaRelieve() {
   const stage = useRef(null);
   const miniaturas = useRef({});
   const franja = useRef(null);
+  const franjaMovil = useRef(null);
   const api = useRef({});
   const [listo, setListo] = useState(false);
   const navigate = useNavigate();
@@ -389,15 +398,37 @@ export default function MapaRelieve() {
       vuelo = null;
       tocado = true;
     });
+    // Avance del scroll: 0 junto al logo, 1 el mapa completo centrado.
+    const recorrido = el.closest('[data-recorrido]');
+    let avance = 0;
+    let avanceMeta = 0;
+    let aparcado = true; // en una de las dos paradas: ahi la rueda hace zoom
+    const leerAvance = () => {
+      const r = recorrido.getBoundingClientRect();
+      const alto = el.clientHeight || 1;
+      avanceMeta = clamp(-r.top / alto, 0, 1);
+      aparcado = r.top > -2 || (avanceMeta >= 1 && r.bottom >= alto - 2);
+    };
     // Unidades del mundo visibles a lo ancho de la pantalla, y donde cae el
     // centro del encuadre: a la derecha en PC, abajo del logo en vertical.
-    const encuadre = () => (camera.aspect < 1 ? { ancho: 270, cx: 0.5, cy: 0.6 } : { ancho: 400, cx: 0.73, cy: 0.5 });
+    const encuadre = () => {
+      const ini = camera.aspect < 1 ? { ancho: 270, cx: 0.5, cy: 0.6 } : { ancho: 400, cx: 0.73, cy: 0.5 };
+      const fin = { ancho: camera.aspect < 1 ? 380 : 430, cx: 0.5, cy: 0.5 };
+      const k = smooth(0, 1, avance);
+      return {
+        ancho: ini.ancho + (fin.ancho - ini.ancho) * k,
+        cx: ini.cx + (fin.cx - ini.cx) * k,
+        cy: ini.cy + (fin.cy - ini.cy) * k,
+      };
+    };
     function vistaInicial() {
       const vf = THREE.MathUtils.degToRad(camera.fov);
       const hf = 2 * Math.atan(Math.tan(vf / 2) * camera.aspect);
       const d = encuadre().ancho / 2 / Math.tan(hf / 2);
-      const tt = new THREE.Vector3(19, 0, -2); // entre Medellin y Hong Kong
-      return { t: tt, d, p: tt.clone().add(new THREE.Vector3().setFromSphericalCoords(d, 0.62, 0)) };
+      const k = smooth(0, 1, avance);
+      // De entre Medellin y Hong Kong al centro de la tierra firme.
+      const tt = new THREE.Vector3(19 * (1 - k), 0, -2 - 9 * k);
+      return { t: tt, d, p: tt.clone().add(new THREE.Vector3().setFromSphericalCoords(d, polarEn(0), 0)) };
     }
     // Acercamiento: `nivel` (0 lejos, 1 cerca) es la meta y `nivelSuave` lo sigue.
     let nivel = 0;
@@ -429,19 +460,26 @@ export default function MapaRelieve() {
       tocado = nivel > 0;
       despertar();
     };
-    const polarEn = (n) => POLAR_LEJOS + (POLAR_CERCA - POLAR_LEJOS) * smooth(0.2, 1, n);
-    function aplicarNivel(antes) {
+    const polarEn = (n, a = avance) => {
+      const base = POLAR_LEJOS + (POLAR_MAPA - POLAR_LEJOS) * smooth(0, 1, a);
+      return base + (POLAR_CERCA - base) * smooth(0.2, 1, n);
+    };
+    function aplicarNivel(antes, avanceAntes = avance, dt = 0) {
       const vista = vistaInicial();
-      // Respeta la inclinacion que el usuario le dio arrastrando.
-      const extra = controls.getPolarAngle() - polarEn(antes);
+      // Respeta el giro que el usuario le dio arrastrando; al bajar, se endereza.
+      let extra = controls.getPolarAngle() - polarEn(antes, avanceAntes);
+      let giro = controls.getAzimuthalAngle();
+      if (avanceAntes !== avance) {
+        const k = Math.exp(-dt * 8);
+        extra *= k;
+        giro *= k;
+      }
       const dist = vista.d * Math.pow(DIST_CERCA / vista.d, nivelSuave);
       const k = (vista.d - dist) / (vista.d - DIST_CERCA);
       const polar = clamp(polarEn(nivelSuave) + extra, controls.minPolarAngle, controls.maxPolarAngle);
       controls.target.copy(vista.t);
       if (foco) controls.target.lerp(foco.g.position, k);
-      camera.position
-        .copy(controls.target)
-        .add(new THREE.Vector3().setFromSphericalCoords(dist, polar, controls.getAzimuthalAngle()));
+      camera.position.copy(controls.target).add(new THREE.Vector3().setFromSphericalCoords(dist, polar, giro));
     }
     api.current = {
       acercar: () => acercarA(nivel + 0.25),
@@ -502,10 +540,28 @@ export default function MapaRelieve() {
       const id = pinEn(e);
       if (id) navRef.current(infoRef.current(id).href);
     };
-    // La rueda acerca o aleja mientras la pagina esta arriba. stopPropagation:
+    // El mapa en pantalla: junto al logo, o arriba y abajo de la tierra, no cuenta.
+    const enRango = (x, y) => {
+      const r = el.getBoundingClientRect();
+      if (x - r.left < topeLogo()) return false;
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+      [-180, 180].forEach((lon) =>
+        [LAT_SUR, LAT_NORTE].forEach((lat) => {
+          v.set(marco.toX(lon), 0, marco.toZ(lat)).project(camera);
+          const sx = (v.x * 0.5 + 0.5) * anchoEl;
+          const sy = (-v.y * 0.5 + 0.5) * altoEl;
+          x0 = Math.min(x0, sx);
+          x1 = Math.max(x1, sx);
+          y0 = Math.min(y0, sy);
+          y1 = Math.max(y1, sy);
+        })
+      );
+      return x - r.left > x0 && x - r.left < x1 && y - r.top > y0 && y - r.top < y1;
+    };
+    // La rueda acerca o aleja sobre el mapa, en las paradas. stopPropagation:
     // Lenis escucha en window y no debe mover la pagina a la vez.
     const onWheel = (e) => {
-      if (coarse || !t0 || window.scrollY > 2) return;
+      if (coarse || !t0 || !aparcado || !enRango(e.clientX, e.clientY)) return;
       const dy = clamp(e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY, -RUEDA_MAX, RUEDA_MAX);
       if (!dy) return;
       if (dy < 0 && nivel <= 0) return;
@@ -526,8 +582,14 @@ export default function MapaRelieve() {
 
     /* ---------- tamano ---------- */
     let finLogo = 0; // borde derecho del logo; a la izquierda no va ninguna miniatura
+    const topeLogo = () => (avance < 0.35 ? finLogo : 0); // al bajar, el logo ya se fue
     let anchoEl = 1;
     let altoEl = 1;
+    const aplicarEncuadre = () => {
+      const { cx, cy } = encuadre();
+      camera.setViewOffset(anchoEl, altoEl, anchoEl * (0.5 - cx), altoEl * (0.5 - cy), anchoEl, altoEl);
+      camera.updateProjectionMatrix();
+    };
     const medir = () => {
       const w = el.clientWidth, h = el.clientHeight;
       if (!w || !h) return;
@@ -536,11 +598,12 @@ export default function MapaRelieve() {
       pines.forEach((pin) => (pin.etAncho = 0));
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
-      const { cx, cy } = encuadre();
-      camera.setViewOffset(w, h, w * (0.5 - cx), h * (0.5 - cy), w, h);
-      camera.updateProjectionMatrix();
+      leerAvance();
+      avance = avanceMeta;
+      aplicarEncuadre();
       const vista = vistaInicial();
-      controls.maxDistance = vista.d * 1.05;
+      // La distancia mayor de las dos paradas: el mapa completo.
+      controls.maxDistance = (430 / 2 / (tanVf() * camera.aspect)) * 1.05;
       // Con el contenedor del logo y su ancho: el logo mismo puede estar en
       // plena animacion de entrada. En vertical el logo va arriba, sin cruce.
       const logo = document.querySelector('[data-portada-logo]');
@@ -573,6 +636,17 @@ export default function MapaRelieve() {
       const dt = Math.min(0.05, ms ? ms / 1000 : 1 / 60);
       ultimo = now;
 
+      const avanceAntes = avance;
+      if (avance !== avanceMeta) {
+        avance = avanceMeta;
+        aplicarEncuadre();
+        mueve = true;
+        if (vuelo) {
+          const destino = vistaInicial();
+          vuelo.tt = destino.t;
+          vuelo.tp = destino.p;
+        }
+      }
       if (vuelo) {
         const k = Math.min(1, (now - vuelo.t0) / vuelo.dur);
         const e = ease(k);
@@ -585,13 +659,15 @@ export default function MapaRelieve() {
         const antes = nivelSuave;
         if (reduced) nivelSuave = nivel;
         else [nivelSuave, velNivel] = amortiguar(nivelSuave, nivel, velNivel, dt);
-        aplicarNivel(antes);
+        aplicarNivel(antes, avanceAntes, dt);
         mueve = true;
       } else if (!vuelo && nivelSuave !== nivel) {
         const antes = nivelSuave;
         nivelSuave = nivel;
         velNivel = 0;
-        aplicarNivel(antes);
+        aplicarNivel(antes, avanceAntes, dt);
+      } else if (!vuelo && avanceAntes !== avance) {
+        aplicarNivel(nivelSuave, avanceAntes, dt);
       }
       const antes = camera.position.clone();
       controls.update();
@@ -611,8 +687,10 @@ export default function MapaRelieve() {
 
       // Vista inicial: el mapa no llega al logo. Al acercar o girar, si: se oscurece.
       if (franja.current) {
-        franja.current.style.opacity = nivelSuave > 0.02 || Math.abs(controls.getAzimuthalAngle()) > 0.03 ? '1' : '0';
+        franja.current.style.opacity =
+          avance < 0.35 && (nivelSuave > 0.02 || Math.abs(controls.getAzimuthalAngle()) > 0.03) ? '1' : '0';
       }
+      if (franjaMovil.current) franjaMovil.current.style.opacity = String(1 - smooth(0, 0.5, avance));
 
       let pulso = false;
       const altoPx = altoEl;
@@ -645,10 +723,13 @@ export default function MapaRelieve() {
         v.project(camera);
         const lado = pin.p.lado === 'izq' ? -1 : pin.p.lado === 'der' ? 1 : 0;
         if (!pin.etAncho) pin.etAncho = et.offsetWidth;
-        const x = (v.x * 0.5 + 0.5) * anchoEl + (lado * pin.etAncho) / 2;
+        // En vertical el mapa completo es angosto: miniaturas menores para no taparlo.
+        const escala = camera.aspect < 1 ? 1 - 0.25 * smooth(0, 1, avance) : 1;
+        const x = (v.x * 0.5 + 0.5) * anchoEl + (lado * pin.etAncho * escala) / 2;
         const y = (-v.y * 0.5 + 0.5) * altoEl - 6;
-        et.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
-        const libre = k >= 1 && v.z < 1 && x + pin.etAncho / 2 > finLogo;
+        et.style.transformOrigin = '50% 100%';
+        et.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%) scale(${escala})`;
+        const libre = k >= 1 && v.z < 1 && x + pin.etAncho / 2 > topeLogo();
         et.style.opacity = libre ? '1' : '0';
         et.style.pointerEvents = libre ? 'auto' : 'none';
       });
@@ -703,6 +784,14 @@ export default function MapaRelieve() {
       if (visible) despertar();
     };
     document.addEventListener('visibilitychange', onVis);
+
+    // Al salir de una parada el zoom vuelve solo: el recorrido es con el mapa lejos.
+    const onScroll = () => {
+      leerAvance();
+      if (!aparcado && nivel > 0) acercarA(0);
+      despertar();
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
 
     /* ---------- arranque ---------- */
     medir();
@@ -777,6 +866,7 @@ export default function MapaRelieve() {
       cancelAnimationFrame(raf);
       window.removeEventListener('contraluz:intro-fin', entrar);
       document.removeEventListener('visibilitychange', onVis);
+      window.removeEventListener('scroll', onScroll);
       io.disconnect();
       ro.disconnect();
       cv.removeEventListener('pointermove', onMove);
@@ -801,6 +891,7 @@ export default function MapaRelieve() {
         className="pointer-events-none absolute inset-y-0 left-0 z-[1] hidden w-[60%] bg-gradient-to-r from-void via-void via-75% to-transparent opacity-0 transition-opacity duration-500 lg:block"
       />
       <div
+        ref={franjaMovil}
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-0 z-[1] h-[45%] bg-gradient-to-b from-void via-void via-60% to-transparent lg:hidden"
       />
