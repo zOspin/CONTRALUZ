@@ -12,7 +12,8 @@ const MapaRelieve = lazy(() => import('../components/MapaRelieve'));
  * valores de la marca debajo. A la derecha, sin ocupar todo ese lado, el mapa
  * de relieve 3D (MapaRelieve, cargado aparte).
  *
- * Entra cuando termina la intro del logo (evento `contraluz:intro-fin`).
+ * El logo llega deslizandose desde la intro (`contraluz:intro-salida`); el
+ * resto entra cuando la intro termina (`contraluz:intro-fin`).
  */
 export default function Portada() {
   const root = useRef(null);
@@ -24,16 +25,43 @@ export default function Portada() {
   useEffect(() => {
     const el = root.current;
     if (!el || reduced) return;
+    const logo = el.querySelector('[data-portada-logo]');
+    let logoListo = false;
     const ctx = gsap.context(() => {
-      gsap.set('[data-portada]', { opacity: 0, y: 24 });
+      gsap.set(['[data-portada]', logo], { opacity: 0, y: 24 });
     }, el);
+
+    // El logo de la intro se desliza a su lugar: arranca con la posicion y
+    // el tamano que tiene en el ultimo cuadro del video y llega al suyo.
+    const recibir = (e) =>
+      ctx.add(() => {
+        const { cx, cy, ancho } = e.detail;
+        gsap.set(logo, { clearProps: 'transform' });
+        const r = logo.getBoundingClientRect();
+        logoListo = true;
+        gsap.fromTo(
+          logo,
+          {
+            x: cx - (r.left + r.width / 2),
+            y: cy - (r.top + r.height / 2),
+            scale: ancho / r.width,
+            opacity: 1,
+          },
+          { x: 0, y: 0, scale: 1, duration: 1.5, delay: 0.25, ease: 'expo.inOut' }
+        );
+      });
     const entrar = () =>
       ctx.add(() => {
-        gsap.to('[data-portada]', { opacity: 1, y: 0, duration: 1.6, stagger: 0.12, ease: 'expo.out' });
+        const piezas = logoListo ? '[data-portada]' : [logo, ...el.querySelectorAll('[data-portada]')];
+        gsap.to(piezas, { opacity: 1, y: 0, duration: 1.6, stagger: 0.12, ease: 'expo.out' });
       });
     if (window.__introFin) entrar();
-    else window.addEventListener('contraluz:intro-fin', entrar, { once: true });
+    else {
+      window.addEventListener('contraluz:intro-salida', recibir, { once: true });
+      window.addEventListener('contraluz:intro-fin', entrar, { once: true });
+    }
     return () => {
+      window.removeEventListener('contraluz:intro-salida', recibir);
       window.removeEventListener('contraluz:intro-fin', entrar);
       ctx.revert();
     };
@@ -49,8 +77,8 @@ export default function Portada() {
       <div className="shell grid grid-cols-1 items-center gap-y-14 lg:grid-cols-12 lg:gap-x-10">
         {/* Logo, eslogan y valores: a la izquierda del centro, no al borde. */}
         <div className="lg:col-span-5 lg:col-start-2">
-          <div data-portada>
-            <Logo adaptativo className="w-full max-w-[30rem]" />
+          <div data-portada-logo className="w-full max-w-[30rem] origin-center will-change-transform">
+            <Logo adaptativo className="w-full" />
           </div>
           <div data-portada className="mt-10 h-px w-full max-w-[30rem] bg-white/15" />
           <p data-portada className="mt-6 font-display text-sm font-medium uppercase tracking-wide2 text-bone">

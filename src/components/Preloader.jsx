@@ -38,20 +38,30 @@ export default function Preloader({ onDone }) {
     const el = root.current;
     const v = video.current;
     if (v && !v.muted) gsap.to(v, { volume: 0, duration: 0.8, ease: 'power1.out' });
+    // Donde queda el logo en el ultimo cuadro (centrado; 46% del ancho del
+    // video horizontal, 86% del vertical, medido en los mp4): la portada lo
+    // toma desde ahi y lo desliza a su lugar mientras la intro se funde.
+    const ar = forma === 'h' ? 16 / 9 : 9 / 16;
+    const ancho = Math.min(window.innerWidth, window.innerHeight * ar) * (forma === 'h' ? 0.46 : 0.86);
+    window.dispatchEvent(
+      new CustomEvent('contraluz:intro-salida', {
+        detail: { cx: window.innerWidth / 2, cy: window.innerHeight / 2, ancho },
+      })
+    );
     gsap
       .timeline({
         onComplete: () => {
           v?.pause();
           window.__lenis?.start();
           onDone?.();
-          // Aviso para la apertura del recorrido (video portafolio).
+          // Aviso para la portada (mapa y textos) y la apertura del recorrido.
           window.__introFin = true;
           window.dispatchEvent(new Event('contraluz:intro-fin'));
         },
       })
       .to(el, { opacity: 0, duration: 0.9, ease: 'power2.inOut' })
       .set(el, { display: 'none' });
-  }, [onDone]);
+  }, [onDone, forma]);
 
   // Mientras dura la intro la pagina de atras no se mueve.
   useEffect(() => {
