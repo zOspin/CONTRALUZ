@@ -27,9 +27,10 @@ import { useReducedMotion, useCoarse } from '../hooks/useMedia';
  * Entrada en tres tiempos, al terminar la intro del logo: el terreno sube,
  * los pines caen escalonados y la camara se acerca.
  *
- * Rendimiento: solo dibuja en pantalla y con algo en movimiento, la sombra se
- * calcula una vez al terminar la entrada, la malla es mas liviana en movil y
- * todo se libera al desmontar.
+ * Rendimiento: se arma y compila antes de la intro (`contraluz:mapa-listo`), con
+ * la sombra calculada una sola vez. Luego solo dibuja en pantalla y con algo en
+ * movimiento, baja la resolucion si los cuadros tardan y todo se libera al
+ * desmontar. La malla solo da el volumen: el detalle sale de la textura.
  *
  * Scroll: en lo alto de la pagina, la rueda sobre el mapa acerca al pin mas
  * cercano al mouse e inclina la vista hasta un plano 3D; hacia arriba se aleja.
@@ -50,6 +51,11 @@ const DIST_CERCA = 45; // distancia final de la camara, en grados del mapa
 const POLAR_LEJOS = 0.62;
 const POLAR_CERCA = 1.08; // mas inclinado: el plano 3D
 const RUEDA = 0.0008; // avance de zoom por pixel de rueda
+const RUEDA_MAX = 120; // tope por evento: una rueda de pasos no da saltos
+const RESORTE = 5.5; // rapidez con que el zoom alcanza su meta
+// Calidad adaptativa: si los cuadros pasan de CUADRO_MS, baja la resolucion.
+const CUADRO_MS = 28;
+const CALIDAD_MIN = 0.75;
 const SOLTAR_MS = 700; // pausa al llegar al maximo antes de soltar la pagina
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -58,6 +64,14 @@ const smooth = (a, b, v) => {
   return t * t * (3 - 2 * t);
 };
 const ease = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
+// Resorte sin rebote: cada paso de la rueda acelera y frena, sin tirones.
+function amortiguar(actual, meta, vel, dt) {
+  const x = RESORTE * dt;
+  const e = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
+  const c = actual - meta;
+  const tmp = (vel + RESORTE * c) * dt;
+  return [meta + (c + tmp) * e, (vel - RESORTE * tmp) * e];
+}
 
 async function cargarRelieve() {
   const [meta, img] = await Promise.all([
@@ -110,7 +124,11 @@ export default function MapaRelieve() {
 
     /* ---------- escena ---------- */
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+    // PC modesto: arranca con menos pixeles, sombra menor y sin textura HD.
+    const modesto = !coarse && (navigator.hardwareConcurrency || 8) <= 4;
+    const calidadBase = Math.min(window.devicePixelRatio, modesto ? 1 : 1.5);
+    let calidad = calidadBase;
+    renderer.setPixelRatio(calidad);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -125,7 +143,7 @@ export default function MapaRelieve() {
     const camera = new THREE.PerspectiveCamera(30, 1, 1, 5000);
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
-    controls.dampingFactor = 0.07;
+    controls.dampingFactor = 0.05;
     controls.enableZoom = false; // la rueda la maneja onWheel
     controls.enablePan = false;
     controls.enabled = !coarse;
@@ -142,7 +160,8 @@ export default function MapaRelieve() {
     const sol = new THREE.DirectionalLight(0xffffff, 2.1);
     sol.position.set(-180, 240, -135);
     sol.castShadow = true;
-    sol.shadow.mapSize.set(coarse ? 2048 : 4096, coarse ? 2048 : 4096);
+    const sombraPx = coarse || modesto ? 2048 : 4096;
+    sol.shadow.mapSize.set(sombraPx, sombraPx);
     Object.assign(sol.shadow.camera, { left: -240, right: 240, top: 160, bottom: -160, near: 1, far: 700 });
     sol.shadow.bias = -0.0004;
     sol.shadow.normalBias = 0.04;
@@ -170,6 +189,7 @@ export default function MapaRelieve() {
     const uRelieve = { value: null };
     const uTexel = { value: new THREE.Vector2() };
     function usarTextura(tex, ancho, alto) {
+      uRelieve.value?.dispose();
       tex.anisotropy = 4;
       uRelieve.value = tex;
       uTexel.value.set(2 / ancho, 2 / alto); // salto de 2 texeles: evita bandas del 8 bits
@@ -177,7 +197,7 @@ export default function MapaRelieve() {
     }
 
     function construir({ meta, data, lienzo }) {
-      const paso = coarse ? 4 : 2; // malla mas liviana en movil
+      const paso = coarse ? 6 : 4; // malla mas liviana en movil
       const W = Math.floor((meta.ancho - 1) / paso) + 1;
       const H = Math.floor((meta.alto - 1) / paso) + 1;
       const spanLon = meta.lon1 - meta.lon0;
@@ -207,7 +227,14 @@ export default function MapaRelieve() {
           const lon = meta.lon0 + (si / (meta.ancho - 1)) * spanLon;
           const q = (sj * meta.ancho + si) * 4;
           const hn = data[q] / 255;
-          const m = data[q + 1] / 255;
+          // La tierra mas cercana en toda la celda: asi ni las islas chicas se pierden.
+          let m = 0;
+          for (let dj = Math.max(0, sj - paso); dj <= Math.min(meta.alto - 1, sj + paso); dj += 2) {
+            for (let di = Math.max(0, si - paso); di <= Math.min(meta.ancho - 1, si + paso); di += 2) {
+              m = Math.max(m, data[(dj * meta.ancho + di) * 4 + 1]);
+            }
+          }
+          m /= 255;
           const k = j * W + i;
           const tt = m > 0.02 && lat > -62 ? smooth(0.25, 0.6, m) : 0; // sin Antartida: terminaria en un corte recto
           const y = (BASE + RELIEF * hn) * tt;
@@ -292,15 +319,12 @@ export default function MapaRelieve() {
     }
 
     function alturaEn(lon, lat) {
-      const i = Math.round(((lon - marco.lon0) / marco.spanLon) * (marco.W - 1));
-      const j = Math.round(((marco.lat1 - lat) / marco.spanLat) * (marco.H - 1));
-      let m = 0;
-      for (let dj = -1; dj <= 1; dj++)
-        for (let di = -1; di <= 1; di++) {
-          const k = clamp(j + dj, 0, marco.H - 1) * marco.W + clamp(i + di, 0, marco.W - 1);
-          m = Math.max(m, Y[k]);
-        }
-      return m;
+      const fi = clamp(((lon - marco.lon0) / marco.spanLon) * (marco.W - 1), 0, marco.W - 2);
+      const fj = clamp(((marco.lat1 - lat) / marco.spanLat) * (marco.H - 1), 0, marco.H - 2);
+      const i = Math.floor(fi), j = Math.floor(fj);
+      const a = j * marco.W + i;
+      const fx = fi - i, fy = fj - j;
+      return (Y[a] * (1 - fx) + Y[a + 1] * fx) * (1 - fy) + (Y[a + marco.W] * (1 - fx) + Y[a + marco.W + 1] * fx) * fy;
     }
 
     /* ---------- pines ---------- */
@@ -378,6 +402,7 @@ export default function MapaRelieve() {
     // Acercamiento: `nivel` (0 lejos, 1 cerca) es la meta y `nivelSuave` lo sigue.
     let nivel = 0;
     let nivelSuave = 0;
+    let velNivel = 0;
     let foco = null; // pin al que se acerca
     let finT = 0;
     let puntero = null;
@@ -400,16 +425,18 @@ export default function MapaRelieve() {
     };
     const acercarA = (n) => {
       if (n > nivel) enfocar();
-      nivel = clamp(n, 0, 1);
-      vuelo = null;
+      nivel = clamp(n, 0, 1); // si hay un vuelo en curso, sigue al terminar: sin saltos
       tocado = nivel > 0;
       despertar();
     };
-    function aplicarNivel() {
+    const polarEn = (n) => POLAR_LEJOS + (POLAR_CERCA - POLAR_LEJOS) * smooth(0.2, 1, n);
+    function aplicarNivel(antes) {
       const vista = vistaInicial();
+      // Respeta la inclinacion que el usuario le dio arrastrando.
+      const extra = controls.getPolarAngle() - polarEn(antes);
       const dist = vista.d * Math.pow(DIST_CERCA / vista.d, nivelSuave);
       const k = (vista.d - dist) / (vista.d - DIST_CERCA);
-      const polar = POLAR_LEJOS + (POLAR_CERCA - POLAR_LEJOS) * smooth(0.2, 1, nivelSuave);
+      const polar = clamp(polarEn(nivelSuave) + extra, controls.minPolarAngle, controls.maxPolarAngle);
       controls.target.copy(vista.t);
       if (foco) controls.target.lerp(foco.g.position, k);
       camera.position
@@ -423,6 +450,7 @@ export default function MapaRelieve() {
         tocado = false;
         nivel = 0;
         nivelSuave = 0;
+        velNivel = 0;
         foco = null;
         const v = vistaInicial();
         volar(v.t, v.p);
@@ -478,7 +506,7 @@ export default function MapaRelieve() {
     // Lenis escucha en window y no debe mover la pagina a la vez.
     const onWheel = (e) => {
       if (coarse || !t0 || window.scrollY > 2) return;
-      const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+      const dy = clamp(e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY, -RUEDA_MAX, RUEDA_MAX);
       if (!dy) return;
       if (dy < 0 && nivel <= 0) return;
       if (dy > 0 && nivel >= 1 && performance.now() - finT > SOLTAR_MS) return; // sigue la pagina
@@ -498,9 +526,14 @@ export default function MapaRelieve() {
 
     /* ---------- tamano ---------- */
     let finLogo = 0; // borde derecho del logo; a la izquierda no va ninguna miniatura
+    let anchoEl = 1;
+    let altoEl = 1;
     const medir = () => {
       const w = el.clientWidth, h = el.clientHeight;
       if (!w || !h) return;
+      anchoEl = w;
+      altoEl = h;
+      pines.forEach((pin) => (pin.etAncho = 0));
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
       const { cx, cy } = encuadre();
@@ -527,12 +560,18 @@ export default function MapaRelieve() {
     // Solo dibuja mientras algo cambia: entrada, vuelo, inercia o un pin con foco.
     let t0 = 0;
     let quieto = 0;
-    let sombraLista = false;
+    let ultimo = 0;
+    let ventana = 0; // tiempo y cuadros en movimiento, para la calidad adaptativa
+    let cuadros = 0;
+    let hd = null; // textura HD lista, a la espera de un momento quieto
     const tanVf = () => Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
     function cuadro(now) {
       raf = 0;
       if (!vivo) return;
       let mueve = false;
+      const ms = ultimo ? now - ultimo : 0;
+      const dt = Math.min(0.05, ms ? ms / 1000 : 1 / 60);
+      ultimo = now;
 
       if (vuelo) {
         const k = Math.min(1, (now - vuelo.t0) / vuelo.dur);
@@ -542,13 +581,17 @@ export default function MapaRelieve() {
         if (k >= 1) vuelo = null;
         mueve = true;
       }
-      if (!vuelo && Math.abs(nivel - nivelSuave) > 0.0005) {
-        nivelSuave = reduced ? nivel : nivelSuave + (nivel - nivelSuave) * 0.12;
-        aplicarNivel();
+      if (!vuelo && (Math.abs(nivel - nivelSuave) > 0.0005 || Math.abs(velNivel) > 0.001)) {
+        const antes = nivelSuave;
+        if (reduced) nivelSuave = nivel;
+        else [nivelSuave, velNivel] = amortiguar(nivelSuave, nivel, velNivel, dt);
+        aplicarNivel(antes);
         mueve = true;
       } else if (!vuelo && nivelSuave !== nivel) {
+        const antes = nivelSuave;
         nivelSuave = nivel;
-        aplicarNivel();
+        velNivel = 0;
+        aplicarNivel(antes);
       }
       const antes = camera.position.clone();
       controls.update();
@@ -572,7 +615,7 @@ export default function MapaRelieve() {
       }
 
       let pulso = false;
-      const altoPx = el.clientHeight;
+      const altoPx = altoEl;
       pines.forEach((pin, i) => {
         if (!t0) return;
         const k = reduced ? 1 : clamp((now - (t0 + 1500 + i * 120)) / 700, 0, 1);
@@ -583,7 +626,7 @@ export default function MapaRelieve() {
         // Tamano fijo en pantalla: 1 unidad del grupo = 1 pixel a esta distancia.
         pin.g.scale.setScalar((2 * camera.position.distanceTo(pin.g.position) * tanVf()) / altoPx);
         const on = pin.p.id === sobre ? 1 : 0;
-        pin.a += (on - pin.a) * 0.15;
+        pin.a += (on - pin.a) * (1 - Math.exp(-dt * 9));
         if (Math.abs(on - pin.a) > 0.002) mueve = true;
         pin.cabeza.scale.setScalar(CABEZA_PX * (1 + pin.a * 0.45));
         pin.mat.emissiveIntensity = 0.12 + pin.a * 0.9;
@@ -601,23 +644,41 @@ export default function MapaRelieve() {
         pin.cabeza.getWorldPosition(v);
         v.project(camera);
         const lado = pin.p.lado === 'izq' ? -1 : pin.p.lado === 'der' ? 1 : 0;
-        const x = (v.x * 0.5 + 0.5) * el.clientWidth + (lado * et.offsetWidth) / 2;
-        const y = (-v.y * 0.5 + 0.5) * el.clientHeight - 6;
+        if (!pin.etAncho) pin.etAncho = et.offsetWidth;
+        const x = (v.x * 0.5 + 0.5) * anchoEl + (lado * pin.etAncho) / 2;
+        const y = (-v.y * 0.5 + 0.5) * altoEl - 6;
         et.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
-        const libre = k >= 1 && v.z < 1 && x + et.offsetWidth / 2 > finLogo;
+        const libre = k >= 1 && v.z < 1 && x + pin.etAncho / 2 > finLogo;
         et.style.opacity = libre ? '1' : '0';
         et.style.pointerEvents = libre ? 'auto' : 'none';
       });
 
-      // La sombra se calcula mientras el terreno sube; luego queda fija.
-      if (!sombraLista && t0 && !mueve) {
-        renderer.shadowMap.needsUpdate = true;
-        renderer.shadowMap.autoUpdate = false;
-        sombraLista = true;
-      }
-
       renderer.render(scene, camera);
       quieto = mueve || pulso ? 0 : quieto + 1;
+
+      // Si moverlo cuesta demasiado, menos pixeles: mejor fluido que nitido.
+      if (mueve && ms) {
+        ventana += ms;
+        cuadros += 1;
+        if (cuadros === 24) {
+          if (ventana / cuadros > CUADRO_MS && calidad > CALIDAD_MIN) {
+            calidad = Math.max(CALIDAD_MIN, calidad * 0.8);
+            renderer.setPixelRatio(calidad);
+          }
+          ventana = 0;
+          cuadros = 0;
+        }
+      } else {
+        ventana = 0;
+        cuadros = 0;
+      }
+      // Subir la textura HD traba un instante: solo con el mapa quieto.
+      if (hd && quieto > 20) {
+        usarTextura(hd, hd.image.width, hd.image.height);
+        renderer.initTexture(hd);
+        hd = null;
+        quieto = 0;
+      }
       // Unos cuadros mas para que la inercia termine; luego se duerme.
       // (`controls.update()` dispara 'change' -> despertar: puede que ya haya
       // un cuadro pedido, y pedir otro duplicaria el bucle.)
@@ -625,7 +686,9 @@ export default function MapaRelieve() {
     }
     function despertar() {
       quieto = 0;
-      if (vivo && visible && !raf) raf = requestAnimationFrame(cuadro);
+      if (!t0 || !vivo || !visible || raf) return; // antes de la entrada no se dibuja
+      ultimo = 0;
+      raf = requestAnimationFrame(cuadro);
     }
     controls.addEventListener('change', despertar);
 
@@ -648,6 +711,20 @@ export default function MapaRelieve() {
     camera.position.copy(inicial.p).add(new THREE.Vector3(0, inicial.d * 0.3, inicial.d * 0.15));
     controls.target.copy(inicial.t);
 
+    // Lo pesado, de una vez y a oscuras: compilar y calcular la sombra del relieve
+    // completo. Asi ni la intro ni la entrada se traban.
+    function preparar() {
+      renderer.shadowMap.autoUpdate = false;
+      renderer.shadowMap.needsUpdate = true;
+      terreno.scale.y = 1;
+      pines.forEach((pin) => (pin.g.visible = true));
+      renderer.render(scene, camera);
+      pines.forEach((pin) => (pin.g.visible = false));
+      terreno.scale.y = 0.001;
+      renderer.setClearColor(VOID);
+      renderer.clear();
+    }
+
     const entrar = () => {
       if (!vivo || !terreno) return;
       const vista = vistaInicial();
@@ -657,15 +734,16 @@ export default function MapaRelieve() {
         controls.target.copy(vista.t);
       } else volar(vista.t, vista.p, 2600);
       despertar();
-      if (!coarse) esperaHd = setTimeout(cargarHd, 4000);
+      if (!coarse && !modesto) esperaHd = setTimeout(cargarHd, 4000);
     };
     let esperaHd;
     function cargarHd() {
       new THREE.TextureLoader().load(
         '/mapa/relieve-hd.webp',
         (tex) => {
-          if (!vivo) return tex.dispose();
-          usarTextura(tex, tex.image.width, tex.image.height);
+          if (!vivo || calidad < calidadBase) return tex.dispose(); // ya va justo: sin HD
+          hd = tex;
+          cuerpos.push(tex);
           despertar();
         },
         undefined,
@@ -675,13 +753,21 @@ export default function MapaRelieve() {
     cargarRelieve()
       .then((r) => {
         if (!vivo) return;
-        construir(r);
-        crearPines();
-        setListo(true);
-        // Espera a que termine la intro del logo para la entrada.
-        if (window.__introFin) entrar();
-        else window.addEventListener('contraluz:intro-fin', entrar, { once: true });
-        despertar();
+        const armar = () => {
+          if (!vivo) return;
+          construir(r);
+          crearPines();
+          preparar();
+          setListo(true);
+          window.__mapaListo = true;
+          window.dispatchEvent(new Event('contraluz:mapa-listo'));
+          // Espera a que termine la intro del logo para la entrada.
+          if (window.__introFin) entrar();
+          else window.addEventListener('contraluz:intro-fin', entrar, { once: true });
+        };
+        // Con red lenta la intro ya arranco: armar ahora la trabaria.
+        if (window.__introEnCurso) window.addEventListener('contraluz:intro-fin', armar, { once: true });
+        else armar();
       })
       .catch((e) => console.error('Mapa de relieve:', e));
 
@@ -750,7 +836,7 @@ export default function MapaRelieve() {
             }}
             onMouseEnter={() => api.current.resaltar?.(p.id)}
             onMouseLeave={() => api.current.resaltar?.(null)}
-            className="group absolute left-0 top-0 z-[3] block opacity-0 transition-opacity duration-300 hover:z-[6] focus-visible:z-[6]"
+            className="group absolute left-0 top-0 z-[3] block opacity-0 transition-opacity duration-300 will-change-transform hover:z-[6] focus-visible:z-[6]"
             data-cursor="hover"
           >
             <span
