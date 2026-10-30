@@ -14,17 +14,11 @@ export default function Studio() {
 
   const BIO = [t.bio0, t.bio1, t.bio2];
   const FILOSOFIA = [
-    { n: '01', title: t.filo1t, text: t.filo1x },
-    { n: '02', title: t.filo2t, text: t.filo2x },
-    { n: '03', title: t.filo3t, text: t.filo3x },
-    { n: '04', title: t.filo4t, text: t.filo4x },
+    { title: t.filo1t, text: t.filo1x },
+    { title: t.filo2t, text: t.filo2x },
+    { title: t.filo3t, text: t.filo3x },
+    { title: t.filo4t, text: t.filo4x },
   ];
-  // Etapas del documento de marca (FEELING): de la idea a la obra.
-  const PROCESO = [1, 2, 3, 4, 5].map((i) => ({
-    n: String(i).padStart(2, '0'),
-    title: t[`proc${i}t`],
-    text: t[`proc${i}x`],
-  }));
   const CONTACTO = [
     { label: t.dataStudio, value: t.dataStudioV },
     { label: t.dataOffice, value: t.dataOfficeV },
@@ -53,15 +47,6 @@ export default function Studio() {
         stagger: 0.12,
         ease: 'expo.out',
         scrollTrigger: { trigger: '[data-filosofia]', start: 'top 86%', once: true },
-      });
-
-      gsap.from('[data-etapa]', {
-        y: coarse ? 30 : 60,
-        opacity: 0,
-        duration: coarse ? 1.1 : 2,
-        stagger: 0.1,
-        ease: 'expo.out',
-        scrollTrigger: { trigger: '[data-proceso]', start: 'top 86%', once: true },
       });
 
       gsap.from('[data-firma]', {
@@ -94,7 +79,7 @@ export default function Studio() {
       </div>
 
       <div className="shell relative z-10">
-        <SectionHeading num="02" title={t.studioTitle} />
+        <SectionHeading title={t.studioTitle} />
 
         <div className="grid grid-cols-1 gap-x-16 gap-y-20 lg:grid-cols-12">
           <div className="lg:col-span-7">
@@ -144,44 +129,15 @@ export default function Studio() {
 
           <div className="grid grid-cols-1 gap-x-12 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
             {FILOSOFIA.map((f) => (
-              <div key={f.n} data-principio className="group">
-                <div className="flex items-baseline gap-4">
-                  <span className="font-mono text-xs text-ember tabular-nums">{f.n}</span>
-                  <h3 className="display text-[7vw] leading-none text-bone sm:text-[3.4vw] lg:text-[1.75rem]">
-                    {f.title}
-                  </h3>
-                </div>
+              <div key={f.title} data-principio className="group">
+                <h3 className="display text-[7vw] leading-none text-bone sm:text-[3.4vw] lg:text-[1.75rem]">
+                  {f.title}
+                </h3>
                 <div className="mt-4 h-px w-full bg-white/10 transition-colors duration-500 group-hover:bg-ember/50" />
                 <p className="mt-4 text-sm leading-relaxed text-bone/75">{f.text}</p>
               </div>
             ))}
           </div>
-        </div>
-
-        <div data-proceso className="mt-28 border-t border-white/10 pt-16 md:mt-36">
-          <div className="mb-12 flex items-center gap-5">
-            <span className="label text-ember">{t.procTitle}</span>
-            <span className="h-px flex-1 bg-white/10" />
-            <span className="label hidden sm:block">{t.procSub}</span>
-          </div>
-
-          <ol className="grid grid-cols-1 gap-x-10 gap-y-12 sm:grid-cols-2 lg:grid-cols-5">
-            {PROCESO.map((p, i) => (
-              <li key={p.n} data-etapa className="group">
-                <div className="flex items-center gap-3">
-                  <span className="font-mono text-xs text-ember tabular-nums">{p.n}</span>
-                  <span
-                    aria-hidden="true"
-                    className={`h-px flex-1 ${i < PROCESO.length - 1 ? 'bg-white/15' : 'bg-ember/50'}`}
-                  />
-                </div>
-                <h3 className="display mt-5 text-[7vw] leading-none text-bone sm:text-[3.4vw] lg:text-[1.5rem]">
-                  {p.title}
-                </h3>
-                <p className="mt-4 text-sm leading-relaxed text-bone/75">{p.text}</p>
-              </li>
-            ))}
-          </ol>
         </div>
 
         <div

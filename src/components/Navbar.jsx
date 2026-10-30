@@ -10,6 +10,7 @@ import SelectorIdioma from './SelectorIdioma';
 import { EMAIL } from '../data/contacto';
 
 const LINKS = [
+  { key: 'services', href: '#servicios', id: 'servicios' },
   { key: 'projects', href: '#proyectos', id: 'proyectos' },
   { key: 'studio', href: '#estudio', id: 'estudio' },
   { key: 'contact', href: '#contacto', id: 'contacto' },
@@ -222,16 +223,15 @@ export default function Navbar({ scrollTo, lenisRef }) {
           <span className="label mb-10">{t.nav}</span>
 
           <ul className="space-y-2">
-            {LINKS.map((l, i) => (
+            {LINKS.map((l) => (
               <li key={l.id} className="overflow-hidden">
                 <a
                   href={l.href}
                   onClick={(e) => handleLink(e, l.id)}
                   data-overlay-link
                   tabIndex={open ? 0 : -1}
-                  className="display flex items-baseline gap-5 text-[15vw] leading-[1.05] transition-colors hover:text-ember sm:text-[13vw]"
+                  className="display block text-[15vw] leading-[1.05] transition-colors hover:text-ember sm:text-[13vw]"
                 >
-                  <span className="label shrink-0">0{i + 1}</span>
                   {t[l.key]}
                 </a>
               </li>

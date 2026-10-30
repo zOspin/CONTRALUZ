@@ -97,7 +97,7 @@ export default function Contact() {
       </div>
 
       <div className="shell relative z-10">
-        <SectionHeading num="03" title={t.contactTitle} subtitle={t.contactSubtitle} />
+        <SectionHeading title={t.contactTitle} subtitle={t.contactSubtitle} />
 
         <div className="grid grid-cols-1 gap-x-16 gap-y-16 lg:grid-cols-2">
           <div data-contact-reveal>

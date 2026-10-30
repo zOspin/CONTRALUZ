@@ -129,20 +129,6 @@ export default function ProjectDetail() {
                 {para}
               </p>
             ))}
-
-            <div className="pt-4">
-              <span className="label">{t.materials}</span>
-              <ul className="mt-4 flex flex-wrap gap-2">
-                {project.materials.map((m) => (
-                  <li
-                    key={m}
-                    className="border border-white/15 px-3 py-1.5 font-mono text-xs text-bone/80"
-                  >
-                    {m}
-                  </li>
-                ))}
-              </ul>
-            </div>
           </div>
 
           <div data-detail-reveal className="border-t border-white/10 pt-10 lg:border-l lg:border-t-0 lg:pl-16 lg:pt-0">
@@ -163,7 +149,6 @@ export default function ProjectDetail() {
         <div className="mb-10 flex items-center gap-5">
           <span className="label text-ember">{t.gallery}</span>
           <span className="h-px flex-1 bg-white/10" />
-          <span className="label">{String(project.gallery.length).padStart(2, '0')} {t.images}</span>
         </div>
 
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
