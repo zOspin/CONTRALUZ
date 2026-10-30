@@ -10,8 +10,8 @@ cursivas.
 
 ## Un solo color
 
-El único color del sitio es `cobre` (#d9a15b), la luz de la marca, y va solo
-en los pines del mapa. Si agregas un color, pregúntate si pertenece al concepto
+El único color del sitio es `rojo` (#d9102b) y va solo en los pines del mapa.
+Si agregas un color, pregúntate si pertenece al concepto
 (luz y sombra) o si es decoración. Este sitio no admite colores decorativos.
 
 ## Animación

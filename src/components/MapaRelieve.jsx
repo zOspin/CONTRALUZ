@@ -9,7 +9,7 @@ import { useReducedMotion, useCoarse } from '../hooks/useMedia';
 
 /**
  * Mapa de relieve 3D de la portada: mundo en escala de grises con pines
- * cobre en los proyectos y la sede.
+ * rojos en los proyectos y la sede.
  *
  * El relieve viene preparado en public/mapa/relieve.png (R = altura,
  * G = mascara de tierra; scripts/mapa/generar-mapa.mjs).
@@ -28,7 +28,7 @@ import { useReducedMotion, useCoarse } from '../hooks/useMedia';
  */
 
 const VOID = 0x0a0a0a;
-const COBRE = 0xd9a15b;
+const ROJO = 0xd9102b;
 const BASE = 0.35;
 const RELIEF = 9;
 
@@ -95,7 +95,7 @@ export default function MapaRelieve() {
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.05;
     renderer.domElement.className = 'block h-full w-full outline-none';
-    const fundido = 'radial-gradient(ellipse 50% 50% at 50% 50%, #000 90%, transparent 100%)';
+    const fundido = 'radial-gradient(ellipse 50% 50% at 50% 50%, #000 95%, transparent 100%)';
     renderer.domElement.style.maskImage = fundido;
     renderer.domElement.style.webkitMaskImage = fundido;
     if (coarse) renderer.domElement.style.touchAction = 'pan-y';
@@ -241,17 +241,17 @@ export default function MapaRelieve() {
     function crearPines() {
       PINES.forEach((p) => {
         const sede = p.tipo === 'sede';
-        const h = sede ? 15 : 11;
+        const h = p.alto ?? (sede ? 15 : 11);
         const g = new THREE.Group();
         g.position.set(marco.toX(p.lon), alturaEn(p.lon, p.lat), marco.toZ(p.lat));
         const palo = new THREE.Mesh(paloGeo, paloMat);
         palo.scale.y = h;
         palo.castShadow = true;
         const mat = new THREE.MeshStandardMaterial({
-          color: COBRE,
+          color: ROJO,
           roughness: 0.35,
           metalness: 0.15,
-          emissive: COBRE,
+          emissive: ROJO,
           emissiveIntensity: 0.12,
         });
         const cabeza = new THREE.Mesh(cabezaGeo, mat);
@@ -259,7 +259,7 @@ export default function MapaRelieve() {
         cabeza.scale.setScalar(sede ? 1.25 : 1);
         cabeza.castShadow = true;
         const anilloMat = new THREE.MeshBasicMaterial({
-          color: COBRE,
+          color: ROJO,
           transparent: true,
           opacity: 0,
           depthWrite: false,
@@ -293,7 +293,7 @@ export default function MapaRelieve() {
       const vf = THREE.MathUtils.degToRad(camera.fov);
       const hf = 2 * Math.atan(Math.tan(vf / 2) * camera.aspect);
       const d = Math.max((span * 0.54) / Math.tan(hf / 2), 80);
-      const tt = new THREE.Vector3(0, 0, 2);
+      const tt = new THREE.Vector3(-6, 0, 2);
       return { t: tt, p: tt.clone().add(new THREE.Vector3().setFromSphericalCoords(Math.min(d, 540), 0.62, 0)) };
     }
     function zoom(f) {
@@ -366,12 +366,14 @@ export default function MapaRelieve() {
     cv.addEventListener('wheel', onWheel, { passive: false });
 
     /* ---------- tamano ---------- */
+    let margen = 0; // espacio entre el mapa y el borde de la pantalla
     const medir = () => {
       const w = el.clientWidth, h = el.clientHeight;
       if (!w || !h) return;
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
+      margen = el.getBoundingClientRect().left - 4;
       despertar();
     };
     const ro = new ResizeObserver(medir);
@@ -441,9 +443,10 @@ export default function MapaRelieve() {
         v.project(camera);
         // En la mitad derecha la etiqueta va a la izquierda del pin: no se sale.
         const px = (v.x * 0.5 + 0.5) * el.clientWidth;
-        const izq = px > el.clientWidth * 0.6;
+        const izq = pin.p.lado ? pin.p.lado === 'izq' : px > el.clientWidth * 0.6;
         const py = (-v.y * 0.5 + 0.5) * el.clientHeight;
-        et.style.transform = `translate(${px + (izq ? -10 : 10)}px, ${py}px) translate(${izq ? '-100%' : '0'}, -50%)`;
+        const x = izq ? Math.max(px - 10 - et.offsetWidth, -margen) : px + 10;
+        et.style.transform = `translate(${x}px, ${py}px) translateY(-50%)`;
         et.style.textAlign = izq ? 'right' : 'left';
         et.style.opacity = cayo && v.z < 1 ? (pin.p.id === foco ? '1' : '0.85') : '0';
       });
@@ -562,7 +565,7 @@ export default function MapaRelieve() {
             data-cursor={d.href ? 'hover' : undefined}
           >
             <span className="block text-[11px] text-bone">{d.nombre}</span>
-            <span className="hidden text-[9px] uppercase tracking-wide2 text-bone/70 md:block">{d.lugar}</span>
+            {d.lugar && <span className="hidden text-[9px] uppercase tracking-wide2 text-bone/70 xl:block">{d.lugar}</span>}
           </Tag>
         );
       })}

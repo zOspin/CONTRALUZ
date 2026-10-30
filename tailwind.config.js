@@ -15,8 +15,8 @@ export default {
         // Acento del sitio: blanco pleno sobre el texto bone. Sin color.
         ember: '#ffffff',
         emberDim: '#bdbdbd',
-        // El unico color: la luz de la marca, solo en los pines del mapa.
-        cobre: '#d9a15b',
+        // El unico color del sitio: solo en los pines del mapa.
+        rojo: '#d9102b',
       },
       fontFamily: {
         // Grotesca suiza (referencia: Akzidenz / Helvetica). Inter Tight para

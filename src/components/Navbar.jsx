@@ -135,15 +135,17 @@ export default function Navbar({ scrollTo, lenisRef }) {
           className="shell relative flex h-[72px] items-center justify-between pr-[4.5rem] md:pr-10 lg:pr-16"
           aria-label={t.nav}
         >
-          {/* Nombre en texto: el logo grande vive en la portada. */}
-          <Link
-            to="/"
-            className="block py-2 font-display text-[13px] font-semibold tracking-[0.02em] text-bone"
-            aria-label="CONTRA/LUZ — inicio"
-            data-cursor="hover"
-          >
-            CONTRA/LUZ
-          </Link>
+          {/* En la portada manda el logo grande; fuera de ella, este lleva al inicio. */}
+          {!isHome && (
+            <Link
+              to="/"
+              className="block py-2 font-display text-[13px] font-semibold tracking-[0.02em] text-bone"
+              aria-label="CONTRA/LUZ — inicio"
+              data-cursor="hover"
+            >
+              CONTRA/LUZ
+            </Link>
+          )}
 
           {/* Escritorio: secciones al centro como texto simple, idioma a la derecha. */}
           <ul className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-10 md:flex">
@@ -172,12 +174,12 @@ export default function Navbar({ scrollTo, lenisRef }) {
               );
             })}
           </ul>
-          <SelectorIdioma texto className="hidden md:flex" />
+          <SelectorIdioma texto className="ml-auto hidden md:flex" />
 
           <button
             type="button"
             onClick={() => setOpen((v) => !v)}
-            className="relative z-50 flex h-11 w-11 items-center justify-end md:hidden"
+            className="relative z-50 ml-auto flex h-11 w-11 items-center justify-end md:hidden"
             aria-expanded={open}
             aria-controls="menu-movil"
             aria-label={open ? t.close : t.menu}
