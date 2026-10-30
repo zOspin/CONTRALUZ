@@ -2,12 +2,14 @@ import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Cinematic from '../components/Cinematic';
+import Portada from '../sections/Portada';
 import Projects from '../sections/Projects';
 import Studio from '../sections/Studio';
 import Contact from '../sections/Contact';
 
 /**
- * Home: recorrido (zoom por la luz) + proyectos + estudio + contacto.
+ * Home: portada (logo + mapa) + recorrido (zoom por la luz) + proyectos +
+ * estudio + contacto.
  * El scroll a hashes usa Lenis cuando esta disponible.
  */
 export default function Home({ lenisRef, scrollTo }) {
@@ -49,6 +51,7 @@ export default function Home({ lenisRef, scrollTo }) {
       {/* Titulo de la pagina para lectores de pantalla y buscadores: la
           portada visual es el recorrido, que no tiene un h1 propio. */}
       <h1 className="sr-only">CONTRA/LUZ — Arquitectura al descubierto</h1>
+      <Portada />
       <Cinematic lenisRef={lenisRef} />
       <Projects />
       <Studio />

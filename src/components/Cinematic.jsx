@@ -66,6 +66,9 @@ const SHOTS = [
 // Acercamiento de los ultimos 2s del video; la foto lo retoma desde ahi.
 const EMPUJE = 1.08;
 const APERTURA = { src: '/intro/portafolio.mp4' };
+// Apagada: con la portada nueva (logo + mapa) el recorrido ya no es lo
+// primero que se ve, y el video bloquearia el scroll fuera de pantalla.
+const APERTURA_ACTIVA = false;
 // Solo la primera vez por visita: al volver desde un proyecto ya no se repite.
 let aperturaVista = false;
 
@@ -471,7 +474,7 @@ export default function Cinematic({ lenisRef }) {
         </nav>
 
         {/* Apertura: video portafolio sobre la foto del edificio */}
-        {!VIDEO && <Apertura calma={prefersReduced} />}
+        {!VIDEO && APERTURA_ACTIVA && <Apertura calma={prefersReduced} />}
 
         {/* Barras letterbox */}
         <motion.div
