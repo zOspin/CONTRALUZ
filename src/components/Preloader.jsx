@@ -21,6 +21,7 @@ import { useLang } from '../context/LanguageContext';
  */
 
 const ESPERA_MS = 1600;
+const VELOCIDAD = 1.4; // sobre los tiempos escritos en la linea de tiempo
 
 // Medidas de cada PNG, en pixeles: `corte` y `alto` encierran CONTR, `letras` son
 // las divisiones entre sus letras, `palo` son las esquinas del slash (arriba izq,
@@ -57,6 +58,7 @@ export default function Preloader({ onDone }) {
   const root = useRef(null);
   const logo = useRef(null);
   const saliendo = useRef(false);
+  const saltar = useRef(null);
   const reduced = useReducedMotion();
   const { lang } = useLang();
   // Se decide una vez al abrir: el mismo PNG que usara la portada.
@@ -249,6 +251,11 @@ export default function Preloader({ onDone }) {
         // Un acercamiento lento de camara de principio a fin. Termina en escala 1:
         // la portada toma el logo con esa medida.
         tl.fromTo(logo.current, { scale: 1.06 }, { scale: 1, duration: tl.duration(), ease: 'power1.out' }, 0);
+        tl.timeScale(VELOCIDAD);
+
+        // Saltar: al ultimo cuadro, el logo entero, y de ahi la salida de siempre.
+        saltar.current = () => tl.progress(1);
+        gsap.to(q('[data-intro="saltar"]'), { autoAlpha: 1, duration: 0.5, delay: 0.5, ease: 'power1.out' });
       }, root);
     };
 
@@ -393,6 +400,16 @@ export default function Preloader({ onDone }) {
           />
         </span>
       </div>
+
+      <button
+        type="button"
+        data-intro="saltar"
+        onClick={() => saltar.current?.()}
+        data-cursor="hover"
+        className="label invisible absolute bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 inline-flex min-h-[44px] items-center px-3 text-bone/40 opacity-0 transition-colors duration-300 hover:text-bone focus-visible:text-bone md:right-8"
+      >
+        {lang === 'en' ? 'Skip' : 'Saltar'}
+      </button>
     </div>
   );
 }
