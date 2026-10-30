@@ -105,7 +105,7 @@ export default function Studio() {
                   data-bio
                   className={
                     i === 0
-                      ? 'font-serif text-xl italic leading-relaxed text-bone md:text-2xl'
+                      ? 'font-serif text-xl leading-relaxed text-bone md:text-2xl'
                       : 'max-w-lg text-base leading-relaxed text-bone/70'
                   }
                 >
@@ -118,16 +118,16 @@ export default function Studio() {
           {/* Columna derecha: la cita que guia el nombre de la firma y la firma. */}
           <div className="flex flex-col justify-between gap-14 lg:col-span-5 lg:pl-14">
             <blockquote data-firma>
-              <p className="font-serif text-2xl italic leading-snug text-bone/90 md:text-3xl">
+              <p className="font-serif text-2xl leading-snug text-bone/90 md:text-3xl">
                 “{t.citaTexto}”
               </p>
               <footer className="label mt-5 text-ember">— {t.citaAutor}</footer>
             </blockquote>
             <div data-firma className="border-l border-ember/40 pl-6">
               <span className="label">{t.signLabel}</span>
-              <p className="mt-3 font-serif text-2xl italic text-bone/80">
+              <p className="mt-3 font-serif text-2xl text-bone/80">
                 Santiago Quintero Ospina
-                <span className="mt-1 block font-sans text-sm not-italic tracking-wide text-ember">
+                <span className="mt-1 block font-sans text-sm tracking-wide text-ember">
                   {t.signRole}
                 </span>
               </p>
@@ -192,7 +192,7 @@ export default function Studio() {
             // El correo no cabe en media columna en movil: ocupa la fila.
             <div key={d.label} data-dato className={d.value === EMAIL ? 'col-span-2 md:col-span-1' : undefined}>
               <span className="label">{d.label}</span>
-              <p className="mt-2 font-serif text-lg italic text-bone/80">{d.value}</p>
+              <p className="mt-2 font-serif text-lg text-bone/80">{d.value}</p>
             </div>
           ))}
         </div>

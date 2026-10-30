@@ -9,17 +9,22 @@ export default {
         coal: '#161616',
         slate: '#222222',
         ash: '#2a2a2a',
-        // Texto — blanco hueso, no blanco puro. Menos clinical, más papel.
-        bone: '#ece8e1',
-        smoke: '#a19c93',
-        ember: '#d9a15b',
-        emberDim: '#a87c42',
+        // Texto — blanco y negro neutros, sin tinte.
+        bone: '#ececec',
+        smoke: '#9e9e9e',
+        // Acento del sitio: blanco pleno sobre el texto bone. Sin color.
+        ember: '#ffffff',
+        emberDim: '#bdbdbd',
+        // El unico color: la luz de la marca, solo en los pines del mapa.
+        cobre: '#d9a15b',
       },
       fontFamily: {
-        display: ['"Bebas Neue"', 'Impact', 'sans-serif'],
-        serif: ['"Playfair Display"', 'Georgia', 'serif'],
-        sans: ['Inter', 'system-ui', 'sans-serif'],
-        mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+        // Grotesca suiza (referencia: Akzidenz / Helvetica). Inter Tight para
+        // titulares y etiquetas, Inter para el texto corrido.
+        display: ['"Inter Tight"', 'Inter', 'Helvetica Neue', 'Arial', 'sans-serif'],
+        serif: ['"Inter Tight"', 'Inter', 'Helvetica Neue', 'Arial', 'sans-serif'],
+        sans: ['Inter', 'Helvetica Neue', 'Arial', 'sans-serif'],
+        mono: ['"Inter Tight"', 'Inter', 'Helvetica Neue', 'Arial', 'sans-serif'],
       },
       letterSpacing: {
         wide2: '0.2em',

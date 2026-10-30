@@ -6,8 +6,8 @@
   :root {
     --void: 10 10 10;
     --coal: 22 22 22;
-    --bone: 236 232 225;
-    --ember: 217 161 91;
+    --bone: 236 236 236;
+    --ember: 255 255 255;
     --nav-h: 72px;
   }
 
@@ -74,14 +74,14 @@
   /* ---- Tipografía ---- */
 
   .display {
-    @apply font-display uppercase leading-[0.85] tracking-tight;
+    @apply font-display font-medium leading-[0.92] tracking-[-0.035em];
   }
 
   .label {
-    @apply font-mono text-[11px] uppercase tracking-wide3 text-smoke;
+    @apply font-mono text-[11px] font-medium uppercase tracking-wide2 text-smoke;
   }
 
-  /* El detalle en acento ámbar — usado con moderación. */
+  /* El detalle en acento (blanco pleno) — usado con moderación. */
   .slash {
     @apply text-ember;
   }
@@ -228,7 +228,7 @@
     text-shadow: 0 2px 30px rgba(0, 0, 0, 0.7);
   }
   .glow-ember {
-    box-shadow: 0 0 60px -12px rgba(217, 161, 91, 0.45);
+    box-shadow: 0 0 60px -12px rgba(255, 255, 255, 0.25);
   }
   .no-scrollbar::-webkit-scrollbar {
     display: none;

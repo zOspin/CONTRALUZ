@@ -2,14 +2,17 @@
 
 ## Piso visual
 
-Oscuro por defecto. Fondo `void` (#0a0a0a), superficies `coal`/`slate`,
-texto `bone` (#ece8e1). El acento `ember` (#d9a15b) es el color de la luz que
-entra por la ventana: se usa con moderación, nunca como superficie dominante.
+Blanco y negro, oscuro por defecto. Fondo `void` (#0a0a0a), superficies
+`coal`/`slate`, texto `bone` (#ececec). El acento `ember` es blanco pleno
+(#ffffff): resalta sobre el texto bone sin agregar color. Tipografía grotesca
+suiza: Inter Tight en titulares y etiquetas, Inter en texto corrido, sin
+cursivas.
 
-## Un solo acento
+## Un solo color
 
-Si agregas un color, pregúntate si pertenece a la paleta del concepto (luz y
-sombra) o si es decoración. Este sitio no admite colores decorativos.
+El único color del sitio es `cobre` (#d9a15b), la luz de la marca, y va solo
+en los pines del mapa. Si agregas un color, pregúntate si pertenece al concepto
+(luz y sombra) o si es decoración. Este sitio no admite colores decorativos.
 
 ## Animación
 

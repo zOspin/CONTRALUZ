@@ -106,7 +106,7 @@ export default function ProjectDetail() {
           {project.name}
         </h1>
 
-        <p data-detail-reveal className="mt-6 max-w-xl font-serif text-lg italic text-bone/75 md:text-2xl">
+        <p data-detail-reveal className="mt-6 max-w-xl font-serif text-lg text-bone/75 md:text-2xl">
           {project.excerpt}
         </p>
       </header>
@@ -151,7 +151,7 @@ export default function ProjectDetail() {
               {spec.map((s) => (
                 <div key={s.label} className="flex items-baseline justify-between gap-6 py-4">
                   <dt className="label">{s.label}</dt>
-                  <dd className="text-right font-serif text-lg italic text-bone">{s.value}</dd>
+                  <dd className="text-right font-serif text-lg text-bone">{s.value}</dd>
                 </div>
               ))}
             </dl>

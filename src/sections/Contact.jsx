@@ -187,7 +187,7 @@ export default function Contact() {
               <span className="label">{t.directEmail}</span>
               <a
                 href={`mailto:${EMAIL}`}
-                className="mt-3 block font-serif text-xl italic text-bone transition-colors hover:text-ember md:text-2xl"
+                className="mt-3 block font-serif text-xl text-bone transition-colors hover:text-ember md:text-2xl"
                 data-cursor="hover"
               >
                 {EMAIL}
@@ -200,7 +200,7 @@ export default function Contact() {
                 <InstagramLink
                   conTexto
                   iconClassName="h-7 w-7"
-                  className="!justify-start font-serif text-xl italic text-bone md:text-2xl"
+                  className="!justify-start font-serif text-xl text-bone md:text-2xl"
                 />
               </div>
             </div>

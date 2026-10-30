@@ -170,7 +170,7 @@ function CineCaption({ progress, index, caption, calma }) {
           <p className="label mt-4 text-bone/70">
             {caption.category} — {caption.location}
           </p>
-          <p className="mt-5 hidden max-w-sm font-serif text-lg italic leading-relaxed text-bone/80 md:block">
+          <p className="mt-5 hidden max-w-sm font-serif text-lg leading-relaxed text-bone/80 md:block">
             {caption.excerpt}
           </p>
         </div>
