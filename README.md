@@ -29,6 +29,7 @@ CONTRALUZ/
 ├── public/                 Lo que se publica: imágenes optimizadas, intro, logos
 ├── scripts/
 │   ├── imagenes/           Exportar renders (optimize-images.mjs) y logo compacto
+│   ├── mapa/               Relieve del mapa de la portada (generar-mapa.mjs → public/mapa/)
 │   └── pruebas/            Verificaciones con navegador: responsive, hero, auditoría
 ├── material-fuente/        NO se publica ni va a Git
 │   ├── originales/         Renders en máxima resolución (fuente del exportador)
