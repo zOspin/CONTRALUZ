@@ -64,8 +64,11 @@ async function mascara() {
     const g = f.geometry;
     const polys = g.type === 'Polygon' ? [g.coordinates] : g.coordinates;
     for (const poly of polys) {
+      // Fuera del encuadre no se dibuja. Ojo: islas como Fiji cruzan el
+      // meridiano 180 y unirian -180 con 180 en una linea de lado a lado.
+      if (!poly[0].some(([lon]) => lon > LON0 - 5 && lon < LON1 + 5)) continue;
       for (const ring of poly) {
-        d += ring.map(([lon, lat], k) => `${k ? 'L' : 'M'}${px(lon)} ${py(lat)}`).join('') + 'Z';
+        d += ring.map(([lon, lat], k) => `${k && Math.abs(lon - ring[k - 1][0]) < 180 ? 'L' : 'M'}${px(lon)} ${py(lat)}`).join('') + 'Z';
       }
     }
   }

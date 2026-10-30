@@ -1,17 +1,20 @@
-import { useEffect, useRef } from 'react';
+import { lazy, Suspense, useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import Logo from '../components/Logo';
 import { useReducedMotion } from '../hooks/useMedia';
 import { useLang, UI } from '../context/LanguageContext';
 
+// Three.js va en su propio paquete: la portada no espera por el.
+const MapaRelieve = lazy(() => import('../components/MapaRelieve'));
+
 /**
  * Portada: el logo queda fijo a la izquierda del centro, con el eslogan y los
  * valores de la marca debajo. A la derecha, sin ocupar todo ese lado, el mapa
- * de relieve (`mapa` llega como hijo; mientras tanto el recuadro queda vacio).
+ * de relieve 3D (MapaRelieve, cargado aparte).
  *
  * Entra cuando termina la intro del logo (evento `contraluz:intro-fin`).
  */
-export default function Portada({ mapa = null }) {
+export default function Portada() {
   const root = useRef(null);
   const reduced = useReducedMotion();
   const { lang } = useLang();
@@ -64,9 +67,11 @@ export default function Portada({ mapa = null }) {
         </div>
 
         {/* Mapa de relieve: recuadro acotado, no todo el lado derecho. */}
-        <div data-portada className="lg:col-span-5 lg:col-start-7">
-          <div data-mapa className="relative h-[56svh] w-full overflow-hidden lg:h-auto lg:aspect-[4/3] lg:max-h-[72svh]">
-            {mapa}
+        <div data-portada className="lg:col-span-6 lg:col-start-7">
+          <div data-mapa className="relative aspect-[16/10] w-full lg:max-h-[72svh]">
+            <Suspense fallback={null}>
+              <MapaRelieve />
+            </Suspense>
           </div>
         </div>
       </div>
