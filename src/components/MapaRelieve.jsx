@@ -11,7 +11,8 @@ import { useReducedMotion, useCoarse } from '../hooks/useMedia';
 /**
  * Mapa de relieve 3D a pantalla completa: el mundo entero en escala de grises,
  * sin recuadro, cargado a la derecha con un desplazamiento de la camara
- * (`setViewOffset`). Se funde con el fondo solo bajo el logo.
+ * (`setViewOffset`). No se cruza con el logo: la vista inicial lo deja libre y,
+ * al acercar o girar, la franja del logo se oscurece y oculta las miniaturas.
  *
  * El relieve viene preparado en public/mapa/relieve.webp (R = altura,
  * G = mascara de tierra; scripts/mapa/generar-mapa.mjs). La malla da el volumen;
@@ -79,6 +80,7 @@ async function cargarRelieve() {
 export default function MapaRelieve() {
   const stage = useRef(null);
   const miniaturas = useRef({});
+  const franja = useRef(null);
   const api = useRef({});
   const [listo, setListo] = useState(false);
   const navigate = useNavigate();
@@ -365,7 +367,7 @@ export default function MapaRelieve() {
     });
     // Unidades del mundo visibles a lo ancho de la pantalla, y donde cae el
     // centro del encuadre: a la derecha en PC, abajo del logo en vertical.
-    const encuadre = () => (camera.aspect < 1 ? { ancho: 270, cx: 0.5, cy: 0.6 } : { ancho: 370, cx: 0.71, cy: 0.5 });
+    const encuadre = () => (camera.aspect < 1 ? { ancho: 270, cx: 0.5, cy: 0.6 } : { ancho: 400, cx: 0.73, cy: 0.5 });
     function vistaInicial() {
       const vf = THREE.MathUtils.degToRad(camera.fov);
       const hf = 2 * Math.atan(Math.tan(vf / 2) * camera.aspect);
@@ -495,6 +497,7 @@ export default function MapaRelieve() {
     el.addEventListener('wheel', onWheel, { passive: false });
 
     /* ---------- tamano ---------- */
+    let finLogo = 0; // borde derecho del logo; a la izquierda no va ninguna miniatura
     const medir = () => {
       const w = el.clientWidth, h = el.clientHeight;
       if (!w || !h) return;
@@ -505,6 +508,13 @@ export default function MapaRelieve() {
       camera.updateProjectionMatrix();
       const vista = vistaInicial();
       controls.maxDistance = vista.d * 1.05;
+      // Con el contenedor del logo y su ancho: el logo mismo puede estar en
+      // plena animacion de entrada. En vertical el logo va arriba, sin cruce.
+      const logo = document.querySelector('[data-portada-logo]');
+      finLogo =
+        logo && camera.aspect >= 1
+          ? logo.parentElement.getBoundingClientRect().left - el.getBoundingClientRect().left + logo.offsetWidth + 16
+          : 0;
       if (terreno && t0 && !tocado && !vuelo) {
         camera.position.copy(vista.p);
         controls.target.copy(vista.t);
@@ -556,6 +566,11 @@ export default function MapaRelieve() {
       scene.fog.near = lejos * 2;
       scene.fog.far = lejos * 6;
 
+      // Vista inicial: el mapa no llega al logo. Al acercar o girar, si: se oscurece.
+      if (franja.current) {
+        franja.current.style.opacity = nivelSuave > 0.02 || Math.abs(controls.getAzimuthalAngle()) > 0.03 ? '1' : '0';
+      }
+
       let pulso = false;
       const altoPx = el.clientHeight;
       pines.forEach((pin, i) => {
@@ -589,8 +604,9 @@ export default function MapaRelieve() {
         const x = (v.x * 0.5 + 0.5) * el.clientWidth + (lado * et.offsetWidth) / 2;
         const y = (-v.y * 0.5 + 0.5) * el.clientHeight - 6;
         et.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
-        et.style.opacity = k >= 1 && v.z < 1 ? '1' : '0';
-        et.style.pointerEvents = k >= 1 ? 'auto' : 'none';
+        const libre = k >= 1 && v.z < 1 && x + et.offsetWidth / 2 > finLogo;
+        et.style.opacity = libre ? '1' : '0';
+        et.style.pointerEvents = libre ? 'auto' : 'none';
       });
 
       // La sombra se calcula mientras el terreno sube; luego queda fija.
@@ -692,14 +708,15 @@ export default function MapaRelieve() {
 
   return (
     <div ref={stage} className="relative h-full w-full overflow-hidden" aria-label={t.mapaLabel} role="group">
-      {/* El mapa solo se funde bajo el logo, para que este se lea. */}
+      {/* El mapa no pasa por el logo: franja negra hasta su borde y fundido suave. */}
       <div
+        ref={franja}
         aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 left-0 z-[1] hidden w-[46%] bg-gradient-to-r from-void via-void/80 to-transparent lg:block"
+        className="pointer-events-none absolute inset-y-0 left-0 z-[1] hidden w-[60%] bg-gradient-to-r from-void via-void via-75% to-transparent opacity-0 transition-opacity duration-500 lg:block"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 z-[1] h-[42%] bg-gradient-to-b from-void via-void/70 to-transparent lg:hidden"
+        className="pointer-events-none absolute inset-x-0 top-0 z-[1] h-[45%] bg-gradient-to-b from-void via-void via-60% to-transparent lg:hidden"
       />
 
       {/* Y arriba, para que el menu se lea sobre el relieve de cerca. */}
