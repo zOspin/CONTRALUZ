@@ -94,7 +94,7 @@ export default function Studio() {
       </div>
 
       <div className="shell relative z-10">
-        <SectionHeading num="02" title={t.studioTitle} subtitle={t.studioSubtitle} />
+        <SectionHeading num="02" title={t.studioTitle} />
 
         <div className="grid grid-cols-1 gap-x-16 gap-y-20 lg:grid-cols-12">
           <div className="lg:col-span-7">
