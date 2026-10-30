@@ -10,10 +10,8 @@ import { useLang } from '../context/LanguageContext';
  *   pausa -> el punto se estira en el slash -> destello -> la rayita de la A ->
  *   LUZ.
  *
- * Alrededor corre un dibujo de obra: un eje cae con el punto, el suelo se traza
- * con el primer rebote y cada impacto deja una onda. CONTR sube letra por letra
- * desde el suelo, el eje se inclina hasta volverse el slash, y un barrido de luz
- * descubre LUZ. Todo en blanco.
+ * Cada impacto deja una onda, CONTR sube letra por letra desde la base y un
+ * barrido de luz descubre LUZ. Todo en blanco.
  *
  * Las piezas son recortes del logo original, asi el ultimo cuadro es el logo
  * exacto. Al terminar, la portada lo toma desde ahi (`contraluz:intro-salida`).
@@ -80,8 +78,6 @@ export default function Preloader({ onDone }) {
   const ventanas = bordes.slice(1).map(
     (fin, i) => `inset(0 ${pct(L.w - fin, L.w)} ${pct(L.h - L.alto, L.h)} ${pct(bordes[i], L.w)})`
   );
-  // Inclinacion del slash: el eje vertical gira hasta este angulo.
-  const anguloPalo = (Math.atan2(x0 - x3, y3 - y0) * 180) / Math.PI;
   const piezas = {
     palo: poligono(L.palo),
     barra: poligono(L.barra),
@@ -147,10 +143,6 @@ export default function Preloader({ onDone }) {
         const altura = Math.min(window.innerHeight * 0.32, 280);
         const estela = q('[data-intro="estela"]');
         const ondas = q('[data-intro="onda"]');
-        const guiaEje = q('[data-intro="guia-eje"]');
-        const guiaTrazo = q('[data-intro="guia-trazo"]');
-        const guiasSuelo = q('[data-intro="guia-suelo"]');
-        const suelo = q('[data-intro="suelo"]');
         const rayos = q('[data-intro="rayo"]');
         const barrido = q('[data-intro="barrido"]');
         const onda = (hasta, duracion) => ({ scale: hasta, opacity: 0, duration: duracion, ease: 'power3.out' });
@@ -158,27 +150,23 @@ export default function Preloader({ onDone }) {
         gsap.set(punto, { y: -altura, autoAlpha: 1, scale: 0, transformOrigin: '50% 100%' });
         gsap.set(estela, { scaleY: 0, transformOrigin: '50% 100%' });
         gsap.set(q('[data-intro="letra"]'), { yPercent: 45 });
-        gsap.set(guiaEje, { opacity: 0.22, transformOrigin: '50% 100%' });
-        gsap.set(guiaTrazo, { scaleY: 0, transformOrigin: '50% 0%' });
-        gsap.set(guiasSuelo, { opacity: 0.22, scaleX: 0 });
-        gsap.set(ondas, { scale: 0.02, opacity: 1 });
+        gsap.set(ondas, { scale: 0.02, opacity: 0 });
         gsap.set(rayos, { scaleX: 0, transformOrigin: '0% 50%' });
 
         const yCentro = pct(yPunto, L.h);
         const tl = gsap
           .timeline({ onComplete: fuera })
-          // El eje se dibuja y el punto aparece sobre el
-          .to(guiaTrazo, { scaleY: 1, duration: 0.75, ease: 'power3.inOut' }, 0)
+          // El punto
           .to(punto, { scale: 1, duration: 0.4, ease: 'back.out(2.5)' }, 0.2)
           // Cae con su estela
           .addLabel('caida', '+=0.15')
           .to(punto, { y: 0, duration: 0.5, ease: 'power2.in' }, 'caida')
           .to(estela, { scaleY: 1, duration: 0.5, ease: 'power2.in' }, 'caida')
-          // Primer rebote: onda, y el suelo se traza hacia los dos lados
+          // Primer rebote, con su onda
           .addLabel('rebote1')
           .set(estela, { scaleY: 0 }, 'rebote1')
+          .set(ondas[0], { opacity: 1 }, 'rebote1')
           .to(ondas[0], onda(0.7, 0.85), 'rebote1')
-          .to(guiasSuelo, { scaleX: 1, duration: 1.1, ease: 'expo.out' }, 'rebote1')
           .to(punto, { scaleX: 1.3, scaleY: 0.7, duration: 0.05, ease: 'none' }, 'rebote1')
           .to(punto, { scaleX: 1, scaleY: 1, duration: 0.14, ease: 'power1.out' })
           .to(punto, { y: -altura * 0.36, duration: 0.32, ease: 'power2.out' }, '<')
@@ -188,23 +176,21 @@ export default function Preloader({ onDone }) {
           .to(estela, { scaleY: 0.45, duration: 0.32, ease: 'power2.in' }, 'caida2')
           .addLabel('rebote2')
           .set(estela, { scaleY: 0 }, 'rebote2')
+          .set(ondas[1], { opacity: 1 }, 'rebote2')
           .to(ondas[1], onda(1, 1), 'rebote2')
+          .set(ondas[2], { opacity: 1 }, 'rebote2+=0.09')
           .to(ondas[2], onda(0.62, 0.9), 'rebote2+=0.09')
           .to(punto, { scaleX: 1.16, scaleY: 0.84, duration: 0.05, ease: 'none' }, 'rebote2')
           .to(punto, { scaleX: 1, scaleY: 1, duration: 0.28, ease: 'power2.out' })
-          // CONTR sube desde el suelo, de la R a la C
+          // CONTR sube desde la base, de la R a la C
           .addLabel('contr', 'rebote2+=0.3')
-          .fromTo(suelo, { opacity: 1, scaleX: 0 }, { scaleX: 1, duration: 0.7, ease: 'power3.inOut' }, 'contr')
           .to(
             q('[data-intro="letra"]'),
             { yPercent: 0, duration: 0.8, ease: 'expo.out', stagger: { each: 0.09, from: 'end' } },
             'contr+=0.12'
           )
-          // Pausa: el trazo vuelve al punto
-          .to(suelo, { scaleX: 0, duration: 0.45, ease: 'power3.inOut' }, '>-0.25')
-          // El eje se inclina y el punto se estira en el slash, que empuja las letras
-          .addLabel('slash', '+=0.1')
-          .to(guiaEje, { rotate: anguloPalo, duration: 0.5, ease: 'power3.inOut' }, 'slash-=0.3')
+          // Pausa, y el punto se estira en el slash, que empuja las letras
+          .addLabel('slash', '+=0.3')
           .fromTo(
             q('[data-intro="palo"]'),
             { clipPath: `inset(${yCentro} 0% ${pct(L.h - yPunto, L.h)} 0%)` },
@@ -212,7 +198,6 @@ export default function Preloader({ onDone }) {
             'slash'
           )
           .set(punto, { autoAlpha: 0 }, 'slash+=0.04')
-          .to(guiaEje, { opacity: 0, duration: 0.3, ease: 'power1.out' }, 'slash+=0.1')
           .to(q('[data-intro="contr"]'), { xPercent: -0.9, duration: 0.12, ease: 'power2.out' }, 'slash')
           .to(q('[data-intro="contr"]'), { xPercent: 0, duration: 0.8, ease: 'elastic.out(1, 0.5)' }, 'slash+=0.12')
           // Destello donde nace la rayita de la A: brillo, rayos y un anillo
@@ -239,7 +224,7 @@ export default function Preloader({ onDone }) {
             { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.5, ease: 'power2.inOut' },
             'destello+=0.12'
           )
-          // LUZ: un barrido de luz la va descubriendo, y el suelo se apaga
+          // LUZ: un barrido de luz la va descubriendo
           .addLabel('luz', '>-0.05')
           .fromTo(
             q('[data-intro="luz"]'),
@@ -254,7 +239,6 @@ export default function Preloader({ onDone }) {
             'luz'
           )
           .to(barrido, { opacity: 0, duration: 0.25, ease: 'power1.out' }, 'luz+=0.8')
-          .to(guiasSuelo, { opacity: 0, duration: 0.7, ease: 'power1.inOut' }, 'luz+=0.2')
           // El logo entero, sin las uniones de los recortes, con un halo detras
           .set(q('[data-intro="entero"]'), { autoAlpha: 1 })
           .addLabel('halo')
@@ -284,7 +268,7 @@ export default function Preloader({ onDone }) {
       clearTimeout(tope);
       ctx?.revert();
     };
-  }, [reduced, salir, L, yPunto, anguloPalo]);
+  }, [reduced, salir, L, yPunto]);
 
   const imagen = (recorte) => (
     <img
@@ -316,25 +300,6 @@ export default function Preloader({ onDone }) {
           style={{ background: 'radial-gradient(closest-side, #fff 0%, rgba(255,255,255,0.35) 45%, transparent 100%)' }}
         />
 
-        {/* El dibujo de obra: el eje del punto y el suelo, de borde a borde */}
-        <span
-          data-intro="guia-eje"
-          className="pointer-events-none absolute w-px opacity-0"
-          style={{ left: pct(xPunto, L.w), top: `calc(${pct(yPunto, L.h)} - 100vh)`, height: '100vh' }}
-        >
-          <span data-intro="guia-trazo" className="block h-full w-full bg-white" />
-        </span>
-        <span
-          data-intro="guia-suelo"
-          className="pointer-events-none absolute h-px origin-right bg-white opacity-0"
-          style={{ left: `calc(${pct(xPunto, L.w)} - 100vw)`, top: pct(L.alto, L.h), width: '100vw' }}
-        />
-        <span
-          data-intro="guia-suelo"
-          className="pointer-events-none absolute h-px origin-left bg-white opacity-0"
-          style={{ left: pct(xPunto, L.w), top: pct(L.alto, L.h), width: '100vw' }}
-        />
-
         {/* Las ondas de los impactos, aplastadas como si corrieran por el suelo */}
         <div
           className="pointer-events-none absolute aspect-square w-[52%] -translate-x-1/2 -translate-y-1/2 scale-y-[.28]"
@@ -358,12 +323,6 @@ export default function Preloader({ onDone }) {
             </div>
           ))}
         </div>
-        {/* El trazo que recorre el suelo mientras suben las letras */}
-        <span
-          data-intro="suelo"
-          className="pointer-events-none absolute left-0 h-[2px] origin-right bg-white opacity-0"
-          style={{ top: pct(L.alto, L.h), width: pct(xPunto, L.w) }}
-        />
         <div data-intro="palo" className="absolute inset-0" style={{ clipPath: 'inset(0 100% 0 0)' }}>
           {imagen(piezas.palo)}
         </div>
