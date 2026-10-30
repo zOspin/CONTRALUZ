@@ -14,7 +14,10 @@ import { useReducedMotion, useCoarse } from '../hooks/useMedia';
  * (`setViewOffset`). Se funde con el fondo solo bajo el logo.
  *
  * El relieve viene preparado en public/mapa/relieve.webp (R = altura,
- * G = mascara de tierra; scripts/mapa/generar-mapa.mjs).
+ * G = mascara de tierra; scripts/mapa/generar-mapa.mjs). La malla da el volumen;
+ * la costa y el sombreado se calculan por pixel desde esa textura, asi de cerca
+ * no se ven los escalones de la malla. En PC, tras la entrada, se cambia por
+ * relieve-hd.webp (doble resolucion).
  *
  * Pines: palito rojo con tamano fijo en pantalla (se escala con la distancia
  * a la camara, asi no crece al acercarse) y una miniatura del proyecto que se
@@ -70,7 +73,7 @@ async function cargarRelieve() {
   c.height = meta.alto;
   const g = c.getContext('2d', { willReadFrequently: true });
   g.drawImage(img, 0, 0);
-  return { meta, data: g.getImageData(0, 0, meta.ancho, meta.alto).data };
+  return { meta, lienzo: c, data: g.getImageData(0, 0, meta.ancho, meta.alto).data };
 }
 
 export default function MapaRelieve() {
@@ -162,7 +165,16 @@ export default function MapaRelieve() {
     const pines = [];
     const hits = [];
 
-    function construir({ meta, data }) {
+    const uRelieve = { value: null };
+    const uTexel = { value: new THREE.Vector2() };
+    function usarTextura(tex, ancho, alto) {
+      tex.anisotropy = 4;
+      uRelieve.value = tex;
+      uTexel.value.set(2 / ancho, 2 / alto); // salto de 2 texeles: evita bandas del 8 bits
+      cuerpos.push(tex);
+    }
+
+    function construir({ meta, data, lienzo }) {
       const paso = coarse ? 4 : 2; // malla mas liviana en movil
       const W = Math.floor((meta.ancho - 1) / paso) + 1;
       const H = Math.floor((meta.alto - 1) / paso) + 1;
@@ -182,7 +194,7 @@ export default function MapaRelieve() {
 
       const N = W * H;
       Y = new Float32Array(N);
-      const T = new Float32Array(N);
+      const M = new Uint8Array(N); // tierra o junto a ella: ahi hay malla
       const pos = new Float32Array(N * 3);
       const col = new Float32Array(N * 3);
       for (let j = 0; j < H; j++) {
@@ -201,7 +213,7 @@ export default function MapaRelieve() {
           pos[k * 3 + 1] = y;
           pos[k * 3 + 2] = marco.toZ(lat);
           Y[k] = y;
-          T[k] = tt;
+          M[k] = m > 0.02 && lat > -62 ? 1 : 0;
           const v = Math.pow((0.6 + 0.28 * hn) * (0.5 + 0.5 * tt), 2.2);
           col[k * 3] = v;
           col[k * 3 + 1] = v;
@@ -212,8 +224,8 @@ export default function MapaRelieve() {
       for (let j = 0; j < H - 1; j++) {
         for (let i = 0; i < W - 1; i++) {
           const a = j * W + i, b = a + 1, c = a + W, d = c + 1;
-          if (T[a] + T[b] + T[c] > 0) idx.push(a, c, b);
-          if (T[b] + T[c] + T[d] > 0) idx.push(b, c, d);
+          if (M[a] + M[b] + M[c] > 0) idx.push(a, c, b);
+          if (M[b] + M[c] + M[d] > 0) idx.push(b, c, d);
         }
       }
       const geo = new THREE.BufferGeometry();
@@ -221,7 +233,54 @@ export default function MapaRelieve() {
       geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
       geo.setIndex(new THREE.BufferAttribute(new Uint32Array(idx), 1));
       geo.computeVertexNormals();
-      const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.88, metalness: 0 });
+      const mat = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        vertexColors: true,
+        roughness: 0.88,
+        metalness: 0,
+        alphaToCoverage: true, // borde de la costa suavizado
+      });
+      usarTextura(new THREE.CanvasTexture(lienzo), meta.ancho, meta.alto);
+      mat.onBeforeCompile = (sh) => {
+        sh.uniforms.uRelieve = uRelieve;
+        sh.uniforms.uTexel = uTexel;
+        const num = (n) => n.toFixed(4);
+        sh.vertexShader = sh.vertexShader
+          .replace('#include <common>', 'varying vec2 vMapa;\n#include <common>')
+          .replace(
+            '#include <begin_vertex>',
+            `#include <begin_vertex>
+            vMapa = vec2(
+              (position.x + ${num(lonC - meta.lon0)}) / ${num(spanLon)},
+              (-position.z + ${num(latC - meta.lat0)}) / ${num(spanLat)}
+            );`
+          );
+        sh.fragmentShader = sh.fragmentShader
+          .replace('#include <common>', 'uniform sampler2D uRelieve;\nuniform vec2 uTexel;\nvarying vec2 vMapa;\n#include <common>')
+          // La costa sale de la mascara, no de los triangulos.
+          .replace(
+            '#include <alphamap_fragment>',
+            `#include <alphamap_fragment>
+            float mascara = texture2D(uRelieve, vMapa).g;
+            float ancho = max(fwidth(mascara), 0.02);
+            diffuseColor.a = smoothstep(0.5 - ancho, 0.5 + ancho, mascara);
+            if (diffuseColor.a < 0.02) discard;`
+          )
+          // El sombreado sale de la altura en la textura, no de las caras de la malla.
+          .replace(
+            '#include <normal_fragment_begin>',
+            `#include <normal_fragment_begin>
+            vec2 paso = max(fwidth(vMapa), uTexel);
+            float hx = texture2D(uRelieve, vMapa + vec2(paso.x, 0.0)).r - texture2D(uRelieve, vMapa - vec2(paso.x, 0.0)).r;
+            float hz = texture2D(uRelieve, vMapa - vec2(0.0, paso.y)).r - texture2D(uRelieve, vMapa + vec2(0.0, paso.y)).r;
+            vec3 relieve = normalize(vec3(
+              -${num(RELIEF)} * hx / (2.0 * paso.x * ${num(spanLon)}),
+              1.0,
+              -${num(RELIEF)} * hz / (2.0 * paso.y * ${num(spanLat)})
+            ));
+            normal = normalize((viewMatrix * vec4(relieve, 0.0)).xyz);`
+          );
+      };
       terreno = new THREE.Mesh(geo, mat);
       terreno.castShadow = true;
       terreno.receiveShadow = true;
@@ -582,7 +641,21 @@ export default function MapaRelieve() {
         controls.target.copy(vista.t);
       } else volar(vista.t, vista.p, 2600);
       despertar();
+      if (!coarse) esperaHd = setTimeout(cargarHd, 4000);
     };
+    let esperaHd;
+    function cargarHd() {
+      new THREE.TextureLoader().load(
+        '/mapa/relieve-hd.webp',
+        (tex) => {
+          if (!vivo) return tex.dispose();
+          usarTextura(tex, tex.image.width, tex.image.height);
+          despertar();
+        },
+        undefined,
+        () => {} // sin la HD el mapa sigue con la normal
+      );
+    }
     cargarRelieve()
       .then((r) => {
         if (!vivo) return;
@@ -598,6 +671,7 @@ export default function MapaRelieve() {
 
     return () => {
       vivo = false;
+      clearTimeout(esperaHd);
       cancelAnimationFrame(raf);
       window.removeEventListener('contraluz:intro-fin', entrar);
       document.removeEventListener('visibilitychange', onVis);

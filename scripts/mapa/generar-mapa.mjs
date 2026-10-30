@@ -1,13 +1,16 @@
 // Prepara el relieve del mapa de la portada una sola vez, en vez de que cada
 // visitante descargue la costa y la elevacion de servidores externos.
 //
-//   Costa:     world-atlas (land-50m, Natural Earth), rasterizada con sharp.
-//   Elevacion: AWS Terrain Tiles (terrarium, zoom 4), datos publicos.
+//   Costa:     world-atlas (Natural Earth), rasterizada con sharp.
+//   Elevacion: AWS Terrain Tiles (terrarium, zoom 5), datos publicos.
 //
-// Salida: public/mapa/relieve.webp (RGB sin perdida)
+// Salida en public/mapa/ (RGB sin perdida):
+//   relieve.webp     2160 de ancho: la malla 3D, costa land-50m
+//   relieve-hd.webp  4320 de ancho: costa land-10m y sombreado por pixel de
+//                    cerca; solo se descarga en PC, despues de la entrada
 //   R = altura normalizada (0-255), ya suavizada
 //   G = mascara de tierra con borde suave (0-255)
-// y public/mapa/relieve.json con el encuadre geografico.
+// y relieve.json con el encuadre geografico.
 //
 // Uso: node scripts/mapa/generar-mapa.mjs
 import sharp from 'sharp';
@@ -22,8 +25,7 @@ const OUT = join(ROOT, 'public', 'mapa');
 // El mundo entero: el mapa llena la pantalla y no debe verse ningun corte.
 const LON0 = -180, LON1 = 180, LAT0 = -85, LAT1 = 85;
 const SPAN_LON = LON1 - LON0, SPAN_LAT = LAT1 - LAT0;
-const GW = 2160, GH = Math.round((GW * SPAN_LAT) / SPAN_LON);
-const ZOOM = 4;
+const ZOOM = 5;
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -54,8 +56,8 @@ function boxBlur(src, w, h, r, passes) {
 }
 
 /** Costa: los poligonos de tierra dibujados como SVG y rasterizados. */
-async function mascara() {
-  const topo = JSON.parse(await readFile(join(ROOT, 'node_modules', 'world-atlas', 'land-50m.json'), 'utf8'));
+async function mascara(GW, GH, costa) {
+  const topo = JSON.parse(await readFile(join(ROOT, 'node_modules', 'world-atlas', costa), 'utf8'));
   const land = feature(topo, topo.objects.land);
   const px = (lon) => (((lon - LON0) / SPAN_LON) * (GW - 1)).toFixed(1);
   const py = (lat) => (((LAT1 - lat) / SPAN_LAT) * (GH - 1)).toFixed(1);
@@ -72,7 +74,7 @@ async function mascara() {
     }
   }
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${GW}" height="${GH}"><rect width="100%" height="100%"/><path d="${d}" fill="#fff" fill-rule="evenodd" stroke="#fff" stroke-width="0.7"/></svg>`;
-  const { data } = await sharp(Buffer.from(svg)).greyscale().raw().toBuffer({ resolveWithObject: true });
+  const { data } = await sharp(Buffer.from(svg), { unlimited: true }).greyscale().raw().toBuffer({ resolveWithObject: true });
   const raw = new Float32Array(GW * GH);
   for (let i = 0; i < raw.length; i++) raw[i] = data[i] / 255;
   return raw;
@@ -90,20 +92,24 @@ async function elevacion() {
   const y0 = Math.floor(ty(LAT1)), y1 = Math.floor(ty(LAT0));
   const W = (x1 - x0 + 1) * 256, H = (y1 - y0 + 1) * 256;
   const E = new Float32Array(W * H);
-  for (let y = y0; y <= y1; y++) {
-    for (let x = x0; x <= x1; x++) {
-      const url = `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${ZOOM}/${x}/${y}.png`;
-      const res = await fetch(url);
-      if (!res.ok) throw new Error(`${url}: ${res.status}`);
-      const { data } = await sharp(Buffer.from(await res.arrayBuffer())).removeAlpha().raw().toBuffer({ resolveWithObject: true });
-      for (let j = 0; j < 256; j++) {
-        for (let i = 0; i < 256; i++) {
-          const q = (j * 256 + i) * 3;
-          E[((y - y0) * 256 + j) * W + (x - x0) * 256 + i] = data[q] * 256 + data[q + 1] + data[q + 2] / 256 - 32768;
-        }
+  const bajar = async (x, y) => {
+    const url = `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${ZOOM}/${x}/${y}.png`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`${url}: ${res.status}`);
+    const { data } = await sharp(Buffer.from(await res.arrayBuffer())).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    for (let j = 0; j < 256; j++) {
+      for (let i = 0; i < 256; i++) {
+        const q = (j * 256 + i) * 3;
+        E[((y - y0) * 256 + j) * W + (x - x0) * 256 + i] = data[q] * 256 + data[q + 1] + data[q + 2] / 256 - 32768;
       }
-      process.stdout.write('.');
     }
+  };
+  for (let y = y0; y <= y1; y++) {
+    // De a una fila: son 32 tiles a la vez, sin saturar el servidor.
+    const fila = [];
+    for (let x = x0; x <= x1; x++) fila.push(bajar(x, y));
+    await Promise.all(fila);
+    process.stdout.write('.');
   }
   process.stdout.write('\n');
   return (lon, lat) => {
@@ -115,32 +121,39 @@ async function elevacion() {
   };
 }
 
-const raw = await mascara();
-const dem = await elevacion();
-const mS = boxBlur(raw, GW, GH, 1, 1);
-let HN = new Float32Array(GW * GH);
-for (let j = 0; j < GH; j++) {
-  const lat = LAT1 - (j * SPAN_LAT) / (GH - 1);
-  for (let i = 0; i < GW; i++) {
-    const k = j * GW + i;
-    if (mS[k] <= 0.02) continue;
-    const lon = LON0 + (i * SPAN_LON) / (GW - 1);
-    HN[k] = Math.pow(clamp(dem(lon, lat), 0, 6000) / 6000, 0.75);
+async function generar(GW, costa, salida, dem) {
+  const GH = Math.round((GW * SPAN_LAT) / SPAN_LON);
+  const raw = await mascara(GW, GH, costa);
+  const mS = boxBlur(raw, GW, GH, 1, 1);
+  let HN = new Float32Array(GW * GH);
+  for (let j = 0; j < GH; j++) {
+    const lat = LAT1 - (j * SPAN_LAT) / (GH - 1);
+    for (let i = 0; i < GW; i++) {
+      const k = j * GW + i;
+      if (mS[k] <= 0.02) continue;
+      const lon = LON0 + (i * SPAN_LON) / (GW - 1);
+      HN[k] = Math.pow(clamp(dem(lon, lat), 0, 6000) / 6000, 0.75);
+    }
   }
-}
-HN = boxBlur(HN, GW, GH, 1, 2);
+  HN = boxBlur(HN, GW, GH, 1, 2);
 
-const rgb = Buffer.alloc(GW * GH * 3);
-for (let k = 0; k < GW * GH; k++) {
-  rgb[k * 3] = Math.round(clamp(HN[k], 0, 1) * 255);
-  rgb[k * 3 + 1] = Math.round(clamp(mS[k], 0, 1) * 255);
+  const rgb = Buffer.alloc(GW * GH * 3);
+  for (let k = 0; k < GW * GH; k++) {
+    rgb[k * 3] = Math.round(clamp(HN[k], 0, 1) * 255);
+    rgb[k * 3 + 1] = Math.round(clamp(mS[k], 0, 1) * 255);
+  }
+  await sharp(rgb, { raw: { width: GW, height: GH, channels: 3 } })
+    .webp({ lossless: true })
+    .toFile(join(OUT, salida));
+  console.log(`${salida} ${GW}x${GH}`);
+  return GH;
 }
+
 await mkdir(OUT, { recursive: true });
-await sharp(rgb, { raw: { width: GW, height: GH, channels: 3 } })
-  .webp({ lossless: true })
-  .toFile(join(OUT, 'relieve.webp'));
+const dem = await elevacion();
+const alto = await generar(2160, 'land-50m.json', 'relieve.webp', dem);
+await generar(4320, 'land-10m.json', 'relieve-hd.webp', dem);
 await writeFile(
   join(OUT, 'relieve.json'),
-  JSON.stringify({ lon0: LON0, lon1: LON1, lat0: LAT0, lat1: LAT1, ancho: GW, alto: GH }, null, 2) + '\n'
+  JSON.stringify({ lon0: LON0, lon1: LON1, lat0: LAT0, lat1: LAT1, ancho: 2160, alto }, null, 2) + '\n'
 );
-console.log(`relieve.webp ${GW}x${GH}`);
