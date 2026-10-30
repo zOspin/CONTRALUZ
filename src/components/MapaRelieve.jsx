@@ -2,35 +2,44 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import SmartImage from './SmartImage';
 import { PINES } from '../data/mapa';
 import { projects, localizeProject } from '../data/projects';
 import { useLang, UI } from '../context/LanguageContext';
 import { useReducedMotion, useCoarse } from '../hooks/useMedia';
 
 /**
- * Mapa de relieve 3D de la portada: mundo en escala de grises con pines
- * rojos en los proyectos y la sede.
+ * Mapa de relieve 3D a pantalla completa: el mundo entero en escala de grises,
+ * sin recuadro, cargado a la derecha con un desplazamiento de la camara
+ * (`setViewOffset`). Se funde con el fondo solo bajo el logo.
  *
- * El relieve viene preparado en public/mapa/relieve.png (R = altura,
+ * El relieve viene preparado en public/mapa/relieve.webp (R = altura,
  * G = mascara de tierra; scripts/mapa/generar-mapa.mjs).
  *
- * Entrada en tres tiempos, al terminar la intro del logo: el terreno sube,
- * los pines caen escalonados y la camara se acerca. Cada pin lleva su
- * etiqueta fija (nombre y lugar); la de un proyecto es un enlace.
+ * Pines: palito rojo con tamano fijo en pantalla (se escala con la distancia
+ * a la camara, asi no crece al acercarse) y una miniatura del proyecto que se
+ * amplia al pasar el mouse y abre su pagina al hacer clic.
  *
- * Rendimiento: solo dibuja en pantalla y con la pestana visible, la sombra se
+ * Entrada en tres tiempos, al terminar la intro del logo: el terreno sube,
+ * los pines caen escalonados y la camara se acerca.
+ *
+ * Rendimiento: solo dibuja en pantalla y con algo en movimiento, la sombra se
  * calcula una vez al terminar la entrada, la malla es mas liviana en movil y
  * todo se libera al desmontar.
  *
- * Scroll: la rueda sigue moviendo la pagina; el zoom es con Ctrl + rueda.
- * En pantallas tactiles no se gira (chocaria con el scroll): se toca la
- * etiqueta para abrir el proyecto.
+ * Scroll: la rueda sigue moviendo la pagina; el zoom es con Ctrl + rueda (hacia
+ * el cursor) o con los botones. En pantallas tactiles no se gira, porque
+ * chocaria con el scroll: solo botones y toque en la miniatura.
  */
 
 const VOID = 0x0a0a0a;
 const ROJO = 0xd9102b;
 const BASE = 0.35;
 const RELIEF = 9;
+// Tamanos de los pines, en pixeles de pantalla.
+const CABEZA_PX = 3;
+const PALO_PX = 0.6;
+const ALTO_PX = 22;
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const smooth = (a, b, v) => {
@@ -46,7 +55,7 @@ async function cargarRelieve() {
       const im = new Image();
       im.onload = () => res(im);
       im.onerror = rej;
-      im.src = '/mapa/relieve.png';
+      im.src = '/mapa/relieve.webp';
     }),
   ]);
   const c = document.createElement('canvas');
@@ -59,7 +68,7 @@ async function cargarRelieve() {
 
 export default function MapaRelieve() {
   const stage = useRef(null);
-  const etiquetas = useRef({});
+  const miniaturas = useRef({});
   const api = useRef({});
   const [listo, setListo] = useState(false);
   const navigate = useNavigate();
@@ -70,9 +79,9 @@ export default function MapaRelieve() {
 
   // Textos de los pines en el idioma actual (el efecto 3D no se rehace).
   const info = (id) => {
-    if (id === 'sede') return { nombre: t.mapaSede, lugar: t.mapaSedeLugar, href: null };
+    if (id === 'sede') return { nombre: t.mapaSede, lugar: t.mapaSedeLugar, href: '/#contacto', img: null };
     const p = localizeProject(projects.find((x) => x.id === id), lang);
-    return { nombre: p.name, lugar: p.location, href: `/proyecto/${id}` };
+    return { nombre: p.name, lugar: p.location, href: `/proyecto/${id}`, img: p.cover };
   };
   const infoRef = useRef(info);
   infoRef.current = info;
@@ -95,35 +104,33 @@ export default function MapaRelieve() {
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.05;
     renderer.domElement.className = 'block h-full w-full outline-none';
-    const fundido = 'radial-gradient(ellipse 50% 50% at 50% 50%, #000 95%, transparent 100%)';
-    renderer.domElement.style.maskImage = fundido;
-    renderer.domElement.style.webkitMaskImage = fundido;
-    if (coarse) renderer.domElement.style.touchAction = 'pan-y';
     el.prepend(renderer.domElement);
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(VOID);
-    scene.fog = new THREE.Fog(VOID, 420, 900);
+    scene.fog = new THREE.Fog(VOID, 600, 1800);
 
-    const camera = new THREE.PerspectiveCamera(30, 1, 1, 1600);
+    const camera = new THREE.PerspectiveCamera(30, 1, 1, 5000);
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.07;
     controls.enableZoom = false; // la rueda es de la pagina; ver onWheel
     controls.enabled = !coarse;
-    controls.minDistance = 30;
-    controls.maxDistance = 560;
+    controls.minDistance = 40;
     controls.minPolarAngle = 0.1;
     controls.maxPolarAngle = 1.25;
     controls.screenSpacePanning = false;
     controls.rotateSpeed = 0.6;
+    // OrbitControls pone touch-action: none; en tactil el mapa llena la pantalla
+    // y debe dejar bajar la pagina.
+    if (coarse) renderer.domElement.style.touchAction = 'pan-y';
 
     scene.add(new THREE.HemisphereLight(0xffffff, 0x202020, 0.45));
     const sol = new THREE.DirectionalLight(0xffffff, 2.1);
-    sol.position.set(-60, 80, -45);
+    sol.position.set(-180, 240, -135);
     sol.castShadow = true;
-    sol.shadow.mapSize.set(2048, 2048);
-    Object.assign(sol.shadow.camera, { left: -115, right: 115, top: 60, bottom: -60, near: 1, far: 260 });
+    sol.shadow.mapSize.set(coarse ? 2048 : 4096, coarse ? 2048 : 4096);
+    Object.assign(sol.shadow.camera, { left: -240, right: 240, top: 160, bottom: -160, near: 1, far: 700 });
     sol.shadow.bias = -0.0004;
     sol.shadow.normalBias = 0.04;
     scene.add(sol);
@@ -131,7 +138,7 @@ export default function MapaRelieve() {
     relleno.position.set(60, 40, 60);
     scene.add(relleno);
 
-    const pisoGeo = new THREE.PlaneGeometry(1600, 1600);
+    const pisoGeo = new THREE.PlaneGeometry(6000, 6000);
     const pisoMat = new THREE.ShadowMaterial({ opacity: 0.55 });
     const piso = new THREE.Mesh(pisoGeo, pisoMat);
     piso.rotation.x = -Math.PI / 2;
@@ -148,7 +155,7 @@ export default function MapaRelieve() {
     const hits = [];
 
     function construir({ meta, data }) {
-      const paso = coarse ? 3 : 2; // malla mas liviana en movil
+      const paso = coarse ? 4 : 2; // malla mas liviana en movil
       const W = Math.floor((meta.ancho - 1) / paso) + 1;
       const H = Math.floor((meta.alto - 1) / paso) + 1;
       const spanLon = meta.lon1 - meta.lon0;
@@ -180,7 +187,7 @@ export default function MapaRelieve() {
           const hn = data[q] / 255;
           const m = data[q + 1] / 255;
           const k = j * W + i;
-          const tt = m > 0.02 ? smooth(0.25, 0.6, m) : 0;
+          const tt = m > 0.02 && lat > -62 ? smooth(0.25, 0.6, m) : 0; // sin Antartida: terminaria en un corte recto
           const y = (BASE + RELIEF * hn) * tt;
           pos[k * 3] = marco.toX(lon);
           pos[k * 3 + 1] = y;
@@ -219,8 +226,8 @@ export default function MapaRelieve() {
       const i = Math.round(((lon - marco.lon0) / marco.spanLon) * (marco.W - 1));
       const j = Math.round(((marco.lat1 - lat) / marco.spanLat) * (marco.H - 1));
       let m = 0;
-      for (let dj = -2; dj <= 2; dj++)
-        for (let di = -2; di <= 2; di++) {
+      for (let dj = -1; dj <= 1; dj++)
+        for (let di = -1; di <= 1; di++) {
           const k = clamp(j + dj, 0, marco.H - 1) * marco.W + clamp(i + di, 0, marco.W - 1);
           m = Math.max(m, Y[k]);
         }
@@ -228,25 +235,24 @@ export default function MapaRelieve() {
     }
 
     /* ---------- pines ---------- */
-    const cabezaGeo = new THREE.SphereGeometry(1.7, 28, 18);
-    const paloGeo = new THREE.CylinderGeometry(0.2, 0.2, 1, 8);
+    // Geometrias de radio 1: cada grupo se escala a "1 unidad = 1 pixel".
+    const cabezaGeo = new THREE.SphereGeometry(1, 20, 14);
+    const paloGeo = new THREE.CylinderGeometry(1, 1, 1, 8);
     paloGeo.translate(0, 0.5, 0);
-    const anilloGeo = new THREE.RingGeometry(1.8, 2.4, 48);
+    const anilloGeo = new THREE.RingGeometry(1, 1.3, 40);
     anilloGeo.rotateX(-Math.PI / 2);
-    const hitGeo = new THREE.SphereGeometry(4.2, 8, 6);
-    const paloMat = new THREE.MeshStandardMaterial({ color: 0xcfcfcf, roughness: 0.3, metalness: 0.6 });
+    const hitGeo = new THREE.SphereGeometry(9, 8, 6);
+    const paloMat = new THREE.MeshStandardMaterial({ color: ROJO, roughness: 0.4, emissive: ROJO, emissiveIntensity: 0.25 });
     const hitMat = new THREE.MeshBasicMaterial({ visible: false });
     cuerpos.push(cabezaGeo, paloGeo, anilloGeo, hitGeo, paloMat, hitMat);
 
     function crearPines() {
       PINES.forEach((p) => {
-        const sede = p.tipo === 'sede';
-        const h = p.alto ?? (sede ? 15 : 11);
+        const h = p.alto ?? ALTO_PX;
         const g = new THREE.Group();
         g.position.set(marco.toX(p.lon), alturaEn(p.lon, p.lat), marco.toZ(p.lat));
         const palo = new THREE.Mesh(paloGeo, paloMat);
-        palo.scale.y = h;
-        palo.castShadow = true;
+        palo.scale.set(PALO_PX, h, PALO_PX);
         const mat = new THREE.MeshStandardMaterial({
           color: ROJO,
           roughness: 0.35,
@@ -256,8 +262,7 @@ export default function MapaRelieve() {
         });
         const cabeza = new THREE.Mesh(cabezaGeo, mat);
         cabeza.position.y = h;
-        cabeza.scale.setScalar(sede ? 1.25 : 1);
-        cabeza.castShadow = true;
+        cabeza.scale.setScalar(CABEZA_PX);
         const anilloMat = new THREE.MeshBasicMaterial({
           color: ROJO,
           transparent: true,
@@ -275,34 +280,45 @@ export default function MapaRelieve() {
         scene.add(g);
         hits.push(hit);
         cuerpos.push(mat, anilloMat);
-        pines.push({ p, g, cabeza, mat, anilloMat, anillo, sede, baseY: g.position.y, a: 0 });
+        pines.push({ p, g, cabeza, mat, anilloMat, anillo, baseY: g.position.y, a: 0 });
       });
     }
 
     /* ---------- camara ---------- */
     let vuelo = null;
+    let tocado = false; // el usuario ya movio el mapa: no recentrar al redimensionar
     const volar = (tt, tp, dur = 1400) => {
       vuelo = { t0: performance.now(), dur, ft: controls.target.clone(), fp: camera.position.clone(), tt, tp };
       despertar();
     };
     controls.addEventListener('start', () => {
       vuelo = null;
+      tocado = true;
     });
+    // Unidades del mundo visibles a lo ancho de la pantalla, y donde cae el
+    // centro del encuadre: a la derecha en PC, abajo del logo en vertical.
+    const encuadre = () => (camera.aspect < 1 ? { ancho: 270, cx: 0.5, cy: 0.6 } : { ancho: 370, cx: 0.71, cy: 0.5 });
     function vistaInicial() {
-      const span = marco ? marco.spanLon : 210;
       const vf = THREE.MathUtils.degToRad(camera.fov);
       const hf = 2 * Math.atan(Math.tan(vf / 2) * camera.aspect);
-      const d = Math.max((span * 0.54) / Math.tan(hf / 2), 80);
-      const tt = new THREE.Vector3(-6, 0, 2);
-      return { t: tt, p: tt.clone().add(new THREE.Vector3().setFromSphericalCoords(Math.min(d, 540), 0.62, 0)) };
+      const d = encuadre().ancho / 2 / Math.tan(hf / 2);
+      const tt = new THREE.Vector3(19, 0, -2); // entre Medellin y Hong Kong
+      return { t: tt, d, p: tt.clone().add(new THREE.Vector3().setFromSphericalCoords(d, 0.62, 0)) };
     }
     function zoom(f) {
+      tocado = true;
       const off = camera.position.clone().sub(controls.target);
       const len = clamp(off.length() * f, controls.minDistance, controls.maxDistance);
       volar(controls.target.clone(), controls.target.clone().add(off.setLength(len)), 500);
     }
-    // Pasar sobre una etiqueta resalta su pin.
     api.current = {
+      acercar: () => zoom(0.65),
+      alejar: () => zoom(1.5),
+      centrar: () => {
+        tocado = false;
+        const v = vistaInicial();
+        volar(v.t, v.p);
+      },
       resaltar: (id) => {
         sobre = id;
         despertar();
@@ -312,13 +328,17 @@ export default function MapaRelieve() {
     /* ---------- puntero ---------- */
     const ray = new THREE.Raycaster();
     const ndc = new THREE.Vector2();
+    const sueloPlano = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    const suelo = new THREE.Vector3();
     let sobre = null;
-    let activo = null;
     let abajo = null;
-    const pinEn = (e) => {
+    const apuntar = (e) => {
       const r = renderer.domElement.getBoundingClientRect();
       ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
       ray.setFromCamera(ndc, camera);
+    };
+    const pinEn = (e) => {
+      apuntar(e);
       const hit = ray.intersectObjects(hits, false)[0];
       return hit ? hit.object.userData.id : null;
     };
@@ -345,46 +365,57 @@ export default function MapaRelieve() {
       abajo = null;
       if (movio > 6) return;
       const id = pinEn(e);
-      // Escritorio: el clic abre el proyecto. Tactil: el toque resalta el pin.
-      if (id && !coarse && infoRef.current(id).href) {
-        navRef.current(infoRef.current(id).href);
-        return;
-      }
-      activo = id && id !== activo ? id : null;
-      despertar();
+      if (id) navRef.current(infoRef.current(id).href);
     };
+    // Ctrl + rueda: acerca hacia el punto del mapa bajo el cursor.
     const onWheel = (e) => {
       if (!(e.ctrlKey || e.metaKey) || coarse) return; // sin Ctrl, scroll normal
       e.preventDefault();
-      zoom(e.deltaY > 0 ? 1.15 : 0.87);
+      vuelo = null;
+      tocado = true;
+      apuntar(e);
+      const off = camera.position.clone().sub(controls.target);
+      const len = clamp(off.length() * (e.deltaY > 0 ? 1.12 : 0.89), controls.minDistance, controls.maxDistance);
+      const k = len / off.length();
+      if (ray.ray.intersectPlane(sueloPlano, suelo)) controls.target.lerp(suelo, 1 - k);
+      camera.position.copy(controls.target).add(off.multiplyScalar(k));
+      despertar();
     };
     const cv = renderer.domElement;
     cv.addEventListener('pointermove', onMove);
     cv.addEventListener('pointerleave', onLeave);
     cv.addEventListener('pointerdown', onDown);
     cv.addEventListener('pointerup', onUp);
-    cv.addEventListener('wheel', onWheel, { passive: false });
+    el.addEventListener('wheel', onWheel, { passive: false });
 
     /* ---------- tamano ---------- */
-    let margen = 0; // espacio entre el mapa y el borde de la pantalla
     const medir = () => {
       const w = el.clientWidth, h = el.clientHeight;
       if (!w || !h) return;
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
+      const { cx, cy } = encuadre();
+      camera.setViewOffset(w, h, w * (0.5 - cx), h * (0.5 - cy), w, h);
       camera.updateProjectionMatrix();
-      margen = el.getBoundingClientRect().left - 4;
+      const vista = vistaInicial();
+      controls.maxDistance = vista.d * 1.3;
+      scene.fog.near = vista.d * 1.4;
+      scene.fog.far = vista.d * 3.2;
+      if (terreno && t0 && !tocado && !vuelo) {
+        camera.position.copy(vista.p);
+        controls.target.copy(vista.t);
+      }
       despertar();
     };
     const ro = new ResizeObserver(medir);
-    ro.observe(el);
 
     /* ---------- bucle ---------- */
-    // Solo dibuja mientras algo cambia: entrada, vuelo, inercia o un pin activo.
+    // Solo dibuja mientras algo cambia: entrada, vuelo, inercia o un pin con foco.
     let t0 = 0;
     let quieto = 0;
     let sombraLista = false;
     const v = new THREE.Vector3();
+    const tanVf = () => Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
     function cuadro(now) {
       raf = 0;
       if (!vivo) return;
@@ -401,8 +432,8 @@ export default function MapaRelieve() {
       const antes = camera.position.clone();
       controls.update();
       if (antes.distanceToSquared(camera.position) > 1e-6) mueve = true;
-      controls.target.x = clamp(controls.target.x, -110, 110);
-      controls.target.z = clamp(controls.target.z, -40, 40);
+      controls.target.x = clamp(controls.target.x, -180, 180);
+      controls.target.z = clamp(controls.target.z, -85, 85);
 
       if (terreno && t0) {
         const k = reduced ? 1 : clamp((now - t0) / 2200, 0, 1);
@@ -410,48 +441,44 @@ export default function MapaRelieve() {
         if (k < 1) mueve = true;
       }
 
-      const foco = sobre || activo;
       let pulso = false;
+      const altoPx = el.clientHeight;
       pines.forEach((pin, i) => {
         if (!t0) return;
-        const k = reduced ? 1 : clamp((now - (t0 + 1500 + i * 140)) / 700, 0, 1);
+        const k = reduced ? 1 : clamp((now - (t0 + 1500 + i * 120)) / 700, 0, 1);
         if (k > 0) pin.g.visible = true;
         const caida = 1 - Math.pow(1 - k, 3);
-        pin.g.position.y = pin.baseY + (1 - caida) * 40;
+        pin.g.position.y = pin.baseY + (1 - caida) * 60;
         if (k < 1) mueve = true;
-        const on = pin.p.id === foco ? 1 : 0;
+        // Tamano fijo en pantalla: 1 unidad del grupo = 1 pixel a esta distancia.
+        pin.g.scale.setScalar((2 * camera.position.distanceTo(pin.g.position) * tanVf()) / altoPx);
+        const on = pin.p.id === sobre ? 1 : 0;
         pin.a += (on - pin.a) * 0.15;
         if (Math.abs(on - pin.a) > 0.002) mueve = true;
-        pin.cabeza.scale.setScalar((pin.sede ? 1.25 : 1) * (1 + pin.a * 0.45));
+        pin.cabeza.scale.setScalar(CABEZA_PX * (1 + pin.a * 0.45));
         pin.mat.emissiveIntensity = 0.12 + pin.a * 0.9;
-        // Pulso: la sede siempre (salvo movimiento reducido), los demas al foco.
-        const fuerza = Math.max(pin.a, pin.sede && !reduced ? 0.6 : 0);
-        if (fuerza > 0.01 && k >= 1) {
+        // Pulso solo en el pin con foco.
+        if (pin.a > 0.01 && k >= 1 && !reduced) {
           const ph = (now / 1400 + i * 0.13) % 1;
-          pin.anillo.scale.setScalar(1 + ph * 3.2);
-          pin.anilloMat.opacity = fuerza * (1 - ph) * 0.85;
+          pin.anillo.scale.setScalar(CABEZA_PX * (1 + ph * 3));
+          pin.anilloMat.opacity = pin.a * (1 - ph) * 0.85;
           pulso = true;
         } else pin.anilloMat.opacity = 0;
-      });
 
-      // Etiquetas: siguen la cabeza de cada pin y aparecen cuando el pin cae.
-      pines.forEach((pin) => {
-        const et = etiquetas.current[pin.p.id];
+        // Miniatura: sobre la cabeza, o a un lado si los pines estan muy juntos.
+        const et = miniaturas.current[pin.p.id];
         if (!et) return;
-        const cayo = pin.g.visible && pin.g.position.y - pin.baseY < 0.5;
         pin.cabeza.getWorldPosition(v);
         v.project(camera);
-        // En la mitad derecha la etiqueta va a la izquierda del pin: no se sale.
-        const px = (v.x * 0.5 + 0.5) * el.clientWidth;
-        const izq = pin.p.lado ? pin.p.lado === 'izq' : px > el.clientWidth * 0.6;
-        const py = (-v.y * 0.5 + 0.5) * el.clientHeight;
-        const x = izq ? Math.max(px - 10 - et.offsetWidth, -margen) : px + 10;
-        et.style.transform = `translate(${x}px, ${py}px) translateY(-50%)`;
-        et.style.textAlign = izq ? 'right' : 'left';
-        et.style.opacity = cayo && v.z < 1 ? (pin.p.id === foco ? '1' : '0.85') : '0';
+        const lado = pin.p.lado === 'izq' ? -1 : pin.p.lado === 'der' ? 1 : 0;
+        const x = (v.x * 0.5 + 0.5) * el.clientWidth + (lado * et.offsetWidth) / 2;
+        const y = (-v.y * 0.5 + 0.5) * el.clientHeight - 6;
+        et.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
+        et.style.opacity = k >= 1 && v.z < 1 ? '1' : '0';
+        et.style.pointerEvents = k >= 1 ? 'auto' : 'none';
       });
 
-      // La sombra se calcula mientras el terreno sube y los pines caen; luego queda fija.
+      // La sombra se calcula mientras el terreno sube; luego queda fija.
       if (!sombraLista && t0 && !mueve) {
         renderer.shadowMap.needsUpdate = true;
         renderer.shadowMap.autoUpdate = false;
@@ -485,8 +512,9 @@ export default function MapaRelieve() {
 
     /* ---------- arranque ---------- */
     medir();
+    ro.observe(el);
     const inicial = vistaInicial();
-    camera.position.copy(inicial.p).add(new THREE.Vector3(0, 120, 60));
+    camera.position.copy(inicial.p).add(new THREE.Vector3(0, inicial.d * 0.3, inicial.d * 0.15));
     controls.target.copy(inicial.t);
 
     const entrar = () => {
@@ -523,7 +551,7 @@ export default function MapaRelieve() {
       cv.removeEventListener('pointerleave', onLeave);
       cv.removeEventListener('pointerdown', onDown);
       cv.removeEventListener('pointerup', onUp);
-      cv.removeEventListener('wheel', onWheel);
+      el.removeEventListener('wheel', onWheel);
       controls.dispose();
       cuerpos.forEach((c) => c.dispose());
       renderer.dispose();
@@ -533,7 +561,17 @@ export default function MapaRelieve() {
   }, [coarse, reduced]);
 
   return (
-    <div ref={stage} className="relative h-full w-full" aria-label={t.mapaLabel} role="group">
+    <div ref={stage} className="relative h-full w-full overflow-hidden" aria-label={t.mapaLabel} role="group">
+      {/* El mapa solo se funde bajo el logo, para que este se lea. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-y-0 left-0 z-[1] hidden w-[46%] bg-gradient-to-r from-void via-void/80 to-transparent lg:block"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 z-[1] h-[42%] bg-gradient-to-b from-void via-void/70 to-transparent lg:hidden"
+      />
+
       <span
         className={`label pointer-events-none absolute inset-0 z-[2] grid place-items-center transition-opacity duration-700 ${
           listo ? 'opacity-0' : 'opacity-100'
@@ -542,33 +580,77 @@ export default function MapaRelieve() {
         {t.mapaCargando}
       </span>
 
-      {/* Etiquetas de los pines: nombre y lugar; la de un proyecto abre su pagina. */}
+      {/* Miniaturas: se amplian al pasar el mouse; el clic abre el proyecto. */}
       {PINES.map((p) => {
         const d = info(p.id);
-        const Tag = d.href ? 'a' : 'span';
+        const origen = p.lado === 'izq' ? 'origin-bottom-right' : p.lado === 'der' ? 'origin-bottom-left' : 'origin-bottom';
+        const nota = p.lado === 'izq' ? 'right-0' : p.lado === 'der' ? 'left-0' : 'left-1/2 -translate-x-1/2';
         return (
-          <Tag
+          <a
             key={p.id}
-            ref={(n) => (etiquetas.current[p.id] = n)}
-            {...(d.href && {
-              href: d.href,
-              onClick: (e) => {
-                e.preventDefault();
-                navigate(d.href);
-              },
-            })}
+            ref={(n) => (miniaturas.current[p.id] = n)}
+            href={d.href}
+            aria-label={d.lugar ? `${d.nombre}, ${d.lugar}` : d.nombre}
+            onClick={(e) => {
+              e.preventDefault();
+              navigate(d.href);
+            }}
             onMouseEnter={() => api.current.resaltar?.(p.id)}
             onMouseLeave={() => api.current.resaltar?.(null)}
-            className={`text-shadow-cine absolute left-0 top-0 z-[3] block whitespace-nowrap bg-void/75 px-1.5 py-1 leading-tight opacity-0 transition-opacity duration-300 ${
-              d.href ? 'cursor-pointer' : 'pointer-events-none'
-            }`}
-            data-cursor={d.href ? 'hover' : undefined}
+            className="group absolute left-0 top-0 z-[3] block opacity-0 transition-opacity duration-300 hover:z-[6] focus-visible:z-[6]"
+            data-cursor="hover"
           >
-            <span className="block text-[11px] text-bone">{d.nombre}</span>
-            {d.lugar && <span className="hidden text-[9px] uppercase tracking-wide2 text-bone/70 xl:block">{d.lugar}</span>}
-          </Tag>
+            <span
+              className={`block h-6 w-8 overflow-hidden border border-white/30 bg-void transition-transform duration-300 ease-cine group-hover:scale-[2.8] group-hover:border-white/70 group-focus-visible:scale-[2.8] md:h-8 md:w-11 ${origen}`}
+            >
+              {d.img ? (
+                <SmartImage
+                  base={d.img}
+                  alt=""
+                  sizes="120px"
+                  className="h-full w-full object-cover grayscale transition-[filter] duration-300 group-hover:grayscale-0"
+                />
+              ) : (
+                <img src="/logo/contraluz-compacto.png" alt="" className="h-full w-full object-contain p-1" />
+              )}
+            </span>
+            {/* Nombre y lugar, solo con la miniatura ampliada */}
+            <span
+              className={`pointer-events-none absolute top-full mt-1 whitespace-nowrap bg-void/85 px-2 py-1 leading-tight opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100 ${nota}`}
+            >
+              <span className="block text-[11px] text-bone">{d.nombre}</span>
+              {d.lugar && <span className="block text-[9px] uppercase tracking-wide2 text-bone/70">{d.lugar}</span>}
+            </span>
+          </a>
         );
       })}
+
+      {/* Zoom, como en la referencia del mapa */}
+      <div className="absolute bottom-6 right-[4.5rem] z-[5] flex gap-1.5 md:right-10 lg:right-16">
+        {[
+          ['+', t.mapaAcercar, () => api.current.acercar?.()],
+          ['−', t.mapaAlejar, () => api.current.alejar?.()],
+        ].map(([s, label, fn]) => (
+          <button
+            key={label}
+            type="button"
+            aria-label={label}
+            onClick={fn}
+            className="h-9 w-9 border border-white/15 bg-void/70 text-lg font-light text-bone transition-colors hover:border-white/40"
+            data-cursor="hover"
+          >
+            {s}
+          </button>
+        ))}
+        <button
+          type="button"
+          onClick={() => api.current.centrar?.()}
+          className="label h-9 border border-white/15 bg-void/70 px-3 text-bone transition-colors hover:border-white/40"
+          data-cursor="hover"
+        >
+          {t.mapaCentrar}
+        </button>
+      </div>
     </div>
   );
 }

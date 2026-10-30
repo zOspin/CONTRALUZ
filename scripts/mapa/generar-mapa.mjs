@@ -4,7 +4,7 @@
 //   Costa:     world-atlas (land-50m, Natural Earth), rasterizada con sharp.
 //   Elevacion: AWS Terrain Tiles (terrarium, zoom 4), datos publicos.
 //
-// Salida: public/mapa/relieve.png (RGB)
+// Salida: public/mapa/relieve.webp (RGB sin perdida)
 //   R = altura normalizada (0-255), ya suavizada
 //   G = mascara de tierra con borde suave (0-255)
 // y public/mapa/relieve.json con el encuadre geografico.
@@ -19,10 +19,10 @@ import { fileURLToPath } from 'node:url';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const OUT = join(ROOT, 'public', 'mapa');
 
-// Encuadre: de Medellin y el Atlantico brasileno a Hong Kong.
-const LON0 = -86, LON1 = 124, LAT0 = -34, LAT1 = 36;
+// El mundo entero: el mapa llena la pantalla y no debe verse ningun corte.
+const LON0 = -180, LON1 = 180, LAT0 = -85, LAT1 = 85;
 const SPAN_LON = LON1 - LON0, SPAN_LAT = LAT1 - LAT0;
-const GW = 1260, GH = Math.round((GW * SPAN_LAT) / SPAN_LON);
+const GW = 2160, GH = Math.round((GW * SPAN_LAT) / SPAN_LON);
 const ZOOM = 4;
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -64,11 +64,10 @@ async function mascara() {
     const g = f.geometry;
     const polys = g.type === 'Polygon' ? [g.coordinates] : g.coordinates;
     for (const poly of polys) {
-      // Fuera del encuadre no se dibuja. Ojo: islas como Fiji cruzan el
-      // meridiano 180 y unirian -180 con 180 en una linea de lado a lado.
-      if (!poly[0].some(([lon]) => lon > LON0 - 5 && lon < LON1 + 5)) continue;
+      // Ojo: islas como Fiji cruzan el meridiano 180 y unirian -180 con 180 en
+      // una linea de lado a lado. La Antartida si recorre todo el borde sur.
       for (const ring of poly) {
-        d += ring.map(([lon, lat], k) => `${k && Math.abs(lon - ring[k - 1][0]) < 180 ? 'L' : 'M'}${px(lon)} ${py(lat)}`).join('') + 'Z';
+        d += ring.map(([lon, lat], k) => `${k && (Math.abs(lon - ring[k - 1][0]) < 180 || lat < -80) ? 'L' : 'M'}${px(lon)} ${py(lat)}`).join('') + 'Z';
       }
     }
   }
@@ -87,7 +86,7 @@ async function elevacion() {
     const r = (lat * Math.PI) / 180;
     return ((1 - Math.asinh(Math.tan(r)) / Math.PI) / 2) * n;
   };
-  const x0 = Math.floor(tx(LON0)), x1 = Math.floor(tx(LON1));
+  const x0 = Math.floor(tx(LON0)), x1 = Math.min(n - 1, Math.floor(tx(LON1)));
   const y0 = Math.floor(ty(LAT1)), y1 = Math.floor(ty(LAT0));
   const W = (x1 - x0 + 1) * 256, H = (y1 - y0 + 1) * 256;
   const E = new Float32Array(W * H);
@@ -138,10 +137,10 @@ for (let k = 0; k < GW * GH; k++) {
 }
 await mkdir(OUT, { recursive: true });
 await sharp(rgb, { raw: { width: GW, height: GH, channels: 3 } })
-  .png({ compressionLevel: 9 })
-  .toFile(join(OUT, 'relieve.png'));
+  .webp({ lossless: true })
+  .toFile(join(OUT, 'relieve.webp'));
 await writeFile(
   join(OUT, 'relieve.json'),
   JSON.stringify({ lon0: LON0, lon1: LON1, lat0: LAT0, lat1: LAT1, ancho: GW, alto: GH }, null, 2) + '\n'
 );
-console.log(`relieve.png ${GW}x${GH}`);
+console.log(`relieve.webp ${GW}x${GH}`);

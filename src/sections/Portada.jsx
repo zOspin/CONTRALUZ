@@ -7,8 +7,8 @@ import { useReducedMotion } from '../hooks/useMedia';
 const MapaRelieve = lazy(() => import('../components/MapaRelieve'));
 
 /**
- * Portada: solo el logo, fijo a la izquierda del centro, y a la derecha, sin
- * ocupar todo ese lado, el mapa de relieve 3D (MapaRelieve, cargado aparte).
+ * Portada: el logo, fijo a la izquierda del centro, sobre el mapa de relieve
+ * 3D que llena toda la pantalla (MapaRelieve, cargado aparte).
  *
  * El logo llega deslizandose desde la intro (`contraluz:intro-salida`); el
  * mapa entra cuando la intro termina (`contraluz:intro-fin`).
@@ -67,20 +67,19 @@ export default function Portada() {
       ref={root}
       id="inicio"
       aria-label="CONTRA/LUZ"
-      className="relative flex min-h-[100svh] flex-col pt-[var(--nav-h)]"
+      className="relative flex min-h-[100svh] flex-col overflow-hidden pt-[var(--nav-h)]"
     >
-      <div className="shell relative grid flex-1 grid-cols-1 content-center gap-y-12 py-10 lg:grid-cols-12 lg:items-center lg:gap-x-10">
-        <div className="lg:col-span-5 lg:col-start-2">
-          <div data-portada-logo className="w-full max-w-[26rem] origin-center will-change-transform">
-            <Logo adaptativo className="w-full" />
-          </div>
-        </div>
+      <div data-portada className="absolute inset-0">
+        <Suspense fallback={null}>
+          <MapaRelieve />
+        </Suspense>
+      </div>
 
-        <div data-portada className="relative lg:col-span-6 lg:col-start-7">
-          <div data-mapa className="relative aspect-[16/10] w-full lg:max-h-[72svh]">
-            <Suspense fallback={null}>
-              <MapaRelieve />
-            </Suspense>
+      {/* El logo no bloquea el mapa: se puede arrastrar tambien por debajo. */}
+      <div className="shell pointer-events-none relative z-10 grid flex-1 grid-cols-1 content-start pt-8 lg:grid-cols-12 lg:content-center lg:pt-0">
+        <div className="lg:col-span-5 lg:col-start-2">
+          <div data-portada-logo className="w-full max-w-[26rem] origin-center will-change-transform lg:max-w-[min(26rem,30vw)]">
+            <Logo adaptativo className="w-full" />
           </div>
         </div>
       </div>
