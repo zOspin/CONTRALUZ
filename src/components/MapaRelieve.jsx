@@ -15,15 +15,16 @@ import { useReducedMotion, useCoarse } from '../hooks/useMedia';
  * G = mascara de tierra; scripts/mapa/generar-mapa.mjs).
  *
  * Entrada en tres tiempos, al terminar la intro del logo: el terreno sube,
- * los pines caen escalonados y la camara se acerca.
+ * los pines caen escalonados y la camara se acerca. Cada pin lleva su
+ * etiqueta fija (nombre y lugar); la de un proyecto es un enlace.
  *
  * Rendimiento: solo dibuja en pantalla y con la pestana visible, la sombra se
  * calcula una vez al terminar la entrada, la malla es mas liviana en movil y
  * todo se libera al desmontar.
  *
- * Scroll: la rueda sigue moviendo la pagina; el zoom es con Ctrl + rueda o
- * con los botones. En pantallas tactiles no se gira (chocaria con el scroll):
- * un toque en un pin muestra su ficha.
+ * Scroll: la rueda sigue moviendo la pagina; el zoom es con Ctrl + rueda.
+ * En pantallas tactiles no se gira (chocaria con el scroll): se toca la
+ * etiqueta para abrir el proyecto.
  */
 
 const VOID = 0x0a0a0a;
@@ -58,10 +59,9 @@ async function cargarRelieve() {
 
 export default function MapaRelieve() {
   const stage = useRef(null);
-  const tip = useRef(null);
+  const etiquetas = useRef({});
   const api = useRef({});
   const [listo, setListo] = useState(false);
-  const [ficha, setFicha] = useState(null);
   const navigate = useNavigate();
   const reduced = useReducedMotion();
   const coarse = useCoarse();
@@ -301,14 +301,11 @@ export default function MapaRelieve() {
       const len = clamp(off.length() * f, controls.minDistance, controls.maxDistance);
       volar(controls.target.clone(), controls.target.clone().add(off.setLength(len)), 500);
     }
+    // Pasar sobre una etiqueta resalta su pin.
     api.current = {
-      acercar: () => zoom(0.7),
-      alejar: () => zoom(1.4),
-      centrar: () => {
-        const v = vistaInicial();
-        volar(v.t, v.p);
-        activo = null;
-        setFicha(null);
+      resaltar: (id) => {
+        sobre = id;
+        despertar();
       },
     };
 
@@ -348,7 +345,7 @@ export default function MapaRelieve() {
       abajo = null;
       if (movio > 6) return;
       const id = pinEn(e);
-      // Escritorio: el clic abre el proyecto. Tactil: el toque muestra la ficha.
+      // Escritorio: el clic abre el proyecto. Tactil: el toque resalta el pin.
       if (id && !coarse && infoRef.current(id).href) {
         navRef.current(infoRef.current(id).href);
         return;
@@ -386,7 +383,6 @@ export default function MapaRelieve() {
     let quieto = 0;
     let sombraLista = false;
     const v = new THREE.Vector3();
-    const ultimaFicha = { id: undefined };
     function cuadro(now) {
       raf = 0;
       if (!vivo) return;
@@ -436,20 +432,21 @@ export default function MapaRelieve() {
         } else pin.anilloMat.opacity = 0;
       });
 
-      // Ficha del pin con foco, posicionada sobre la cabeza.
-      const fp = pines.find((p) => p.p.id === foco);
-      if (fp && fp.g.visible && tip.current) {
-        if (ultimaFicha.id !== foco) {
-          ultimaFicha.id = foco;
-          setFicha(foco);
-        }
-        fp.cabeza.getWorldPosition(v);
+      // Etiquetas: siguen la cabeza de cada pin y aparecen cuando el pin cae.
+      pines.forEach((pin) => {
+        const et = etiquetas.current[pin.p.id];
+        if (!et) return;
+        const cayo = pin.g.visible && pin.g.position.y - pin.baseY < 0.5;
+        pin.cabeza.getWorldPosition(v);
         v.project(camera);
-        tip.current.style.transform = `translate(${(v.x * 0.5 + 0.5) * el.clientWidth}px, ${(-v.y * 0.5 + 0.5) * el.clientHeight}px) translate(-50%, calc(-100% - 18px))`;
-      } else if (ultimaFicha.id !== null) {
-        ultimaFicha.id = null;
-        setFicha(null);
-      }
+        // En la mitad derecha la etiqueta va a la izquierda del pin: no se sale.
+        const px = (v.x * 0.5 + 0.5) * el.clientWidth;
+        const izq = px > el.clientWidth * 0.6;
+        const py = (-v.y * 0.5 + 0.5) * el.clientHeight;
+        et.style.transform = `translate(${px + (izq ? -10 : 10)}px, ${py}px) translate(${izq ? '-100%' : '0'}, -50%)`;
+        et.style.textAlign = izq ? 'right' : 'left';
+        et.style.opacity = cayo && v.z < 1 ? (pin.p.id === foco ? '1' : '0.85') : '0';
+      });
 
       // La sombra se calcula mientras el terreno sube y los pines caen; luego queda fija.
       if (!sombraLista && t0 && !mueve) {
@@ -532,10 +529,8 @@ export default function MapaRelieve() {
     };
   }, [coarse, reduced]);
 
-  const datos = ficha ? info(ficha) : null;
-
   return (
-    <div ref={stage} className="relative h-full w-full" role="img" aria-label={t.mapaLabel}>
+    <div ref={stage} className="relative h-full w-full" aria-label={t.mapaLabel} role="group">
       <span
         className={`label pointer-events-none absolute inset-0 z-[2] grid place-items-center transition-opacity duration-700 ${
           listo ? 'opacity-0' : 'opacity-100'
@@ -544,57 +539,33 @@ export default function MapaRelieve() {
         {t.mapaCargando}
       </span>
 
-      {/* Ficha del pin */}
-      <div
-        ref={tip}
-        className={`absolute left-0 top-0 z-[3] whitespace-nowrap border border-white/15 bg-void/90 px-4 py-3 backdrop-blur transition-opacity duration-200 ${
-          datos ? 'opacity-100' : 'pointer-events-none opacity-0'
-        }`}
-      >
-        {datos && (
-          <>
-            <b className="block font-display text-xs font-medium uppercase tracking-wide2 text-bone">{datos.nombre}</b>
-            <span className="mt-1 block text-xs text-smoke">{datos.lugar}</span>
-            {coarse && datos.href && (
-              <button
-                type="button"
-                onClick={() => navigate(datos.href)}
-                className="label mt-2 block text-cobre"
-              >
-                {t.viewProject} →
-              </button>
-            )}
-          </>
-        )}
-      </div>
-
-      {/* Controles (solo con mouse) */}
-      {!coarse && (
-        <div className="absolute bottom-4 right-4 z-[3] flex gap-1.5">
-          {[
-            ['+', t.mapaAcercar, () => api.current.acercar?.()],
-            ['−', t.mapaAlejar, () => api.current.alejar?.()],
-          ].map(([s, label, fn]) => (
-            <button
-              key={label}
-              type="button"
-              aria-label={label}
-              onClick={fn}
-              className="h-9 w-9 border border-white/15 bg-void/70 text-lg font-light text-bone transition-colors hover:border-white/40"
-            >
-              {s}
-            </button>
-          ))}
-          <button
-            type="button"
-            onClick={() => api.current.centrar?.()}
-            className="label h-9 border border-white/15 bg-void/70 px-3 text-bone transition-colors hover:border-white/40"
+      {/* Etiquetas de los pines: nombre y lugar; la de un proyecto abre su pagina. */}
+      {PINES.map((p) => {
+        const d = info(p.id);
+        const Tag = d.href ? 'a' : 'span';
+        return (
+          <Tag
+            key={p.id}
+            ref={(n) => (etiquetas.current[p.id] = n)}
+            {...(d.href && {
+              href: d.href,
+              onClick: (e) => {
+                e.preventDefault();
+                navigate(d.href);
+              },
+            })}
+            onMouseEnter={() => api.current.resaltar?.(p.id)}
+            onMouseLeave={() => api.current.resaltar?.(null)}
+            className={`text-shadow-cine absolute left-0 top-0 z-[3] block whitespace-nowrap leading-tight opacity-0 transition-opacity duration-300 ${
+              d.href ? 'cursor-pointer' : 'pointer-events-none'
+            }`}
+            data-cursor={d.href ? 'hover' : undefined}
           >
-            {t.mapaCentrar}
-          </button>
-        </div>
-      )}
-      {!coarse && <span className="label pointer-events-none absolute left-4 top-4 z-[3] hidden xl:block">{t.mapaAyuda}</span>}
+            <span className="block text-[11px] text-bone">{d.nombre}</span>
+            <span className="hidden text-[9px] uppercase tracking-wide2 text-smoke md:block">{d.lugar}</span>
+          </Tag>
+        );
+      })}
     </div>
   );
 }

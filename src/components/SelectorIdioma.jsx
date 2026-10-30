@@ -8,10 +8,36 @@ const LANGS = [
 /**
  * Selector ES / EN (botones reales con role="radio").
  * `vertical` para la barra movil; horizontal para el navbar de escritorio.
+ * `texto`: "ES / EN" en linea, sin marca, como texto del navbar.
  */
-export default function SelectorIdioma({ vertical = false, className = '' }) {
+export default function SelectorIdioma({ vertical = false, texto = false, className = '' }) {
   const { lang, setLang } = useLang();
   const t = UI[lang];
+
+  if (texto) {
+    return (
+      <div role="radiogroup" aria-label={t.language} className={`flex items-center text-[13px] ${className}`}>
+        {LANGS.map((opt, i) => (
+          <span key={opt.code} className="flex items-center">
+            {i > 0 && <span aria-hidden="true" className="px-1 text-smoke">/</span>}
+            <button
+              type="button"
+              role="radio"
+              aria-checked={lang === opt.code}
+              aria-label={opt.label}
+              onClick={() => setLang(opt.code)}
+              data-cursor="hover"
+              className={`min-h-[44px] uppercase transition-colors duration-400 ${
+                lang === opt.code ? 'text-bone' : 'text-smoke hover:text-bone'
+              }`}
+            >
+              {opt.code}
+            </button>
+          </span>
+        ))}
+      </div>
+    );
+  }
 
   return (
     <div

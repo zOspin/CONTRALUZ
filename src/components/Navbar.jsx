@@ -4,7 +4,6 @@ import gsap from 'gsap';
 import { useReducedMotion } from '../hooks/useMedia';
 import { useLang, UI } from '../context/LanguageContext';
 import { scrollToSection } from '../hooks/useLenis';
-import Logo from './Logo';
 import InstagramLink from './InstagramLink';
 import SelectorIdioma from './SelectorIdioma';
 import { EMAIL } from '../data/contacto';
@@ -133,71 +132,47 @@ export default function Navbar({ scrollTo, lenisRef }) {
         }`}
       >
         <nav
-          className="shell flex h-[72px] items-center justify-between pr-[4.5rem] md:pr-10 lg:pr-16"
+          className="shell relative flex h-[72px] items-center justify-between pr-[4.5rem] md:pr-10 lg:pr-16"
           aria-label={t.nav}
         >
+          {/* Nombre en texto: el logo grande vive en la portada. */}
           <Link
             to="/"
-            className="block py-2"
+            className="block py-2 font-display text-[13px] font-semibold tracking-[0.02em] text-bone"
             aria-label="CONTRA/LUZ — inicio"
             data-cursor="hover"
           >
-            <Logo alt="" compacto className="w-[150px] md:w-[140px] lg:w-[178px]" />
+            CONTRA/LUZ
           </Link>
 
-          {/* Escritorio: secciones numeradas, Contacto como boton, y a la
-              derecha Instagram + idioma (antes en la barra lateral). */}
-          <div className="hidden items-center gap-4 md:flex lg:gap-8">
-            <ul className="flex items-center gap-4 lg:gap-9">
-              {LINKS.map((l, i) => {
-                const actual = activa === l.id;
-                if (l.id === 'contacto') {
-                  return (
-                    <li key={l.id}>
-                      <a
-                        href={l.href}
-                        onClick={(e) => handleLink(e, l.id)}
-                        aria-current={actual ? 'location' : undefined}
-                        className={`inline-flex min-h-[44px] items-center border px-5 font-mono text-[11px] uppercase tracking-[0.28em] transition-colors duration-400 hover:border-ember hover:bg-ember hover:text-void ${
-                          actual ? 'border-ember bg-ember text-void' : 'border-ember/60 text-bone'
-                        }`}
-                        data-cursor="hover"
-                      >
-                        {t[l.key]}
-                      </a>
-                    </li>
-                  );
-                }
-                return (
-                  <li key={l.id}>
-                    <a
-                      href={l.href}
-                      onClick={(e) => handleLink(e, l.id)}
-                      aria-current={actual ? 'location' : undefined}
-                      className={`group relative inline-flex min-h-[44px] items-center gap-2 font-mono text-[11px] uppercase tracking-[0.28em] transition-colors duration-400 hover:text-bone ${
-                        actual ? 'text-bone' : 'text-bone/75'
+          {/* Escritorio: secciones al centro como texto simple, idioma a la derecha. */}
+          <ul className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-10 md:flex">
+            {LINKS.map((l) => {
+              const actual = activa === l.id;
+              return (
+                <li key={l.id}>
+                  <a
+                    href={l.href}
+                    onClick={(e) => handleLink(e, l.id)}
+                    aria-current={actual ? 'location' : undefined}
+                    className={`group relative inline-flex min-h-[44px] items-center text-[13px] transition-colors duration-400 hover:text-bone ${
+                      actual ? 'text-bone' : 'text-bone/70'
+                    }`}
+                    data-cursor="hover"
+                  >
+                    {t[l.key]}
+                    <span
+                      aria-hidden="true"
+                      className={`absolute bottom-2.5 left-0 h-px w-full origin-left bg-bone transition-transform duration-500 ease-cine group-hover:scale-x-100 ${
+                        actual ? 'scale-x-100' : 'scale-x-0'
                       }`}
-                      data-cursor="hover"
-                    >
-                      <span className="hidden text-[10px] tracking-normal text-ember lg:inline">0{i + 1}</span>
-                      {t[l.key]}
-                      <span
-                        aria-hidden="true"
-                        className={`absolute bottom-2 left-0 h-px w-full origin-left bg-ember transition-transform duration-500 ease-cine group-hover:scale-x-100 ${
-                          actual ? 'scale-x-100' : 'scale-x-0'
-                        }`}
-                      />
-                    </a>
-                  </li>
-                );
-              })}
-            </ul>
-            <span aria-hidden="true" className="h-5 w-px bg-white/15" />
-            <div className="flex items-center">
-              <InstagramLink iconClassName="h-5 w-5" className="h-11 w-11 text-bone/75 hover:text-ember" />
-              <SelectorIdioma />
-            </div>
-          </div>
+                    />
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+          <SelectorIdioma texto className="hidden md:flex" />
 
           <button
             type="button"

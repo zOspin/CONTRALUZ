@@ -1,8 +1,9 @@
 import { lazy, Suspense, useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import Logo from '../components/Logo';
-import { useReducedMotion } from '../hooks/useMedia';
+import { useReducedMotion, useCoarse } from '../hooks/useMedia';
 import { useLang, UI } from '../context/LanguageContext';
+import { projects } from '../data/projects';
 
 // Three.js va en su propio paquete: la portada no espera por el.
 const MapaRelieve = lazy(() => import('../components/MapaRelieve'));
@@ -18,6 +19,7 @@ const MapaRelieve = lazy(() => import('../components/MapaRelieve'));
 export default function Portada() {
   const root = useRef(null);
   const reduced = useReducedMotion();
+  const coarse = useCoarse();
   const { lang } = useLang();
   const t = UI[lang];
   const VALORES = [t.valor1, t.valor2, t.valor3];
@@ -72,35 +74,53 @@ export default function Portada() {
       ref={root}
       id="inicio"
       aria-label="CONTRA/LUZ"
-      className="relative flex min-h-[100svh] items-center pb-16 pt-[calc(var(--nav-h)+2rem)] lg:pb-0"
+      className="relative flex min-h-[100svh] flex-col pt-[var(--nav-h)]"
     >
-      <div className="shell grid grid-cols-1 items-center gap-y-14 lg:grid-cols-12 lg:gap-x-10">
+      <div className="shell relative grid flex-1 grid-cols-1 content-center gap-y-12 py-10 lg:grid-cols-12 lg:gap-x-10">
         {/* Logo, eslogan y valores: a la izquierda del centro, no al borde. */}
         <div className="lg:col-span-5 lg:col-start-2">
-          <div data-portada-logo className="w-full max-w-[30rem] origin-center will-change-transform">
+          <div data-portada-logo className="w-full max-w-[26rem] origin-center will-change-transform">
             <Logo adaptativo className="w-full" />
           </div>
-          <div data-portada className="mt-10 h-px w-full max-w-[30rem] bg-white/15" />
-          <p data-portada className="mt-6 font-display text-sm font-medium uppercase tracking-wide2 text-bone">
+          <p data-portada className="mt-14 font-display text-xs font-semibold uppercase tracking-wide3 text-bone">
             {t.tagline.replace(/\.$/, '')}
           </p>
-          <ul data-portada className="mt-3 flex flex-wrap items-center gap-x-3 text-sm text-smoke">
+          <ul data-portada className="mt-6 flex flex-wrap items-center gap-x-2 text-xs text-smoke">
             {VALORES.map((v, i) => (
-              <li key={v} className="flex items-center gap-3">
+              <li key={v} className="flex items-center gap-2">
                 {i > 0 && <span aria-hidden="true">·</span>}
                 {v}
               </li>
             ))}
           </ul>
+          <p data-portada className="mt-1 text-xs text-smoke">
+            {t.manifiesto}
+          </p>
         </div>
 
-        {/* Mapa de relieve: recuadro acotado, no todo el lado derecho. */}
-        <div data-portada className="lg:col-span-6 lg:col-start-7">
+        {/* Mapa de relieve: a la derecha, sin ocupar todo ese lado. */}
+        <div data-portada className="relative lg:col-span-6 lg:col-start-7">
+          <p className="label mb-4 text-right leading-relaxed lg:absolute lg:-top-16 lg:right-0 lg:mb-0">
+            {t.mapaInteractivo}
+            <br />
+            {coarse ? t.mapaTocar : t.mapaGirar}
+          </p>
           <div data-mapa className="relative aspect-[16/10] w-full lg:max-h-[72svh]">
             <Suspense fallback={null}>
               <MapaRelieve />
             </Suspense>
           </div>
+        </div>
+      </div>
+
+      {/* Franja inferior: lugar, cifras del estudio y aviso de scroll. */}
+      <div data-portada className="shell">
+        <div className="label grid grid-cols-2 gap-y-2 border-t border-white/10 py-5 md:grid-cols-3">
+          <span>{t.portadaLugar}</span>
+          <span className="hidden text-center md:block">
+            {String(projects.length).padStart(2, '0')} {t.portadaProyectos} · 03 {t.portadaLineas}
+          </span>
+          <span className="text-right">{t.portadaScroll} ↓</span>
         </div>
       </div>
     </section>
