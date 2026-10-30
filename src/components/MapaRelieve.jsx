@@ -95,7 +95,7 @@ export default function MapaRelieve() {
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.05;
     renderer.domElement.className = 'block h-full w-full outline-none';
-    const fundido = 'radial-gradient(ellipse 50% 50% at 50% 50%, #000 80%, transparent 100%)';
+    const fundido = 'radial-gradient(ellipse 50% 50% at 50% 50%, #000 90%, transparent 100%)';
     renderer.domElement.style.maskImage = fundido;
     renderer.domElement.style.webkitMaskImage = fundido;
     if (coarse) renderer.domElement.style.touchAction = 'pan-y';
@@ -132,7 +132,7 @@ export default function MapaRelieve() {
     scene.add(relleno);
 
     const pisoGeo = new THREE.PlaneGeometry(1600, 1600);
-    const pisoMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 1 });
+    const pisoMat = new THREE.ShadowMaterial({ opacity: 0.55 });
     const piso = new THREE.Mesh(pisoGeo, pisoMat);
     piso.rotation.x = -Math.PI / 2;
     piso.position.y = -0.02;
@@ -292,7 +292,7 @@ export default function MapaRelieve() {
       const span = marco ? marco.spanLon : 210;
       const vf = THREE.MathUtils.degToRad(camera.fov);
       const hf = 2 * Math.atan(Math.tan(vf / 2) * camera.aspect);
-      const d = Math.max((span * 0.6) / Math.tan(hf / 2), 80);
+      const d = Math.max((span * 0.54) / Math.tan(hf / 2), 80);
       const tt = new THREE.Vector3(0, 0, 2);
       return { t: tt, p: tt.clone().add(new THREE.Vector3().setFromSphericalCoords(Math.min(d, 540), 0.62, 0)) };
     }
@@ -556,13 +556,13 @@ export default function MapaRelieve() {
             })}
             onMouseEnter={() => api.current.resaltar?.(p.id)}
             onMouseLeave={() => api.current.resaltar?.(null)}
-            className={`text-shadow-cine absolute left-0 top-0 z-[3] block whitespace-nowrap leading-tight opacity-0 transition-opacity duration-300 ${
+            className={`text-shadow-cine absolute left-0 top-0 z-[3] block whitespace-nowrap bg-void/75 px-1.5 py-1 leading-tight opacity-0 transition-opacity duration-300 ${
               d.href ? 'cursor-pointer' : 'pointer-events-none'
             }`}
             data-cursor={d.href ? 'hover' : undefined}
           >
             <span className="block text-[11px] text-bone">{d.nombre}</span>
-            <span className="hidden text-[9px] uppercase tracking-wide2 text-smoke md:block">{d.lugar}</span>
+            <span className="hidden text-[9px] uppercase tracking-wide2 text-bone/70 md:block">{d.lugar}</span>
           </Tag>
         );
       })}

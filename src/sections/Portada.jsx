@@ -76,7 +76,7 @@ export default function Portada() {
       aria-label="CONTRA/LUZ"
       className="relative flex min-h-[100svh] flex-col pt-[var(--nav-h)]"
     >
-      <div className="shell relative grid flex-1 grid-cols-1 content-center gap-y-12 py-10 lg:grid-cols-12 lg:gap-x-10">
+      <div className="shell relative grid flex-1 grid-cols-1 content-center gap-y-12 py-10 lg:grid-cols-12 lg:items-center lg:gap-x-10">
         {/* Logo, eslogan y valores: a la izquierda del centro, no al borde. */}
         <div className="lg:col-span-5 lg:col-start-2">
           <div data-portada-logo className="w-full max-w-[26rem] origin-center will-change-transform">
