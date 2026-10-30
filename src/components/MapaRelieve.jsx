@@ -840,13 +840,13 @@ export default function MapaRelieve() {
             data-cursor="hover"
           >
             <span
-              className={`block h-6 w-8 overflow-hidden border border-white/30 bg-void transition-transform duration-300 ease-cine group-hover:scale-[2.8] group-hover:border-white/70 group-focus-visible:scale-[2.8] md:h-8 md:w-11 ${origen}`}
+              className={`block h-8 w-11 overflow-hidden border border-white/30 bg-void transition-transform duration-300 ease-cine group-hover:scale-[2.3] group-hover:border-white/70 group-focus-visible:scale-[2.3] md:h-12 md:w-16 ${origen}`}
             >
               {d.img ? (
                 <SmartImage
                   base={d.img}
                   alt=""
-                  sizes="120px"
+                  sizes="160px"
                   className="h-full w-full object-cover grayscale transition-[filter] duration-300 group-hover:grayscale-0"
                 />
               ) : (

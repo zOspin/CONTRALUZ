@@ -5,6 +5,7 @@ import { useReducedMotion } from '../hooks/useMedia';
 import { useLang, UI } from '../context/LanguageContext';
 import { scrollToSection } from '../hooks/useLenis';
 import InstagramLink from './InstagramLink';
+import Redes from './Redes';
 import SelectorIdioma from './SelectorIdioma';
 import { EMAIL } from '../data/contacto';
 
@@ -174,7 +175,10 @@ export default function Navbar({ scrollTo, lenisRef }) {
               );
             })}
           </ul>
-          <SelectorIdioma texto className="ml-auto hidden md:flex" />
+          <div className="ml-auto hidden items-center gap-4 md:flex">
+            <Redes iconClassName="h-[18px] w-[18px]" colorClassName="text-bone/70" />
+            <SelectorIdioma texto />
+          </div>
 
           <button
             type="button"
