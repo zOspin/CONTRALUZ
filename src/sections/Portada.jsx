@@ -96,7 +96,7 @@ export default function Portada() {
           </Suspense>
         </div>
 
-        {/* El logo no bloquea el mapa: se puede arrastrar tambien por debajo. */}
+        {/* El logo no bloquea el mapa: los puntos responden tambien por debajo. */}
         <div
           ref={capaLogo}
           className="shell pointer-events-none relative z-10 grid flex-1 grid-cols-1 content-start pt-8 lg:grid-cols-12 lg:content-center lg:pt-0"
