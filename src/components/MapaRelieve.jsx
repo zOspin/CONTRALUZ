@@ -8,31 +8,35 @@ import { useLang, UI } from '../context/LanguageContext';
 import { useReducedMotion, useCoarse } from '../hooks/useMedia';
 
 /**
- * Mapa de relieve a pantalla completa: el mundo entero en escala de grises, sin
- * recuadro y fijo. No se arrastra, no gira y no hace zoom.
+ * Mapa de relieve a pantalla completa, en escala de grises, sin recuadro y fijo.
+ * No se arrastra, no gira y no hace zoom. Tiene dos vistas (`vista`):
  *
- * El relieve viene preparado en public/mapa/relieve.webp (R = altura,
- * G = mascara de tierra; scripts/mapa/generar-mapa.mjs). La malla da el volumen;
- * la costa y el sombreado se calculan por pixel desde esa textura. En PC, tras la
- * entrada, se cambia por relieve-hd.webp (doble resolucion).
+ * - medellin: el Valle de Aburra con el rio, para la primera pantalla. Viene de
+ *   public/mapa/medellin.webp (R = altura, G = desvanecido al borde, B = rio;
+ *   scripts/mapa/generar-medellin.mjs). El lienzo es transparente: el relieve se
+ *   apaga hacia el fondo de la pagina.
+ * - mundo: la tierra entera, de public/mapa/relieve.webp (R = altura, G = mascara
+ *   de tierra; scripts/mapa/generar-mapa.mjs). En PC, tras la entrada, se cambia
+ *   por relieve-hd.webp (doble resolucion).
+ *
+ * La malla da el volumen; la costa y el sombreado se calculan por pixel desde la
+ * textura.
  *
  * Puntos: rojos, con tamano fijo en pantalla. La foto del proyecto esta oculta:
  * aparece al pasar el mouse por el punto (o con el primer toque en pantallas
  * tactiles) y abre su pagina al hacer clic.
  *
- * Rendimiento: se arma y compila antes de la intro (`contraluz:mapa-listo`), con
- * la sombra calculada una sola vez. Luego solo dibuja en pantalla y con algo
- * cambiando, baja la resolucion si los cuadros tardan y todo se libera al desmontar.
+ * Rendimiento: la vista `principal` se arma y compila antes de la intro
+ * (`contraluz:mapa-listo`); la otra espera a que la intro termine. La sombra se
+ * calcula una sola vez. Luego solo dibuja con algo cambiando, baja la resolucion
+ * si los cuadros tardan y todo se libera al desmontar.
  *
- * Scroll: la seccion de la portada es mas alta que la pantalla y el mapa se queda
- * fijo. Al bajar (`avance` de 0 a 1) se desliza del encuadre junto al logo al mapa
- * completo centrado, y ahi se detiene un tramo. La rueda siempre mueve la pagina.
+ * El paso de una vista a la otra al bajar lo hace la portada (Portada.jsx), que
+ * recibe con `alSede` donde queda la sede en pantalla.
  */
 
 const VOID = 0x0a0a0a;
 const ROJO = 0xd9102b;
-const BASE = 0.35;
-const RELIEF = 9;
 const POLAR = 0.55; // inclinacion fija de la camara
 // Tamanos de los puntos, en pixeles de pantalla.
 const PUNTO_PX = 3.5;
@@ -42,20 +46,53 @@ const ALCANCE_TOQUE_PX = 24;
 const CUADRO_MS = 28;
 const CALIDAD_MIN = 0.75;
 
+// Exageracion vertical del valle: con la altura real las montanas se verian planas.
+const EXAGERA_VALLE = 3;
+const METROS_GRADO = 111000;
+
+// Encuadre: unidades (grados) visibles a lo ancho y donde cae el centro (lon, lat)
+// en la pantalla. En vertical, el logo va arriba y el mapa abajo de el.
+const VISTAS = {
+  medellin: {
+    fuente: '/mapa/medellin',
+    costa: false,
+    base: 0,
+    relieve: (meta) => (EXAGERA_VALLE * (meta.maxM - meta.minM)) / METROS_GRADO,
+    tono: 0.62, // el valle llena la pantalla: mas oscuro, para que no encandile
+    sol: [-1.1, 1.5, -0.85],
+    sombra: [0.8, 0.8, 5],
+    encuadre: (vertical) =>
+      vertical
+        ? { ancho: 0.62, cx: 0.5, cy: 0.62, centro: [-75.51, 6.27] }
+        : { ancho: 0.78, cx: 0.68, cy: 0.52, centro: [-75.54, 6.25] },
+  },
+  mundo: {
+    fuente: '/mapa/relieve',
+    hd: '/mapa/relieve-hd.webp',
+    costa: true,
+    base: 0.35,
+    relieve: () => 9,
+    tono: 1,
+    sol: [-180, 240, -135],
+    sombra: [240, 160, 700],
+    encuadre: (vertical) => ({ ancho: vertical ? 380 : 430, cx: 0.5, cy: 0.5, centro: [0, 11] }),
+  },
+};
+
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const smooth = (a, b, v) => {
   const t = clamp((v - a) / (b - a), 0, 1);
   return t * t * (3 - 2 * t);
 };
 
-async function cargarRelieve() {
+async function cargarRelieve(fuente) {
   const [meta, img] = await Promise.all([
-    fetch('/mapa/relieve.json').then((r) => r.json()),
+    fetch(`${fuente}.json`).then((r) => r.json()),
     new Promise((res, rej) => {
       const im = new Image();
       im.onload = () => res(im);
       im.onerror = rej;
-      im.src = '/mapa/relieve.webp';
+      im.src = `${fuente}.webp`;
     }),
   ]);
   const c = document.createElement('canvas');
@@ -66,10 +103,10 @@ async function cargarRelieve() {
   return { meta, lienzo: c, data: g.getImageData(0, 0, meta.ancho, meta.alto).data };
 }
 
-export default function MapaRelieve() {
+export default function MapaRelieve({ vista: nombreVista = 'mundo', principal = false, alSede }) {
+  const vista = VISTAS[nombreVista];
   const stage = useRef(null);
   const fotos = useRef({});
-  const franjaMovil = useRef(null);
   const api = useRef({});
   const [listo, setListo] = useState(false);
   const navigate = useNavigate();
@@ -88,6 +125,9 @@ export default function MapaRelieve() {
   infoRef.current = info;
   const navRef = useRef(navigate);
   navRef.current = navigate;
+  const alSedeRef = useRef(alSede);
+  alSedeRef.current = alSede;
+  const pinesVista = PINES.filter((p) => p.vistas.includes(nombreVista));
 
   useEffect(() => {
     const el = stage.current;
@@ -98,7 +138,9 @@ export default function MapaRelieve() {
     const cuerpos = [];
 
     /* ---------- escena ---------- */
-    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    const costa = vista.costa;
+    // El valle va sobre un lienzo transparente: se apaga hacia el fondo de la pagina.
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: !costa, powerPreference: 'high-performance' });
     // PC modesto: arranca con menos pixeles, sombra menor y sin textura HD.
     const modesto = !coarse && (navigator.hardwareConcurrency || 8) <= 4;
     const calidadBase = Math.min(window.devicePixelRatio, modesto ? 1 : 1.5);
@@ -112,33 +154,39 @@ export default function MapaRelieve() {
     el.prepend(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(VOID);
-    scene.fog = new THREE.Fog(VOID, 600, 1800);
+    if (costa) {
+      scene.background = new THREE.Color(VOID);
+      scene.fog = new THREE.Fog(VOID, 600, 1800);
+    }
 
     const camera = new THREE.PerspectiveCamera(30, 1, 1, 5000);
+    const [sx, sy, sz] = vista.sombra;
 
     scene.add(new THREE.HemisphereLight(0xffffff, 0x202020, 0.45));
     const sol = new THREE.DirectionalLight(0xffffff, 2.1);
-    sol.position.set(-180, 240, -135);
+    sol.position.set(...vista.sol);
     sol.castShadow = true;
     const sombraPx = coarse || modesto ? 2048 : 4096;
     sol.shadow.mapSize.set(sombraPx, sombraPx);
-    Object.assign(sol.shadow.camera, { left: -240, right: 240, top: 160, bottom: -160, near: 1, far: 700 });
+    Object.assign(sol.shadow.camera, { left: -sx, right: sx, top: sy, bottom: -sy, near: sz / 700, far: sz });
     sol.shadow.bias = -0.0004;
-    sol.shadow.normalBias = 0.04;
+    sol.shadow.normalBias = (0.04 * sx) / 240;
     scene.add(sol);
     const relleno = new THREE.DirectionalLight(0xffffff, 0.3);
-    relleno.position.set(60, 40, 60);
+    relleno.position.set(1, 0.67, 1);
     scene.add(relleno);
 
-    const pisoGeo = new THREE.PlaneGeometry(6000, 6000);
-    const pisoMat = new THREE.ShadowMaterial({ opacity: 0.55 });
-    const piso = new THREE.Mesh(pisoGeo, pisoMat);
-    piso.rotation.x = -Math.PI / 2;
-    piso.position.y = -0.02;
-    piso.receiveShadow = true;
-    scene.add(piso);
-    cuerpos.push(pisoGeo, pisoMat);
+    // Piso que recibe la sombra de los continentes sobre el mar.
+    if (costa) {
+      const pisoGeo = new THREE.PlaneGeometry(6000, 6000);
+      const pisoMat = new THREE.ShadowMaterial({ opacity: 0.55 });
+      const piso = new THREE.Mesh(pisoGeo, pisoMat);
+      piso.rotation.x = -Math.PI / 2;
+      piso.position.y = -0.02;
+      piso.receiveShadow = true;
+      scene.add(piso);
+      cuerpos.push(pisoGeo, pisoMat);
+    }
 
     /* ---------- terreno ---------- */
     let terreno = null;
@@ -156,7 +204,11 @@ export default function MapaRelieve() {
       cuerpos.push(tex);
     }
 
+    let BASE = 0;
+    let RELIEF = 1;
     function construir({ meta, data, lienzo }) {
+      BASE = vista.base;
+      RELIEF = vista.relieve(meta);
       const paso = coarse ? 6 : 4; // malla mas liviana en movil
       const W = Math.floor((meta.ancho - 1) / paso) + 1;
       const H = Math.floor((meta.alto - 1) / paso) + 1;
@@ -188,10 +240,13 @@ export default function MapaRelieve() {
           const q = (sj * meta.ancho + si) * 4;
           const hn = data[q] / 255;
           // La tierra mas cercana en toda la celda: asi ni las islas chicas se pierden.
-          let m = 0;
-          for (let dj = Math.max(0, sj - paso); dj <= Math.min(meta.alto - 1, sj + paso); dj += 2) {
-            for (let di = Math.max(0, si - paso); di <= Math.min(meta.ancho - 1, si + paso); di += 2) {
-              m = Math.max(m, data[(dj * meta.ancho + di) * 4 + 1]);
+          // El valle es todo tierra.
+          let m = costa ? 0 : 255;
+          if (costa) {
+            for (let dj = Math.max(0, sj - paso); dj <= Math.min(meta.alto - 1, sj + paso); dj += 2) {
+              for (let di = Math.max(0, si - paso); di <= Math.min(meta.ancho - 1, si + paso); di += 2) {
+                m = Math.max(m, data[(dj * meta.ancho + di) * 4 + 1]);
+              }
             }
           }
           m /= 255;
@@ -203,7 +258,7 @@ export default function MapaRelieve() {
           pos[k * 3 + 2] = marco.toZ(lat);
           Y[k] = y;
           M[k] = m > 0.02 && lat > -62 ? 1 : 0;
-          const v = Math.pow((0.6 + 0.28 * hn) * (0.5 + 0.5 * tt), 2.2);
+          const v = Math.pow((0.6 + 0.28 * hn) * (0.5 + 0.5 * tt) * vista.tono, 2.2);
           col[k * 3] = v;
           col[k * 3 + 1] = v;
           col[k * 3 + 2] = v;
@@ -227,7 +282,7 @@ export default function MapaRelieve() {
         vertexColors: true,
         roughness: 0.88,
         metalness: 0,
-        alphaToCoverage: true, // borde de la costa suavizado
+        alphaToCoverage: costa, // borde de la costa suavizado
       });
       usarTextura(new THREE.CanvasTexture(lienzo), meta.ancho, meta.alto);
       mat.onBeforeCompile = (sh) => {
@@ -249,11 +304,13 @@ export default function MapaRelieve() {
           // La costa sale de la mascara, no de los triangulos.
           .replace(
             '#include <alphamap_fragment>',
-            `#include <alphamap_fragment>
+            costa
+              ? `#include <alphamap_fragment>
             float mascara = texture2D(uRelieve, vMapa).g;
             float ancho = max(fwidth(mascara), 0.02);
             diffuseColor.a = smoothstep(0.5 - ancho, 0.5 + ancho, mascara);
             if (diffuseColor.a < 0.02) discard;`
+              : '#include <alphamap_fragment>'
           )
           // El sombreado sale de la altura en la textura, no de las caras de la malla.
           .replace(
@@ -269,6 +326,21 @@ export default function MapaRelieve() {
             ));
             normal = normalize((viewMatrix * vec4(relieve, 0.0)).xyz);`
           );
+        // Valle: el rio en blanco y el relieve que se apaga hacia el borde
+        // (alfa premultiplicado: el lienzo es transparente).
+        if (!costa)
+          sh.fragmentShader = sh.fragmentShader
+            .replace(
+              '#include <opaque_fragment>',
+              `outgoingLight = mix(outgoingLight, vec3(0.92), texture2D(uRelieve, vMapa).b * 0.9);
+              #include <opaque_fragment>`
+            )
+            .replace(
+              '#include <dithering_fragment>',
+              `#include <dithering_fragment>
+              float borde = texture2D(uRelieve, vMapa).g;
+              gl_FragColor = vec4(gl_FragColor.rgb * borde, borde);`
+            );
       };
       terreno = new THREE.Mesh(geo, mat);
       terreno.castShadow = true;
@@ -296,7 +368,7 @@ export default function MapaRelieve() {
     cuerpos.push(puntoGeo, anilloGeo, puntoMat);
 
     function crearPines() {
-      PINES.forEach((p) => {
+      pinesVista.forEach((p) => {
         const g = new THREE.Group();
         g.position.set(marco.toX(p.lon), alturaEn(p.lon, p.lat), marco.toZ(p.lat));
         g.renderOrder = 2;
@@ -325,36 +397,25 @@ export default function MapaRelieve() {
 
     /* ---------- camara ---------- */
     const v = new THREE.Vector3();
-    // Avance del scroll: 0 junto al logo, 1 el mapa completo centrado.
-    const recorrido = el.closest('[data-recorrido]');
-    let avance = 0;
-    let avanceMeta = 0;
-    const leerAvance = () => {
-      avanceMeta = clamp(-recorrido.getBoundingClientRect().top / (el.clientHeight || 1), 0, 1);
-    };
     const tanVf = () => Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
     let anchoEl = 1;
     let altoEl = 1;
-    // Unidades del mundo visibles a lo ancho de la pantalla y centro del encuadre:
-    // a la derecha en PC, abajo del logo en vertical; al bajar, el mapa completo.
     function colocarCamara() {
-      const k = smooth(0, 1, avance);
-      const ini = camera.aspect < 1 ? { ancho: 270, cx: 0.5, cy: 0.6 } : { ancho: 400, cx: 0.73, cy: 0.5 };
-      const anchoFin = camera.aspect < 1 ? 380 : 430;
-      const ancho = ini.ancho + (anchoFin - ini.ancho) * k;
-      const cx = ini.cx + (0.5 - ini.cx) * k;
-      const cy = ini.cy + (0.5 - ini.cy) * k;
+      if (!marco) return;
+      const { ancho, cx, cy, centro } = vista.encuadre(camera.aspect < 1);
       camera.setViewOffset(anchoEl, altoEl, anchoEl * (0.5 - cx), altoEl * (0.5 - cy), anchoEl, altoEl);
-      camera.updateProjectionMatrix();
       const d = ancho / 2 / (tanVf() * camera.aspect);
-      // De entre Medellin y Hong Kong al centro de la tierra firme.
-      const destino = new THREE.Vector3(19 * (1 - k), 0, -2 - 9 * k);
+      camera.near = d / 100;
+      camera.far = d * 10;
+      camera.updateProjectionMatrix();
+      const destino = new THREE.Vector3(marco.toX(centro[0]), 0, marco.toZ(centro[1]));
       camera.position.copy(destino).add(new THREE.Vector3().setFromSphericalCoords(d, POLAR, 0));
       camera.lookAt(destino);
       camera.updateMatrixWorld();
-      scene.fog.near = d * 2;
-      scene.fog.far = d * 6;
-      if (franjaMovil.current) franjaMovil.current.style.opacity = String(1 - smooth(0, 0.5, avance));
+      if (scene.fog) {
+        scene.fog.near = d * 2;
+        scene.fog.far = d * 6;
+      }
     }
 
     /* ---------- puntero ---------- */
@@ -415,15 +476,13 @@ export default function MapaRelieve() {
       pines.forEach((pin) => (pin.fotoAncho = 0));
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
-      leerAvance();
-      avance = avanceMeta;
       colocarCamara();
       despertar();
     };
     const ro = new ResizeObserver(medir);
 
     /* ---------- bucle ---------- */
-    // Solo dibuja mientras algo cambia: el scroll o un punto con foco.
+    // Solo dibuja mientras algo cambia: la entrada, el tamano o un punto con foco.
     let t0 = 0;
     let quieto = 0;
     let ultimo = 0;
@@ -437,12 +496,6 @@ export default function MapaRelieve() {
       const ms = ultimo ? now - ultimo : 0;
       const dt = Math.min(0.05, ms ? ms / 1000 : 1 / 60);
       ultimo = now;
-
-      if (avance !== avanceMeta) {
-        avance = avanceMeta;
-        colocarCamara();
-        mueve = true;
-      }
 
       let pulso = false;
       pines.forEach((pin, i) => {
@@ -461,8 +514,11 @@ export default function MapaRelieve() {
         } else pin.anilloMat.opacity = 0;
 
         v.copy(pin.g.position).project(camera);
-        pin.sx = (v.x * 0.5 + 0.5) * anchoEl;
-        pin.sy = (-v.y * 0.5 + 0.5) * altoEl;
+        const px = (v.x * 0.5 + 0.5) * anchoEl;
+        const py = (-v.y * 0.5 + 0.5) * altoEl;
+        if (pin.p.id === 'sede' && (px !== pin.sx || py !== pin.sy)) alSedeRef.current?.(px, py);
+        pin.sx = px;
+        pin.sy = py;
 
         // Foto: oculta, salvo la del punto con foco. Encima de el y sin salirse.
         const foto = fotos.current[pin.p.id];
@@ -523,12 +579,6 @@ export default function MapaRelieve() {
     };
     document.addEventListener('visibilitychange', onVis);
 
-    const onScroll = () => {
-      leerAvance();
-      despertar();
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
-
     /* ---------- arranque ---------- */
     medir();
     ro.observe(el);
@@ -536,12 +586,13 @@ export default function MapaRelieve() {
     // Lo pesado, de una vez y a oscuras: compilar y calcular la sombra del relieve
     // completo. Asi ni la intro ni la entrada se traban.
     function preparar() {
+      colocarCamara();
       renderer.shadowMap.autoUpdate = false;
       renderer.shadowMap.needsUpdate = true;
       pines.forEach((pin) => (pin.g.visible = true));
       renderer.render(scene, camera);
       pines.forEach((pin) => (pin.g.visible = false));
-      renderer.setClearColor(VOID);
+      renderer.setClearColor(VOID, costa ? 1 : 0);
       renderer.clear();
     }
 
@@ -550,12 +601,12 @@ export default function MapaRelieve() {
       t0 = performance.now();
       pines.forEach((pin) => (pin.g.visible = true));
       despertar();
-      if (!coarse && !modesto) esperaHd = setTimeout(cargarHd, 4000);
+      if (vista.hd && !coarse && !modesto) esperaHd = setTimeout(cargarHd, 4000);
     };
     let esperaHd;
     function cargarHd() {
       new THREE.TextureLoader().load(
-        '/mapa/relieve-hd.webp',
+        vista.hd,
         (tex) => {
           if (!vivo || calidad < calidadBase) return tex.dispose(); // ya va justo: sin HD
           hd = tex;
@@ -566,23 +617,33 @@ export default function MapaRelieve() {
         () => {} // sin la HD el mapa sigue con la normal
       );
     }
-    cargarRelieve()
+    let esperaArmar;
+    const despues = () => (esperaArmar = setTimeout(armar, 1800));
+    let armar = () => {};
+    cargarRelieve(vista.fuente)
       .then((r) => {
         if (!vivo) return;
-        const armar = () => {
+        armar = () => {
           if (!vivo) return;
           construir(r);
           crearPines();
           preparar();
           setListo(true);
-          window.__mapaListo = true;
-          window.dispatchEvent(new Event('contraluz:mapa-listo'));
+          if (principal) {
+            window.__mapaListo = true;
+            window.dispatchEvent(new Event('contraluz:mapa-listo'));
+          }
           // Espera a que termine la intro del logo para la entrada.
           if (window.__introFin) entrar();
           else window.addEventListener('contraluz:intro-fin', entrar, { once: true });
         };
+        // La vista de abajo se arma despues, cuando el logo ya se acomodo.
+        if (!principal) {
+          if (window.__introFin) armar();
+          else window.addEventListener('contraluz:intro-fin', despues, { once: true });
+        }
         // Con red lenta la intro ya arranco: armar ahora la trabaria.
-        if (window.__introEnCurso) window.addEventListener('contraluz:intro-fin', armar, { once: true });
+        else if (window.__introEnCurso) window.addEventListener('contraluz:intro-fin', armar, { once: true });
         else armar();
       })
       .catch((e) => console.error('Mapa de relieve:', e));
@@ -590,9 +651,11 @@ export default function MapaRelieve() {
     return () => {
       vivo = false;
       clearTimeout(esperaHd);
+      clearTimeout(esperaArmar);
+      window.removeEventListener('contraluz:intro-fin', despues);
+      window.removeEventListener('contraluz:intro-fin', armar);
       cancelAnimationFrame(raf);
       window.removeEventListener('contraluz:intro-fin', entrar);
-      window.removeEventListener('scroll', onScroll);
       document.removeEventListener('visibilitychange', onVis);
       io.disconnect();
       ro.disconnect();
@@ -605,34 +668,29 @@ export default function MapaRelieve() {
       renderer.forceContextLoss();
       cv.remove();
     };
-  }, [coarse, reduced]);
+  }, [coarse, reduced, nombreVista, principal]);
 
   return (
     <div ref={stage} className="relative h-full w-full overflow-hidden" aria-label={t.mapaLabel} role="group">
-      {/* En vertical, el logo va arriba: el mapa se funde antes de llegar a el. */}
-      <div
-        ref={franjaMovil}
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 z-[1] h-[45%] bg-gradient-to-b from-void via-void via-60% to-transparent lg:hidden"
-      />
-
-      {/* Y arriba, para que el menu se lea sobre el relieve. */}
+      {/* Arriba, para que el menu se lea sobre el relieve. */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-0 z-[1] h-24 bg-gradient-to-b from-void/85 to-transparent"
       />
 
-      <span
-        className={`label pointer-events-none absolute inset-0 z-[2] grid place-items-center transition-opacity duration-700 ${
-          listo ? 'opacity-0' : 'opacity-100'
-        }`}
-      >
-        {t.mapaCargando}
-      </span>
+      {principal && (
+        <span
+          className={`label pointer-events-none absolute inset-0 z-[2] grid place-items-center transition-opacity duration-700 ${
+            listo ? 'opacity-0' : 'opacity-100'
+          }`}
+        >
+          {t.mapaCargando}
+        </span>
+      )}
 
       {/* Fotos: ocultas hasta tocar su punto (o enfocarlas con el teclado); el clic
           abre el proyecto. */}
-      {PINES.map((p) => {
+      {pinesVista.map((p) => {
         const d = info(p.id);
         return (
           <a

@@ -237,6 +237,18 @@
     -ms-overflow-style: none;
     scrollbar-width: none;
   }
+  /* El valle de la portada se apaga hacia los bordes: asi, al encogerse en el
+     paso al mapa del mundo, no se ve el recorte de la pantalla. */
+  .mascara-valle {
+    -webkit-mask-image: radial-gradient(ellipse 45% 49% at 55% 50%, #000 40%, transparent 100%);
+    mask-image: radial-gradient(ellipse 45% 49% at 55% 50%, #000 40%, transparent 100%);
+  }
+  @media (orientation: portrait) {
+    .mascara-valle {
+      -webkit-mask-image: radial-gradient(ellipse 50% 38% at 50% 61%, #000 40%, transparent 100%);
+      mask-image: radial-gradient(ellipse 50% 38% at 50% 61%, #000 40%, transparent 100%);
+    }
+  }
 }
 
 @keyframes grain {
