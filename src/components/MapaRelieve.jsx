@@ -51,7 +51,8 @@ const EXAGERA_VALLE = 3;
 const METROS_GRADO = 111000;
 
 // Encuadre: unidades (grados) visibles a lo ancho y donde cae el centro (lon, lat)
-// en la pantalla. En vertical, el logo va arriba y el mapa abajo de el.
+// en la pantalla. En PC el valle va a la izquierda del logo; en pantallas angostas
+// (menos de 1024 px, como el `lg` del logo) el logo va arriba y el mapa abajo.
 const VISTAS = {
   medellin: {
     fuente: '/mapa/medellin',
@@ -61,10 +62,10 @@ const VISTAS = {
     tono: 0.62, // el valle llena la pantalla: mas oscuro, para que no encandile
     sol: [-1.1, 1.5, -0.85],
     sombra: [0.8, 0.8, 5],
-    encuadre: (vertical) =>
-      vertical
+    encuadre: (angosta) =>
+      angosta
         ? { ancho: 0.62, cx: 0.5, cy: 0.62, centro: [-75.51, 6.27] }
-        : { ancho: 0.78, cx: 0.68, cy: 0.52, centro: [-75.54, 6.25] },
+        : { ancho: 0.95, cx: 0.27, cy: 0.52, centro: [-75.53, 6.26] },
   },
   mundo: {
     fuente: '/mapa/relieve',
@@ -75,7 +76,7 @@ const VISTAS = {
     tono: 1,
     sol: [-180, 240, -135],
     sombra: [240, 160, 700],
-    encuadre: (vertical) => ({ ancho: vertical ? 380 : 430, cx: 0.5, cy: 0.5, centro: [0, 11] }),
+    encuadre: (angosta) => ({ ancho: angosta ? 380 : 430, cx: 0.5, cy: 0.5, centro: [0, 11] }),
   },
 };
 
@@ -402,7 +403,7 @@ export default function MapaRelieve({ vista: nombreVista = 'mundo', principal = 
     let altoEl = 1;
     function colocarCamara() {
       if (!marco) return;
-      const { ancho, cx, cy, centro } = vista.encuadre(camera.aspect < 1);
+      const { ancho, cx, cy, centro } = vista.encuadre(anchoEl < 1024);
       camera.setViewOffset(anchoEl, altoEl, anchoEl * (0.5 - cx), altoEl * (0.5 - cy), anchoEl, altoEl);
       const d = ancho / 2 / (tanVf() * camera.aspect);
       camera.near = d / 100;
