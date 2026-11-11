@@ -9,5 +9,6 @@
  * Mientras esten vacios, el formulario solo envia al correo y /bandeja avisa
  * que falta conectarla.
  */
-export const SUPABASE_URL = '';
-export const SUPABASE_ANON_KEY = '';
+export const SUPABASE_URL = 'https://aoeucxgjxlcitjqygtcq.supabase.co';
+export const SUPABASE_ANON_KEY =
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFvZXVjeGdqeGxjaXRqcXlndGNxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQzOTk5NzEsImV4cCI6MjEwOTk3NTk3MX0.iH9m-1PBQe-QpprDM-pI00rlQOqTcX0iEK_3ao7b8rQ';

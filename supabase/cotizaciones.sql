@@ -21,6 +21,11 @@ create table if not exists public.cotizaciones (
 
 alter table public.cotizaciones enable row level security;
 
+-- Permisos de tabla (por si el proyecto no expone tablas nuevas solo).
+revoke all on public.cotizaciones from anon, authenticated;
+grant insert on public.cotizaciones to anon;
+grant select, update, delete on public.cotizaciones to authenticated;
+
 drop policy if exists "formulario crea" on public.cotizaciones;
 create policy "formulario crea" on public.cotizaciones
   for insert to anon
