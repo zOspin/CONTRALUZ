@@ -3,21 +3,23 @@ import gsap from 'gsap';
 import SectionHeading from '../components/SectionHeading';
 import { useReducedMotion, useCoarse } from '../hooks/useMedia';
 import { useLang, UI } from '../context/LanguageContext';
-import { EMAIL } from '../data/contacto';
+import { EMAIL, FORMULARIO } from '../data/contacto';
 import InstagramLink from '../components/InstagramLink';
 import Logo from '../components/Logo';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 /**
- * Seccion Contacto: formulario solo-frontend (sin backend).
- * Valida nombre, mensaje y formato de email si se informa; al enviar abre
- * el cliente de correo con el mensaje redactado hacia EMAIL.
+ * Seccion Cotizar: el formulario valida nombre, email y mensaje y los envia a
+ * EMAIL por FormSubmit (FORMULARIO), sin salir de la pagina. Si el envio falla,
+ * ofrece escribir directo al correo.
  */
 export default function Contact() {
   const root = useRef(null);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState('');
+  const [fallo, setFallo] = useState(false);
+  const [enviando, setEnviando] = useState(false);
   const reduced = useReducedMotion();
   const coarse = useCoarse();
   const { lang } = useLang();
@@ -55,33 +57,51 @@ export default function Contact() {
     return () => ctx.revert();
   }, [reduced, coarse]);
 
-  const onSubmit = (e) => {
+  const onSubmit = async (e) => {
     e.preventDefault();
+    if (enviando) return;
     const form = e.currentTarget;
     const name = form.name.value.trim();
     const email = form.email.value.trim();
     const message = form.message.value.trim();
+    setFallo(false);
 
-    if (!name || !message) {
+    if (!name || !email || !message) {
       setError(t.errRequired);
       return;
     }
-    if (email && !EMAIL_RE.test(email)) {
+    if (!EMAIL_RE.test(email)) {
       setError(t.errEmail);
       return;
     }
-
-    // Sin backend: el mensaje sale por el cliente de correo del visitante,
-    // ya redactado. Antes se mostraba "recibido" sin enviar nada.
-    const subject = `${t.mailSubject} — ${name}`;
-    const body = `${message}
-
-— ${name}${email ? ` <${email}>` : ''}`;
-    window.location.href = `mailto:${EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    // Campo trampa: solo un robot lo llena.
+    if (form._honey.value) return;
 
     setError('');
-    setSent(true);
-    form.reset();
+    setEnviando(true);
+    try {
+      const res = await fetch(FORMULARIO, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          nombre: name,
+          email,
+          mensaje: message,
+          _subject: `${t.mailSubject} — ${name}`,
+          _replyto: email,
+          _template: 'table',
+          _captcha: 'false',
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || String(data.success) !== 'true') throw new Error(data.message || res.status);
+      setSent(true);
+      form.reset();
+    } catch {
+      setFallo(true);
+    } finally {
+      setEnviando(false);
+    }
   };
 
   return (
@@ -128,6 +148,7 @@ export default function Contact() {
                   id="email"
                   name="email"
                   type="email"
+                  required
                   maxLength={120}
                   autoComplete="email"
                   placeholder={t.emailPh}
@@ -154,9 +175,21 @@ export default function Contact() {
                 />
               </div>
 
+              {/* Trampa para robots: oculta para las personas. */}
+              <input type="text" name="_honey" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
+
               {error && (
                 <p id="contacto-error" role="alert" className="font-mono text-xs text-ember">
                   {error}
+                </p>
+              )}
+
+              {fallo && (
+                <p role="alert" className="font-mono text-xs leading-relaxed text-ember">
+                  {t.errSend}{' '}
+                  <a href={`mailto:${EMAIL}`} className="underline underline-offset-4">
+                    {EMAIL}
+                  </a>
                 </p>
               )}
 
@@ -171,10 +204,12 @@ export default function Contact() {
 
               <button
                 type="submit"
-                className="group relative inline-flex items-center gap-4 overflow-hidden border border-bone/25 px-8 py-4 font-mono text-xs uppercase tracking-wide3 text-bone transition-colors duration-400 hover:border-ember hover:text-ember"
+                disabled={enviando}
+                aria-busy={enviando}
+                className="group disabled:cursor-wait disabled:opacity-60 relative inline-flex items-center gap-4 overflow-hidden border border-bone/25 px-8 py-4 font-mono text-xs uppercase tracking-wide3 text-bone transition-colors duration-400 hover:border-ember hover:text-ember"
                 data-cursor="hover"
               >
-                {t.sendBtn}
+                {enviando ? t.sendingBtn : t.sendBtn}
                 <span className="transition-transform duration-400 ease-cine group-hover:translate-x-1.5">
                   →
                 </span>
