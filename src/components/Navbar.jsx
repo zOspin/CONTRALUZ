@@ -109,6 +109,9 @@ export default function Navbar({ scrollTo, lenisRef }) {
   const handleLink = (e, id) => {
     e.preventDefault();
     setOpen(false);
+    // Con el menu abierto Lenis esta detenido e ignora el scrollTo: se reanuda ya,
+    // sin esperar al efecto que lo hace al cerrar.
+    (lenisRef?.current ?? window.__lenis)?.start();
 
     if (isHome) {
       const target = document.getElementById(id);
@@ -243,7 +246,7 @@ export default function Navbar({ scrollTo, lenisRef }) {
             <a
               href={`mailto:${EMAIL}`}
               tabIndex={open ? 0 : -1}
-              className="inline-block py-2 font-mono text-sm text-bone transition-colors hover:text-ember"
+              className="block py-2 font-mono text-sm text-bone transition-colors hover:text-ember"
             >
               {EMAIL}
             </a>
