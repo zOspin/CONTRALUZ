@@ -4,6 +4,7 @@ import SectionHeading from '../components/SectionHeading';
 import { useReducedMotion, useCoarse } from '../hooks/useMedia';
 import { useLang, UI } from '../context/LanguageContext';
 import { EMAIL, FORMULARIO } from '../data/contacto';
+import { guardarCotizacion } from '../lib/bandeja';
 import InstagramLink from '../components/InstagramLink';
 import Logo from '../components/Logo';
 
@@ -11,8 +12,9 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 /**
  * Seccion Cotizar: el formulario valida nombre, email y mensaje y los envia a
- * EMAIL por FormSubmit (FORMULARIO), sin salir de la pagina. Si el envio falla,
- * ofrece escribir directo al correo.
+ * EMAIL por FormSubmit (FORMULARIO), sin salir de la pagina, y ademas los guarda
+ * en la bandeja del estudio (Supabase, /bandeja). Basta con que llegue a uno de
+ * los dos; si fallan ambos, ofrece escribir directo al correo.
  */
 export default function Contact() {
   const root = useRef(null);
@@ -79,7 +81,7 @@ export default function Contact() {
 
     setError('');
     setEnviando(true);
-    try {
+    const correo = async () => {
       const res = await fetch(FORMULARIO, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
@@ -94,14 +96,18 @@ export default function Contact() {
         }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok || String(data.success) !== 'true') throw new Error(data.message || res.status);
+      return res.ok && String(data.success) === 'true';
+    };
+    const [enCorreo, enBandeja] = await Promise.allSettled([
+      correo(),
+      guardarCotizacion({ nombre: name, email, mensaje: message, idioma: lang }),
+    ]);
+    const llego = (r) => r.status === 'fulfilled' && r.value;
+    setEnviando(false);
+    if (llego(enCorreo) || llego(enBandeja)) {
       setSent(true);
       form.reset();
-    } catch {
-      setFallo(true);
-    } finally {
-      setEnviando(false);
-    }
+    } else setFallo(true);
   };
 
   return (

@@ -7,6 +7,7 @@ import { scrollToSection } from '../hooks/useLenis';
 import InstagramLink from './InstagramLink';
 import Redes from './Redes';
 import SelectorIdioma from './SelectorIdioma';
+import SobreBandeja from './SobreBandeja';
 import { EMAIL } from '../data/contacto';
 
 const LINKS = [
@@ -180,32 +181,37 @@ export default function Navbar({ scrollTo, lenisRef }) {
             })}
           </ul>
           <div className="ml-auto hidden items-center gap-4 md:flex">
+            <SobreBandeja />
             <Redes iconClassName="h-[18px] w-[18px]" colorClassName="text-bone/70" />
             <SelectorIdioma texto />
           </div>
+          {/* Movil: el sobre del estudio junto al boton del menu. */}
+          <div className="ml-auto flex items-center md:hidden">
+            <SobreBandeja />
 
-          <button
-            type="button"
-            onClick={() => setOpen((v) => !v)}
-            className="relative z-50 ml-auto flex h-11 w-11 items-center justify-end md:hidden"
-            aria-expanded={open}
-            aria-controls="menu-movil"
-            aria-label={open ? t.close : t.menu}
-            data-cursor="hover"
-          >
-            <span className="relative block h-3.5 w-8">
-              <span
-                className={`absolute left-0 block h-px w-full bg-bone transition-all duration-400 ease-cine ${
-                  open ? 'top-1.5 rotate-45' : 'top-0'
-                }`}
-              />
-              <span
-                className={`absolute left-0 block h-px w-full bg-bone transition-all duration-400 ease-cine ${
-                  open ? 'top-1.5 -rotate-45' : 'top-3'
-                }`}
-              />
-            </span>
-          </button>
+            <button
+              type="button"
+              onClick={() => setOpen((v) => !v)}
+              className="relative z-50 flex h-11 w-11 items-center justify-end"
+              aria-expanded={open}
+              aria-controls="menu-movil"
+              aria-label={open ? t.close : t.menu}
+              data-cursor="hover"
+            >
+              <span className="relative block h-3.5 w-8">
+                <span
+                  className={`absolute left-0 block h-px w-full bg-bone transition-all duration-400 ease-cine ${
+                    open ? 'top-1.5 rotate-45' : 'top-0'
+                  }`}
+                />
+                <span
+                  className={`absolute left-0 block h-px w-full bg-bone transition-all duration-400 ease-cine ${
+                    open ? 'top-1.5 -rotate-45' : 'top-3'
+                  }`}
+                />
+              </span>
+            </button>
+          </div>
         </nav>
       </header>
 
