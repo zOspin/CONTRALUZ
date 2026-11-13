@@ -12,6 +12,10 @@ export const INSTAGRAM = {
   usuario: '@contraluz.arq',
 };
 
+// WhatsApp del estudio, solo digitos con indicativo (ej. '573001234567'). Vacio:
+// el boton de WhatsApp no aparece en Cotizar.
+export const WHATSAPP = '';
+
 // Sin enlace todavia: con la `url` puesta, el simbolo pasa a abrirla.
 export const YOUTUBE = { url: '' };
 export const FACEBOOK = { url: '' };
