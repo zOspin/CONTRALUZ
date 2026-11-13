@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, lazy, Suspense } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Routes, Route, useLocation } from 'react-router-dom';
 
 import { useLenis } from './hooks/useLenis';
@@ -16,9 +16,6 @@ import Home from './pages/Home';
 import ProjectDetail from './pages/ProjectDetail';
 import NotFound from './pages/NotFound';
 
-// La bandeja del estudio va aparte: los visitantes no la descargan.
-const Bandeja = lazy(() => import('./pages/Bandeja'));
-
 /**
  * App: envuelve todo en las capas globales (preloader, cursor, smooth scroll,
  * grano, viñeta) y enruta Home / Detalle de proyecto.
@@ -26,8 +23,7 @@ const Bandeja = lazy(() => import('./pages/Bandeja'));
 export default function App() {
   const location = useLocation();
   const { scrollTo, lenisRef } = useLenis();
-  // La bandeja es una herramienta del estudio: entra sin la intro.
-  const [loading, setLoading] = useState(() => !location.pathname.startsWith('/bandeja'));
+  const [loading, setLoading] = useState(true);
   const fine = useFinePointer();
   const reduced = useReducedMotion();
 
@@ -70,14 +66,6 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Home lenisRef={lenisRef} scrollTo={scrollTo} />} />
           <Route path="/proyecto/:id" element={<ProjectDetail />} />
-          <Route
-            path="/bandeja"
-            element={
-              <Suspense fallback={null}>
-                <Bandeja />
-              </Suspense>
-            }
-          />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>

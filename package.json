@@ -10,7 +10,6 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@supabase/supabase-js": "2.45.4",
     "framer-motion": "^14.1.0",
     "gsap": "^3.12.5",
     "lenis": "^1.1.18",
