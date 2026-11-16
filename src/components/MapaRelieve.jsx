@@ -12,9 +12,9 @@ import { useReducedMotion, useCoarse } from '../hooks/useMedia';
  * No se arrastra, no gira y no hace zoom. Tiene dos vistas (`vista`):
  *
  * - medellin: el Valle de Aburra con el rio, para la primera pantalla. Viene de
- *   public/mapa/medellin.webp (R = altura, G = desvanecido al borde, B = rio;
- *   scripts/mapa/generar-medellin.mjs). El lienzo es transparente: el relieve se
- *   apaga hacia el fondo de la pagina.
+ *   public/mapa/medellin.webp (R y G = altura en 16 bits, B = rio;
+ *   scripts/mapa/generar-medellin.mjs); en PC se cambia por medellin-hd.webp. El
+ *   lienzo es transparente: el relieve se apaga hacia el fondo de la pagina.
  * - mundo: la tierra entera, de public/mapa/relieve.webp (R = altura, G = mascara
  *   de tierra; scripts/mapa/generar-mapa.mjs). En PC, tras la entrada, se cambia
  *   por relieve-hd.webp (doble resolucion).
@@ -56,6 +56,8 @@ const METROS_GRADO = 111000;
 const VISTAS = {
   medellin: {
     fuente: '/mapa/medellin',
+    hd: '/mapa/medellin-hd.webp',
+    alto16: true, // altura en R (byte alto) + G (byte bajo): relieve sin escalones
     costa: false,
     base: 0,
     relieve: (meta) => (EXAGERA_VALLE * (meta.maxM - meta.minM)) / METROS_GRADO,
@@ -201,7 +203,9 @@ export default function MapaRelieve({ vista: nombreVista = 'mundo', principal = 
       uRelieve.value?.dispose();
       tex.anisotropy = 4;
       uRelieve.value = tex;
-      uTexel.value.set(2 / ancho, 2 / alto); // salto de 2 texeles: evita bandas del 8 bits
+      // Con 8 bits, salto de 2 texeles para evitar bandas; con 16 bits basta 1.
+      const salto = vista.alto16 ? 1 : 2;
+      uTexel.value.set(salto / ancho, salto / alto);
       cuerpos.push(tex);
     }
 
@@ -301,7 +305,17 @@ export default function MapaRelieve({ vista: nombreVista = 'mundo', principal = 
             );`
           );
         sh.fragmentShader = sh.fragmentShader
-          .replace('#include <common>', 'uniform sampler2D uRelieve;\nuniform vec2 uTexel;\nvarying vec2 vMapa;\n#include <common>')
+          .replace(
+            '#include <common>',
+            `uniform sampler2D uRelieve;
+            uniform vec2 uTexel;
+            varying vec2 vMapa;
+            float alturaRel(vec2 p) {
+              vec4 t = texture2D(uRelieve, p);
+              return ${vista.alto16 ? 't.r + t.g / 256.0' : 't.r'};
+            }
+            #include <common>`
+          )
           // La costa sale de la mascara, no de los triangulos.
           .replace(
             '#include <alphamap_fragment>',
@@ -318,8 +332,8 @@ export default function MapaRelieve({ vista: nombreVista = 'mundo', principal = 
             '#include <normal_fragment_begin>',
             `#include <normal_fragment_begin>
             vec2 paso = max(fwidth(vMapa), uTexel);
-            float hx = texture2D(uRelieve, vMapa + vec2(paso.x, 0.0)).r - texture2D(uRelieve, vMapa - vec2(paso.x, 0.0)).r;
-            float hz = texture2D(uRelieve, vMapa - vec2(0.0, paso.y)).r - texture2D(uRelieve, vMapa + vec2(0.0, paso.y)).r;
+            float hx = alturaRel(vMapa + vec2(paso.x, 0.0)) - alturaRel(vMapa - vec2(paso.x, 0.0));
+            float hz = alturaRel(vMapa - vec2(0.0, paso.y)) - alturaRel(vMapa + vec2(0.0, paso.y));
             vec3 relieve = normalize(vec3(
               -${num(RELIEF)} * hx / (2.0 * paso.x * ${num(spanLon)}),
               1.0,
@@ -339,7 +353,9 @@ export default function MapaRelieve({ vista: nombreVista = 'mundo', principal = 
             .replace(
               '#include <dithering_fragment>',
               `#include <dithering_fragment>
-              float borde = texture2D(uRelieve, vMapa).g;
+              // Se apaga hacia el negro en el ultimo 18% de cada lado.
+              vec2 lado = min(vMapa, 1.0 - vMapa);
+              float borde = smoothstep(0.0, 0.18, lado.x) * smoothstep(0.0, 0.18, lado.y);
               gl_FragColor = vec4(gl_FragColor.rgb * borde, borde);`
             );
       };
