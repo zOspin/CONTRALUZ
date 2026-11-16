@@ -17,8 +17,9 @@ const ESCALA_VALLE = 0.12;
 const ESCALA_MUNDO = 4;
 
 /**
- * Portada: el logo, a la derecha del centro, y a su izquierda el relieve del Valle
- * de Aburra (MapaRelieve, cargado aparte), que se apaga antes de llegar al logo.
+ * Portada: el logo a la izquierda y a la derecha el relieve del Valle de Aburra
+ * (MapaRelieve, cargado aparte), que se apaga antes de llegar al logo. Nada
+ * queda en el centro.
  *
  * El logo llega deslizandose desde la intro (`contraluz:intro-salida`); el
  * mapa entra cuando la intro termina (`contraluz:intro-fin`).
@@ -156,7 +157,7 @@ export default function Portada() {
               </Suspense>
             </div>
             {/* Nombre del lugar y credito del rio (OpenStreetMap, ODbL). */}
-            <p className="label pointer-events-none absolute bottom-6 right-6 z-[2] text-right leading-relaxed text-bone/60 md:bottom-8 md:right-10 lg:left-10 lg:right-auto lg:text-left">
+            <p className="label pointer-events-none absolute bottom-6 right-6 z-[2] text-right leading-relaxed text-bone/60 md:bottom-8 md:right-10">
               <span className="block text-bone/80">{t.mapaValle}</span>
               <span className="block">6.24° N · 75.58° W</span>
               <span className="block normal-case tracking-normal text-bone/40">
@@ -171,7 +172,7 @@ export default function Portada() {
           ref={capaLogo}
           className="shell pointer-events-none relative z-10 grid flex-1 grid-cols-1 content-start pt-8 lg:grid-cols-12 lg:content-center lg:pt-0"
         >
-          <div className="lg:col-span-5 lg:col-start-7">
+          <div className="lg:col-span-5 lg:col-start-1">
             <div data-portada-logo className="w-full max-w-[26rem] origin-center will-change-transform lg:max-w-[min(26rem,30vw)]">
               <Logo adaptativo className="w-full" />
             </div>

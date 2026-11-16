@@ -65,7 +65,7 @@ const VISTAS = {
     encuadre: (angosta) =>
       angosta
         ? { ancho: 0.62, cx: 0.5, cy: 0.62, centro: [-75.51, 6.27] }
-        : { ancho: 0.95, cx: 0.27, cy: 0.52, centro: [-75.53, 6.26] },
+        : { ancho: 0.95, cx: 0.73, cy: 0.52, centro: [-75.53, 6.26] },
   },
   mundo: {
     fuente: '/mapa/relieve',
