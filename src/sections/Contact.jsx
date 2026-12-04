@@ -13,7 +13,7 @@ const CAMPO =
   'mt-3 w-full border-b border-white/15 bg-transparent pb-4 text-lg text-bone placeholder:text-smoke/80 transition-colors focus:border-ember focus:outline-none';
 
 /**
- * Seccion Cotizar: formulario corto (nombre, email y mensaje) que se envia a
+ * Seccion Cotizar: formulario corto (nombre, email, servicio y mensaje) que se envia a
  * EMAIL por FormSubmit (FORMULARIO), sin salir de la pagina. A la derecha,
  * los datos de contacto directo. Si el envio falla, ofrece escribir al correo.
  */
@@ -74,6 +74,10 @@ export default function Contact() {
     const name = v('name');
     const email = v('email');
     const message = v('message');
+    // El correo va siempre en espanol, sin importar el idioma de la pagina.
+    const servicios = [...form.querySelectorAll('input[name=servicio]:checked')].map(
+      (c) => UI.es.services3[Number(c.value)]
+    );
     setFallo(false);
 
     if (!name || !email || !message) {
@@ -96,6 +100,7 @@ export default function Contact() {
         body: JSON.stringify({
           Nombre: name,
           Email: email,
+          Servicio: servicios.join(', ') || '—',
           Mensaje: message,
           Idioma: lang === 'en' ? 'Inglés' : 'Español',
           _subject: `${t.mailSubject} — ${name}`,
@@ -171,6 +176,30 @@ export default function Contact() {
                 className={CAMPO}
               />
             </div>
+
+            {/* Servicio: casillas nativas (teclado y lectores de pantalla) en un
+                recuadro; se pueden marcar varias y es opcional. */}
+            <fieldset>
+              <legend className="label">{t.serviceLabel}</legend>
+              <div className="mt-4 divide-y divide-white/10 border border-bone/20">
+                {t.services3.map((s, i) => (
+                  <label
+                    key={s}
+                    className="group flex min-h-[56px] cursor-pointer items-center gap-4 px-5 text-bone/80 transition-colors hover:text-bone"
+                    data-cursor="hover"
+                  >
+                    <input type="checkbox" name="servicio" value={i} className="peer sr-only" />
+                    <span
+                      aria-hidden="true"
+                      className="flex h-5 w-5 shrink-0 items-center justify-center border border-bone/40 text-[13px] leading-none text-transparent transition-colors group-hover:border-bone peer-checked:border-bone peer-checked:bg-bone peer-checked:text-void peer-focus-visible:outline peer-focus-visible:outline-1 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ember"
+                    >
+                      ✓
+                    </span>
+                    <span className="text-lg peer-checked:text-bone">{s}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
 
             <div>
               <label htmlFor="mensaje" className="label">
