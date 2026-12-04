@@ -261,10 +261,13 @@ export default function Contact() {
               <span className="label">{t.directEmail}</span>
               <a
                 href={`mailto:${EMAIL}`}
-                className="mt-3 block break-all text-xl text-bone transition-colors hover:text-ember md:text-2xl"
+                className="mt-3 block text-base text-bone transition-colors hover:text-ember min-[390px]:text-lg sm:text-xl md:text-2xl lg:text-base xl:text-xl 2xl:text-2xl"
                 data-cursor="hover"
               >
-                {EMAIL}
+                {/* Tamano que cabe en una linea en cada ancho; si una pantalla
+                    muy angosta no alcanza, corta justo antes de la @. */}
+                {EMAIL.split('@')[0]}
+                <wbr />@{EMAIL.split('@')[1]}
               </a>
             </div>
 
@@ -274,7 +277,7 @@ export default function Contact() {
                 <InstagramLink
                   conTexto
                   iconClassName="h-7 w-7"
-                  className="!justify-start text-xl text-bone md:text-2xl"
+                  className="!justify-start text-base text-bone min-[390px]:text-lg sm:text-xl md:text-2xl lg:text-base xl:text-xl 2xl:text-2xl"
                 />
               </div>
             </div>
