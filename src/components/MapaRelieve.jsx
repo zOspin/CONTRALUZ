@@ -22,7 +22,8 @@ import { useReducedMotion, useCoarse } from '../hooks/useMedia';
  * La malla da el volumen; la costa y el sombreado se calculan por pixel desde la
  * textura.
  *
- * Puntos: rojos, con tamano fijo en pantalla. La foto del proyecto esta oculta:
+ * Puntos: rojos, con tamano fijo en pantalla; en el mapa grande son pinchitos 3D
+ * (aguja y cabeza con la luz de la escena). La foto del proyecto esta oculta:
  * aparece al pasar el mouse por el punto (o con el primer toque en pantallas
  * tactiles) y abre su pagina al hacer clic.
  *
@@ -40,6 +41,11 @@ const ROJO = 0xd9102b;
 const POLAR = 0.55; // inclinacion fija de la camara
 // Tamanos de los puntos, en pixeles de pantalla.
 const PUNTO_PX = 3.5;
+// Pinchito 3D del mapa grande: aguja clavada y cabeza roja, en pixeles.
+const AGUJA_PX = 13;
+const CABEZA_PX = 5;
+const CABEZA_Y = AGUJA_PX + CABEZA_PX * 0.35; // la cabeza se monta sobre la aguja
+const SUBE_PX = 3; // lo que sube con el mouse encima
 const ALCANCE_PX = 14; // distancia a la que el mouse ya toca un punto
 const ALCANCE_TOQUE_PX = 24;
 // Calidad adaptativa: si los cuadros pasan de CUADRO_MS, baja la resolucion.
@@ -384,14 +390,51 @@ export default function MapaRelieve({ vista: nombreVista = 'mundo', principal = 
     const puntoMat = new THREE.MeshBasicMaterial({ color: ROJO, toneMapped: false, depthTest: false, fog: false });
     cuerpos.push(puntoGeo, anilloGeo, puntoMat);
 
+    // Mapa grande: pinchito 3D con luz de la escena. El valle sigue con puntos.
+    const pinchito = nombreVista === 'mundo';
+    const sinProfundidad = { depthTest: false, depthWrite: false, fog: false };
+    const agujaGeo = new THREE.CylinderGeometry(0.5, 0.22, AGUJA_PX, 10);
+    agujaGeo.translate(0, AGUJA_PX / 2, 0);
+    const cabezaGeo = new THREE.SphereGeometry(CABEZA_PX, 28, 18);
+    const baseGeo = new THREE.CircleGeometry(2.4, 24);
+    baseGeo.rotateX(-Math.PI / 2);
+    const agujaMat = new THREE.MeshStandardMaterial({ color: 0xd4d4d4, metalness: 0.7, roughness: 0.3, ...sinProfundidad });
+    const cabezaMat = new THREE.MeshStandardMaterial({
+      color: ROJO,
+      roughness: 0.28,
+      metalness: 0.05,
+      emissive: ROJO,
+      emissiveIntensity: 0.22, // que no se apague del lado sin sol
+      ...sinProfundidad,
+    });
+    // Sombrita donde entra la aguja: lo "clava" en el relieve.
+    const baseMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.45, ...sinProfundidad });
+    cuerpos.push(agujaGeo, cabezaGeo, baseGeo, agujaMat, cabezaMat, baseMat);
+
     function crearPines() {
       pinesVista.forEach((p) => {
         const g = new THREE.Group();
         g.position.set(marco.toX(p.lon), alturaEn(p.lon, p.lat), marco.toZ(p.lat));
         g.renderOrder = 2;
-        const punto = new THREE.Mesh(puntoGeo, puntoMat);
-        punto.scale.setScalar(PUNTO_PX);
-        punto.renderOrder = 2;
+        let punto;
+        let cuerpo = null;
+        if (pinchito) {
+          const base = new THREE.Mesh(baseGeo, baseMat);
+          base.renderOrder = 2;
+          cuerpo = new THREE.Group();
+          const aguja = new THREE.Mesh(agujaGeo, agujaMat);
+          aguja.renderOrder = 3;
+          const cabeza = new THREE.Mesh(cabezaGeo, cabezaMat);
+          cabeza.position.y = CABEZA_Y;
+          cabeza.renderOrder = 4; // encima de la aguja
+          cuerpo.add(aguja, cabeza);
+          punto = base;
+          g.add(cuerpo);
+        } else {
+          punto = new THREE.Mesh(puntoGeo, puntoMat);
+          punto.scale.setScalar(PUNTO_PX);
+          punto.renderOrder = 2;
+        }
         const anilloMat = new THREE.MeshBasicMaterial({
           color: ROJO,
           toneMapped: false,
@@ -408,7 +451,7 @@ export default function MapaRelieve({ vista: nombreVista = 'mundo', principal = 
         g.visible = false;
         scene.add(g);
         cuerpos.push(anilloMat);
-        pines.push({ p, g, punto, anilloMat, anillo, a: 0, sx: 0, sy: 0 });
+        pines.push({ p, g, punto, cuerpo, anilloMat, anillo, a: 0, sx: 0, sy: 0, hx: 0, hy: 0 });
       });
     }
 
@@ -451,7 +494,8 @@ export default function MapaRelieve({ vista: nombreVista = 'mundo', principal = 
       let mejor = coarse ? ALCANCE_TOQUE_PX : ALCANCE_PX;
       let id = null;
       pines.forEach((pin) => {
-        const dist = Math.hypot(pin.sx - (e.clientX - r.left), pin.sy - (e.clientY - r.top));
+        // El pinchito se toca por la cabeza; el punto, por su centro.
+        const dist = Math.hypot(pin.hx - (e.clientX - r.left), pin.hy - (e.clientY - r.top));
         if (dist < mejor) {
           mejor = dist;
           id = pin.p.id;
@@ -521,7 +565,11 @@ export default function MapaRelieve({ vista: nombreVista = 'mundo', principal = 
         const on = pin.p.id === sobre ? 1 : 0;
         pin.a += (on - pin.a) * (1 - Math.exp(-dt * 9));
         if (Math.abs(on - pin.a) > 0.002) mueve = true;
-        pin.punto.scale.setScalar(PUNTO_PX * (1 + pin.a * 0.45));
+        if (pin.cuerpo) {
+          // Con el mouse encima, el pinchito sube un poco y crece.
+          pin.cuerpo.position.y = pin.a * SUBE_PX;
+          pin.cuerpo.scale.setScalar(1 + pin.a * 0.15);
+        } else pin.punto.scale.setScalar(PUNTO_PX * (1 + pin.a * 0.45));
         // Pulso solo en el punto con foco.
         if (pin.a > 0.01 && !reduced) {
           const ph = (now / 1400 + i * 0.13) % 1;
@@ -536,13 +584,28 @@ export default function MapaRelieve({ vista: nombreVista = 'mundo', principal = 
         if (pin.p.id === 'sede' && (px !== pin.sx || py !== pin.sy)) alSedeRef.current?.(px, py);
         pin.sx = px;
         pin.sy = py;
+        // Donde queda la cabeza del pinchito en pantalla (en el punto, su centro).
+        let arriba = 12;
+        if (pin.cuerpo) {
+          const s = pin.g.scale.x;
+          const alto = pin.cuerpo.position.y + CABEZA_Y * pin.cuerpo.scale.x;
+          v.copy(pin.g.position);
+          v.y += alto * s;
+          v.project(camera);
+          pin.hx = (v.x * 0.5 + 0.5) * anchoEl;
+          pin.hy = (-v.y * 0.5 + 0.5) * altoEl;
+          arriba = CABEZA_PX * pin.cuerpo.scale.x + 8;
+        } else {
+          pin.hx = px;
+          pin.hy = py;
+        }
 
         // Foto: oculta, salvo la del punto con foco. Encima de el y sin salirse.
         const foto = fotos.current[pin.p.id];
         if (!foto) return;
         if (!pin.fotoAncho) pin.fotoAncho = foto.offsetWidth;
-        const x = clamp(pin.sx, pin.fotoAncho / 2 + 8, anchoEl - pin.fotoAncho / 2 - 8);
-        foto.style.transform = `translate(${x}px, ${pin.sy - 12}px) translate(-50%, -100%)`;
+        const x = clamp(pin.hx, pin.fotoAncho / 2 + 8, anchoEl - pin.fotoAncho / 2 - 8);
+        foto.style.transform = `translate(${x}px, ${pin.hy - arriba}px) translate(-50%, -100%)`;
         foto.style.opacity = on ? '1' : '0';
         // Con mouse no estorba: taparia los puntos vecinos, y el clic va en el punto.
         foto.style.pointerEvents = on && coarse ? 'auto' : 'none';
