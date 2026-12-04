@@ -15,12 +15,17 @@ const CAMPO =
 const FICHA =
   'inline-flex min-h-[40px] items-center border border-bone/20 px-3 text-sm text-bone/75 transition-colors duration-300 hover:border-bone/60 hover:text-bone peer-checked:border-bone peer-checked:bg-bone peer-checked:text-void peer-focus-visible:outline peer-focus-visible:outline-1 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ember';
 
+// Rangos de area de cada tipo de diseno (interior, residencial, comercial).
+const AREAS = ['1–10 m²', '11–20 m²', '21–60 m²', '61–100 m²', '101–250 m²', '250… m²'];
+const AREAS_DISENO = [AREAS, AREAS, AREAS.slice(3)];
+
 /**
- * Opciones de un servicio que se despliegan hacia el lado, una tras otra,
- * al marcarlo, y se recogen al desmarcarlo (solo transform y opacity). Al
- * cerrar se desmontan, asi lo marcado adentro se borra solo.
+ * Opciones que se despliegan hacia el lado, una tras otra, al marcar su
+ * casilla, y se recogen al desmarcarla (solo transform y opacity). Al cerrar
+ * se desmontan, asi lo marcado adentro se borra solo. `tipo` radio deja una
+ * sola opcion; `titulo` va adelante, como parte del despliegue.
  */
-function Despliegue({ abierto, opciones, name, etiqueta, reduced }) {
+function Despliegue({ abierto, opciones, name, etiqueta, reduced, tipo = 'checkbox', titulo, onCambio, className = '' }) {
   const [montado, setMontado] = useState(abierto);
   const [visible, setVisible] = useState(abierto);
 
@@ -43,21 +48,30 @@ function Despliegue({ abierto, opciones, name, etiqueta, reduced }) {
   }, [abierto, reduced]);
 
   if (!montado) return null;
-  const n = opciones.length;
+  const extra = titulo ? 1 : 0;
+  const n = opciones.length + extra;
+  const paso = visible ? 'translate-x-0 opacity-100' : '-translate-x-4 opacity-0';
+  const anima = 'transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none';
+  // Al abrir salen de izquierda a derecha; al cerrar se recogen al reves.
+  const retraso = (k) => ({ transitionDelay: `${visible ? k * 60 : (n - 1 - k) * 35}ms` });
 
   return (
-    <div role="group" aria-label={etiqueta} className="flex flex-wrap gap-2">
+    <div role="group" aria-label={etiqueta} className={`flex flex-wrap items-center gap-2 ${className}`}>
+      {titulo && (
+        <span aria-hidden="true" className={`label basis-full ${anima} ${paso}`} style={retraso(0)}>
+          {titulo}
+        </span>
+      )}
       {opciones.map((o, j) => (
-        <label
-          key={j}
-          className={`cursor-pointer transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none ${
-            visible ? 'translate-x-0 opacity-100' : '-translate-x-4 opacity-0'
-          }`}
-          // Al abrir salen de izquierda a derecha; al cerrar se recogen al reves.
-          style={{ transitionDelay: `${visible ? j * 60 : (n - 1 - j) * 35}ms` }}
-          data-cursor="hover"
-        >
-          <input type="checkbox" name={name} value={j} disabled={!visible} className="peer sr-only" />
+        <label key={j} className={`cursor-pointer ${anima} ${paso}`} style={retraso(j + extra)} data-cursor="hover">
+          <input
+            type={tipo}
+            name={name}
+            value={j}
+            disabled={!visible}
+            onChange={(e) => onCambio?.(j, e.target.checked)}
+            className="peer sr-only"
+          />
           <span className={FICHA}>{o}</span>
         </label>
       ))}
@@ -77,6 +91,8 @@ export default function Contact() {
   const [fallo, setFallo] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [abiertos, setAbiertos] = useState([false, false, false]);
+  // Tipos de diseno marcados (interior, residencial, comercial): abren su area.
+  const [disenos, setDisenos] = useState([false, false, false]);
   const reduced = useReducedMotion();
   const coarse = useCoarse();
   const { lang } = useLang();
@@ -132,9 +148,13 @@ export default function Contact() {
     // Cada servicio con sus opciones entre parentesis: "Renderizado (Exterior)".
     const servicios = [...form.querySelectorAll('input[name=servicio]:checked')].map((c) => {
       const i = Number(c.value);
-      const subs = [...form.querySelectorAll(`input[name=sub${i}]:checked`)].map(
-        (s) => UI.es.subServices[i][Number(s.value)]
-      );
+      // Los disenos llevan su area si la eligieron: "Diseño interior: 11–20 m²".
+      const subs = [...form.querySelectorAll(`input[name=sub${i}]:checked`)].map((s) => {
+        const k = Number(s.value);
+        const nombre = UI.es.subServices[i][k];
+        const area = i === 0 && form.querySelector(`input[name=area${k}]:checked`);
+        return area ? `${nombre}: ${AREAS_DISENO[k][Number(area.value)]}` : nombre;
+      });
       return subs.length ? `${UI.es.services3[i]} (${subs.join(', ')})` : UI.es.services3[i];
     });
     setFallo(false);
@@ -173,6 +193,7 @@ export default function Contact() {
       setSent(true);
       form.reset();
       setAbiertos([false, false, false]);
+      setDisenos([false, false, false]);
     } catch {
       setFallo(true);
     } finally {
@@ -252,9 +273,14 @@ export default function Contact() {
                         type="checkbox"
                         name="servicio"
                         value={i}
+                        // Controlada: form.reset() no avisa a React y la casilla
+                        // quedaria desincronizada de su despliegue.
+                        checked={abiertos[i]}
                         onChange={(e) => {
                           const marcado = e.target.checked;
                           setAbiertos((a) => a.map((v, k) => (k === i ? marcado : v)));
+                          // Al cerrar Diseno se cierran tambien sus areas.
+                          if (i === 0 && !marcado) setDisenos([false, false, false]);
                         }}
                         className="peer sr-only"
                       />
@@ -273,8 +299,28 @@ export default function Contact() {
                         name={`sub${i}`}
                         etiqueta={s}
                         reduced={reduced}
+                        onCambio={
+                          i === 0
+                            ? (k, marcado) => setDisenos((d) => d.map((v, m) => (m === k ? marcado : v)))
+                            : undefined
+                        }
                       />
                     )}
+                    {/* Una linea de area por cada tipo de diseno marcado. */}
+                    {i === 0 &&
+                      AREAS_DISENO.map((areas, k) => (
+                        <Despliegue
+                          key={k}
+                          abierto={disenos[k]}
+                          opciones={areas}
+                          tipo="radio"
+                          name={`area${k}`}
+                          titulo={t.subServices[0][k]}
+                          etiqueta={`${t.subServices[0][k]} — ${t.areaLabel}`}
+                          reduced={reduced}
+                          className="basis-full sm:pl-9"
+                        />
+                      ))}
                   </div>
                 ))}
               </div>
