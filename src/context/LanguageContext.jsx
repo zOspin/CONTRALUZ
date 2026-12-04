@@ -124,6 +124,12 @@ export const UI = {
     emailPh: 'tu@email.com',
     serviceLabel: 'Servicio',
     services3: ['Diseño arquitectónico', 'Renderizado', 'Apoyo social'],
+    // Opciones que se despliegan al marcar cada servicio (null: ninguna).
+    subServices: [
+      ['Diseño interior', 'Diseño residencial', 'Diseño comercial'],
+      ['Interior', 'Residencial', 'Comercial', 'Exterior'],
+      null,
+    ],
     msgLabel: 'Mensaje',
     msgPh: 'Cuéntanos sobre tu proyecto',
     sendBtn: 'Enviar mensaje',
@@ -246,6 +252,11 @@ export const UI = {
     emailPh: 'you@email.com',
     serviceLabel: 'Service',
     services3: ['Architectural design', 'Rendering', 'Social support'],
+    subServices: [
+      ['Interior design', 'Residential design', 'Commercial design'],
+      ['Interior', 'Residential', 'Commercial', 'Exterior'],
+      null,
+    ],
     msgLabel: 'Message',
     msgPh: 'Tell us about your project',
     sendBtn: 'Send message',

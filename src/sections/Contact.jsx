@@ -12,6 +12,59 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const CAMPO =
   'mt-3 w-full border-b border-white/15 bg-transparent pb-4 text-lg text-bone placeholder:text-smoke/80 transition-colors focus:border-ember focus:outline-none';
 
+const FICHA =
+  'inline-flex min-h-[40px] items-center border border-bone/20 px-3 text-sm text-bone/75 transition-colors duration-300 hover:border-bone/60 hover:text-bone peer-checked:border-bone peer-checked:bg-bone peer-checked:text-void peer-focus-visible:outline peer-focus-visible:outline-1 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ember';
+
+/**
+ * Opciones de un servicio que se despliegan hacia el lado, una tras otra,
+ * al marcarlo, y se recogen al desmarcarlo (solo transform y opacity). Al
+ * cerrar se desmontan, asi lo marcado adentro se borra solo.
+ */
+function Despliegue({ abierto, opciones, name, etiqueta, reduced }) {
+  const [montado, setMontado] = useState(abierto);
+  const [visible, setVisible] = useState(abierto);
+
+  useEffect(() => {
+    if (abierto) {
+      setMontado(true);
+      // Dos cuadros: primero se monta cerrado y luego se abre, para que se vea el paso.
+      let id2;
+      const id1 = requestAnimationFrame(() => {
+        id2 = requestAnimationFrame(() => setVisible(true));
+      });
+      return () => {
+        cancelAnimationFrame(id1);
+        cancelAnimationFrame(id2);
+      };
+    }
+    setVisible(false);
+    const t = setTimeout(() => setMontado(false), reduced ? 0 : 320);
+    return () => clearTimeout(t);
+  }, [abierto, reduced]);
+
+  if (!montado) return null;
+  const n = opciones.length;
+
+  return (
+    <div role="group" aria-label={etiqueta} className="flex flex-wrap gap-2">
+      {opciones.map((o, j) => (
+        <label
+          key={j}
+          className={`cursor-pointer transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none ${
+            visible ? 'translate-x-0 opacity-100' : '-translate-x-4 opacity-0'
+          }`}
+          // Al abrir salen de izquierda a derecha; al cerrar se recogen al reves.
+          style={{ transitionDelay: `${visible ? j * 60 : (n - 1 - j) * 35}ms` }}
+          data-cursor="hover"
+        >
+          <input type="checkbox" name={name} value={j} disabled={!visible} className="peer sr-only" />
+          <span className={FICHA}>{o}</span>
+        </label>
+      ))}
+    </div>
+  );
+}
+
 /**
  * Seccion Cotizar: formulario corto (nombre, email, servicio y mensaje) que se envia a
  * EMAIL por FormSubmit (FORMULARIO), sin salir de la pagina. A la derecha,
@@ -23,6 +76,7 @@ export default function Contact() {
   const [error, setError] = useState('');
   const [fallo, setFallo] = useState(false);
   const [enviando, setEnviando] = useState(false);
+  const [abiertos, setAbiertos] = useState([false, false, false]);
   const reduced = useReducedMotion();
   const coarse = useCoarse();
   const { lang } = useLang();
@@ -75,9 +129,14 @@ export default function Contact() {
     const email = v('email');
     const message = v('message');
     // El correo va siempre en espanol, sin importar el idioma de la pagina.
-    const servicios = [...form.querySelectorAll('input[name=servicio]:checked')].map(
-      (c) => UI.es.services3[Number(c.value)]
-    );
+    // Cada servicio con sus opciones entre parentesis: "Renderizado (Exterior)".
+    const servicios = [...form.querySelectorAll('input[name=servicio]:checked')].map((c) => {
+      const i = Number(c.value);
+      const subs = [...form.querySelectorAll(`input[name=sub${i}]:checked`)].map(
+        (s) => UI.es.subServices[i][Number(s.value)]
+      );
+      return subs.length ? `${UI.es.services3[i]} (${subs.join(', ')})` : UI.es.services3[i];
+    });
     setFallo(false);
 
     if (!name || !email || !message) {
@@ -113,6 +172,7 @@ export default function Contact() {
       if (!res.ok || String(data.success) !== 'true') throw new Error(data.message || res.status);
       setSent(true);
       form.reset();
+      setAbiertos([false, false, false]);
     } catch {
       setFallo(true);
     } finally {
@@ -183,20 +243,39 @@ export default function Contact() {
               <legend className="label">{t.serviceLabel}</legend>
               <div className="mt-4 divide-y divide-white/10 border border-bone/20">
                 {t.services3.map((s, i) => (
-                  <label
-                    key={s}
-                    className="group flex min-h-[56px] cursor-pointer items-center gap-4 px-5 text-bone/80 transition-colors hover:text-bone"
-                    data-cursor="hover"
-                  >
-                    <input type="checkbox" name="servicio" value={i} className="peer sr-only" />
-                    <span
-                      aria-hidden="true"
-                      className="flex h-5 w-5 shrink-0 items-center justify-center border border-bone/40 text-[13px] leading-none text-transparent transition-colors group-hover:border-bone peer-checked:border-bone peer-checked:bg-bone peer-checked:text-void peer-focus-visible:outline peer-focus-visible:outline-1 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ember"
+                  <div key={i} className="flex min-h-[56px] flex-wrap items-center gap-x-6 gap-y-3 px-5 py-2">
+                    <label
+                      className="group flex min-h-[40px] shrink-0 cursor-pointer sm:min-w-[14.5rem] items-center gap-4 text-bone/80 transition-colors hover:text-bone"
+                      data-cursor="hover"
                     >
-                      ✓
-                    </span>
-                    <span className="text-lg peer-checked:text-bone">{s}</span>
-                  </label>
+                      <input
+                        type="checkbox"
+                        name="servicio"
+                        value={i}
+                        onChange={(e) => {
+                          const marcado = e.target.checked;
+                          setAbiertos((a) => a.map((v, k) => (k === i ? marcado : v)));
+                        }}
+                        className="peer sr-only"
+                      />
+                      <span
+                        aria-hidden="true"
+                        className="flex h-5 w-5 shrink-0 items-center justify-center border border-bone/40 text-[13px] leading-none text-transparent transition-colors group-hover:border-bone peer-checked:border-bone peer-checked:bg-bone peer-checked:text-void peer-focus-visible:outline peer-focus-visible:outline-1 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ember"
+                      >
+                        ✓
+                      </span>
+                      <span className="text-lg peer-checked:text-bone">{s}</span>
+                    </label>
+                    {t.subServices[i] && (
+                      <Despliegue
+                        abierto={abiertos[i]}
+                        opciones={t.subServices[i]}
+                        name={`sub${i}`}
+                        etiqueta={s}
+                        reduced={reduced}
+                      />
+                    )}
+                  </div>
                 ))}
               </div>
             </fieldset>
