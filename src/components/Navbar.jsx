@@ -181,7 +181,7 @@ export default function Navbar({ scrollTo, lenisRef }) {
           </ul>
           <div className="ml-auto hidden items-center gap-4 md:flex">
             <Redes iconClassName="h-[18px] w-[18px]" colorClassName="text-bone/70" />
-            <SelectorIdioma texto />
+            <SelectorIdioma />
           </div>
 
           <button

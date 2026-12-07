@@ -1,3 +1,5 @@
+import { CATEGORIAS, ESTADOS, TEXTOS } from './proyectosIdiomas';
+
 /**
  * PROYECTOS
  * ==========
@@ -14,7 +16,8 @@
  *   'full' -> ocupa 2 columnas en md+
  *   'half' -> 1 columna
  *
- * Cada proyecto lleva campos es + sufijo _en para el toggle de idioma.
+ * Cada proyecto lleva campos es + sufijo _en; los demas idiomas estan en
+ * proyectosIdiomas.js.
  */
 
 export const projects = [
@@ -237,8 +240,8 @@ export const getProject = (id) => projects.find((p) => p.id === id);
 
 /** Devuelve los campos localizados según idioma (es por defecto). */
 export function localizeProject(p, lang) {
-  if (!p || lang !== 'en') return p;
-  return {
+  if (!p || lang === 'es') return p;
+  const en = {
     ...p,
     category: p.category_en ?? p.category,
     location: p.location_en ?? p.location,
@@ -246,5 +249,16 @@ export function localizeProject(p, lang) {
     alt: p.alt_en ?? p.alt,
     excerpt: p.excerpt_en ?? p.excerpt,
     description: p.description_en ?? p.description,
+  };
+  if (lang === 'en' || !TEXTOS[lang]) return en;
+  const tx = TEXTOS[lang][p.id] || {};
+  return {
+    ...en,
+    category: CATEGORIAS[lang][p.category] ?? en.category,
+    status: p.status ? ESTADOS[lang][p.status] ?? en.status : en.status,
+    location: p.location ? tx.location ?? en.location : en.location,
+    alt: tx.alt ?? en.alt,
+    excerpt: tx.excerpt ?? en.excerpt,
+    description: tx.description ?? en.description,
   };
 }

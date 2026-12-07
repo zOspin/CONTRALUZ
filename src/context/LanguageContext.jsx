@@ -1,12 +1,27 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { fr, de, pt, it, zh, ja } from './traducciones';
 
 /**
  * IDIOMA DEL SITIO
  * ================
- * Contexto minimo con el idioma actual y un toggle.
- * Estado es/en persistido en localStorage. Diccionario completo de UI:
- * todo texto visible pasa por `UI[lang]`.
+ * Contexto minimo con el idioma actual. Persistido en localStorage; la primera
+ * vez sale del idioma del navegador. Diccionario completo de UI: todo texto
+ * visible pasa por `UI[lang]`. es y en estan aqui; el resto en traducciones.js
+ * (lo que falte alli sale del ingles).
  */
+
+/** Idiomas del selector, cada uno escrito en su propio idioma. */
+export const IDIOMAS = [
+  { code: 'es', label: 'Español' },
+  { code: 'en', label: 'English' },
+  { code: 'fr', label: 'Français' },
+  { code: 'de', label: 'Deutsch' },
+  { code: 'pt', label: 'Português' },
+  { code: 'it', label: 'Italiano' },
+  { code: 'zh', label: '中文' },
+  { code: 'ja', label: '日本語' },
+];
+const CODIGOS = IDIOMAS.map((i) => i.code);
 
 const LanguageContext = createContext(null);
 
@@ -16,9 +31,9 @@ export function LanguageProvider({ children }) {
   const [lang, setLang] = useState(() => {
     if (typeof window === 'undefined') return 'es';
     const saved = window.localStorage.getItem(STORAGE_KEY);
-    if (saved === 'es' || saved === 'en') return saved;
-    const nav = window.navigator?.language?.toLowerCase() || 'es';
-    return nav.startsWith('en') ? 'en' : 'es';
+    if (CODIGOS.includes(saved)) return saved;
+    const nav = (window.navigator?.language || 'es').toLowerCase().slice(0, 2);
+    return CODIGOS.includes(nav) ? nav : 'es';
   });
 
   useEffect(() => {
@@ -27,7 +42,7 @@ export function LanguageProvider({ children }) {
   }, [lang]);
 
   const value = useMemo(
-    () => ({ lang, setLang, toggle: () => setLang((l) => (l === 'es' ? 'en' : 'es')) }),
+    () => ({ lang, setLang }),
     [lang]
   );
 
@@ -172,6 +187,9 @@ export const UI = {
     page404text: 'La ruta que buscás no existe en este portafolio.',
     page404back: 'Volver al inicio',
     reelKicker: 'Reel',
+    introCargando: 'Cargando portafolio',
+    introSaltar: 'Saltar',
+    vista: 'vista',
   },
   en: {
     menu: 'Menu',
@@ -296,5 +314,10 @@ export const UI = {
     page404title: 'Nothing here',
     page404text: 'The route you are looking for does not exist in this portfolio.',
     page404back: 'Back home',
+    introCargando: 'Loading portfolio',
+    introSaltar: 'Skip',
+    vista: 'view',
   },
 };
+
+for (const [code, dic] of Object.entries({ fr, de, pt, it, zh, ja })) UI[code] = { ...UI.en, ...dic };

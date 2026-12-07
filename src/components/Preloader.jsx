@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { gsap } from "../hooks/useAnimations";
 import { useReducedMotion } from "../hooks/useMedia";
-import { useLang } from "../context/LanguageContext";
+import { useLang, UI } from "../context/LanguageContext";
 
 /**
  * Preloader — "Desde un punto": el nombre nace de un solo punto de luz, sobre
@@ -402,7 +402,7 @@ export default function Preloader({ onDone }) {
     <div
       ref={root}
       role="status"
-      aria-label={lang === "en" ? "Loading portfolio" : "Cargando portafolio"}
+      aria-label={UI[lang].introCargando}
       className="fixed inset-0 z-preloader grid place-items-center overflow-hidden bg-void"
     >
       <div
@@ -538,7 +538,7 @@ export default function Preloader({ onDone }) {
         data-cursor="hover"
         className="label invisible absolute bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 inline-flex min-h-[44px] items-center px-3 text-bone/40 opacity-0 transition-colors duration-300 hover:text-bone focus-visible:text-bone md:right-8"
       >
-        {lang === "en" ? "Skip" : "Saltar"}
+        {UI[lang].introSaltar}
       </button>
     </div>
   );

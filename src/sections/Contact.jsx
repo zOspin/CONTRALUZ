@@ -84,6 +84,18 @@ function Despliegue({ abierto, opciones, name, etiqueta, reduced, tipo = 'checkb
  * EMAIL por FormSubmit (FORMULARIO), sin salir de la pagina. A la derecha,
  * los datos de contacto directo. Si el envio falla, ofrece escribir al correo.
  */
+// En el correo, el idioma en que navegaba el cliente, siempre en espanol.
+const IDIOMA_CORREO = {
+  es: 'Español',
+  en: 'Inglés',
+  fr: 'Francés',
+  de: 'Alemán',
+  pt: 'Portugués',
+  it: 'Italiano',
+  zh: 'Chino',
+  ja: 'Japonés',
+};
+
 export default function Contact() {
   const root = useRef(null);
   const [sent, setSent] = useState(false);
@@ -181,7 +193,7 @@ export default function Contact() {
           Email: email,
           Servicio: servicios.join(', ') || '—',
           Mensaje: message,
-          Idioma: lang === 'en' ? 'Inglés' : 'Español',
+          Idioma: IDIOMA_CORREO[lang] || lang,
           _subject: `${t.mailSubject} — ${name}`,
           _replyto: email,
           _template: 'table',

@@ -4,7 +4,7 @@ import SelectorIdioma from './SelectorIdioma';
 /**
  * BARRA LATERAL (solo movil)
  * ==========================
- * Franja fija en el borde derecho con las redes y el selector ES / EN.
+ * Franja fija en el borde derecho con las redes y el selector de idioma.
  * La navegacion en movil la da la hamburguesa del Navbar.
  *
  * En md+ no existe: el idioma y las redes viven en el Navbar y el

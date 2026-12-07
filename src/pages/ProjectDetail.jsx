@@ -72,7 +72,7 @@ export default function ProjectDetail() {
   const nextRaw = projects[(currentIndex + 1) % projects.length];
   const next = localizeProject(nextRaw, lang);
 
-  const vista = (i) => `${project.name} — ${lang === 'en' ? 'view' : 'vista'} ${i + 1}`;
+  const vista = (i) => `${project.name} — ${t.vista} ${i + 1}`;
   const portadaEnGaleria = project.gallery.indexOf(project.cover);
   // Disparador del visor: boton a todo el ancho que envuelve la imagen.
   const ampliar = (i) => ({
