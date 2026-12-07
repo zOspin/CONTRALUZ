@@ -263,10 +263,12 @@ export default function Preloader({ onDone }) {
 
         const punto = q('[data-intro="punto"]')[0];
         const palo = q('[data-intro="palo"]')[0];
+        const paloRecorte = q('[data-intro="palo-recorte"]')[0];
         const halo = q('[data-intro="halo"]')[0];
         const destello = q('[data-intro="destello"]')[0];
         const capas = q('[data-intro="letra"]');
         const filos = q('[data-intro="filo"]');
+        const mascaras = q('[data-intro="filo-mascara"]');
         const polvo = q('[data-intro="mota"]');
         const { width: A, height: B } = caja.getBoundingClientRect();
         const altoPantalla = window.innerHeight;
@@ -292,7 +294,7 @@ export default function Preloader({ onDone }) {
           destello.style.opacity = dest * 0.9;
           destello.style.transform = `translate(-50%, -50%) scaleX(${0.4 + 0.6 * dest})`;
 
-          palo.style.clipPath = `inset(${(1 - estira) * 50}% 0 ${(1 - estira) * 50}% 0)`;
+          paloRecorte.style.clipPath = `inset(${(1 - estira) * 50}% 0 ${(1 - estira) * 50}% 0)`;
           palo.style.filter =
             brillo > 0.01
               ? `brightness(${1 + 0.1 * brillo}) drop-shadow(0 0 ${A * 0.01 * brillo}px rgba(255,255,255,${brillo})) drop-shadow(0 0 ${A * 0.035 * brillo}px rgba(255,255,255,${0.55 * brillo}))`
@@ -326,8 +328,8 @@ export default function Preloader({ onDone }) {
           ].forEach((f, i) => {
             const g = `linear-gradient(90deg, transparent ${(f - 0.032) * 100}%, #000 ${(f - 0.012) * 100}%, #000 ${(f + 0.012) * 100}%, transparent ${(f + 0.032) * 100}%)`;
             filos[i].style.opacity = filo;
-            filos[i].style.webkitMaskImage = g;
-            filos[i].style.maskImage = g;
+            mascaras[i].style.webkitMaskImage = g;
+            mascaras[i].style.maskImage = g;
           });
 
           motas.forEach((m, i) => {
@@ -488,17 +490,23 @@ export default function Preloader({ onDone }) {
                   "brightness(1.2) drop-shadow(0 0 6px rgba(255,255,255,0.95)) drop-shadow(0 0 18px rgba(255,255,255,0.5))",
               }}
             >
-              {imagen("none")}
+              <div data-intro="filo-mascara" className="absolute inset-0">
+                {imagen("none")}
+              </div>
             </div>
           ))}
 
           {/* El slash: el punto estirado en un rayo, desde el centro */}
-          <div
-            data-intro="palo"
-            className="absolute inset-0"
-            style={{ clipPath: "inset(50% 0 50% 0)" }}
-          >
-            {imagen(partes.palo)}
+          {/* El brillo va por fuera del recorte: si no, el recorte lo corta en
+              bordes rectos y se ve un recuadro alrededor de la linea. */}
+          <div data-intro="palo" className="absolute inset-0">
+            <div
+              data-intro="palo-recorte"
+              className="absolute inset-0"
+              style={{ clipPath: "inset(50% 0 50% 0)" }}
+            >
+              {imagen(partes.palo)}
+            </div>
           </div>
         </div>
 
