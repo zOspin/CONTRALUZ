@@ -22,6 +22,23 @@ export default function Home({ lenisRef, scrollTo }) {
     }
   }, []);
 
+  // Sin #seccion, la portada arranca arriba y ahi la deja la intro: logo a la
+  // izquierda y el valle a la derecha. Al bajar se llega al mapa grande.
+  useEffect(() => {
+    if (location.hash) return;
+    const arriba = () => {
+      const lenis = lenisRef?.current ?? window.__lenis;
+      if (lenis) lenis.scrollTo(0, { immediate: true });
+      window.scrollTo(0, 0);
+    };
+    arriba();
+    if (window.__introFin) return;
+    window.addEventListener('contraluz:intro-fin', arriba, { once: true });
+    return () => window.removeEventListener('contraluz:intro-fin', arriba);
+    // Solo al entrar a la pagina, no en cada cambio.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   useEffect(() => {
     if (!location.hash) return;
     const id = location.hash.slice(1);

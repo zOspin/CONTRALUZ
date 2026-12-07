@@ -1,5 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import App from './App';
 import './index.css';
 
@@ -24,6 +26,12 @@ import './index.css';
  *
  * StrictMode: <React.StrictMode>
  */
+// El navegador no devuelve a donde ibas al recargar: la portada siempre empieza
+// en el logo y el valle (los enlaces con #seccion los maneja Home). Se le pide a
+// ScrollTrigger, que guarda su propio valor y lo vuelve a poner en cada refresh.
+gsap.registerPlugin(ScrollTrigger);
+ScrollTrigger.clearScrollMemory('manual');
+
 createRoot(document.getElementById('root')).render(
   <BrowserRouter>
     <App />
