@@ -32,3 +32,8 @@ ms-playwright/
 # Los renders son la fuente de scripts/imagenes/optimize-images.mjs.
 material-fuente/
 originales/
+
+# Privados: el video de la intro y la foto del edificio se quedan solo en local
+# (aun sin permiso para publicarlos). Copia en ..\CONTRALUZ-privado.
+public/intro/portafolio.mp4
+public/proyectos/edificio*
