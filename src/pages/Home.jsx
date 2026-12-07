@@ -7,7 +7,7 @@ import Studio from '../sections/Studio';
 import Contact from '../sections/Contact';
 
 /**
- * Home: portada (logo + mapa, y al bajar el mapa completo centrado) + servicios
+ * Home: portada (mapa del mundo + logo) + servicios
  * + nosotros + contacto.
  * El scroll a hashes usa Lenis cuando esta disponible.
  */
@@ -22,8 +22,8 @@ export default function Home({ lenisRef, scrollTo }) {
     }
   }, []);
 
-  // Sin #seccion, la portada arranca arriba y ahi la deja la intro: logo a la
-  // izquierda y el valle a la derecha. Al bajar se llega al mapa grande.
+  // Sin #seccion, la portada arranca arriba y ahi la deja la intro: el mapa
+  // del mundo con el logo abajo a la izquierda.
   useEffect(() => {
     if (location.hash) return;
     const arriba = () => {
