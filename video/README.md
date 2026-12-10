@@ -1,54 +1,29 @@
-# Remotion video
+# Video de presentación (Remotion)
 
-<p align="center">
-  <a href="https://github.com/remotion-dev/logo">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://github.com/remotion-dev/logo/raw/main/animated-logo-banner-dark.apng">
-      <img alt="Animated Remotion Logo" src="https://github.com/remotion-dev/logo/raw/main/animated-logo-banner-light.gif">
-    </picture>
-  </a>
-</p>
+Video de intro de CONTRA/LUZ hecho con código: escenas en React + TypeScript, voz en off con subtítulos sincronizados y música original.
 
-Welcome to your Remotion project!
+## Cómo generarlo
 
-## Commands
-
-**Install Dependencies**
-
-```console
-npm i --loglevel=error
+```bash
+npm install
+python scripts/voz.py      # voz en off (edge-tts) y tiempos palabra por palabra
+python scripts/musica.py   # música sintetizada con NumPy sobre la grilla de beats
+python scripts/sfx.py      # efectos de sonido
+npm run dev                # abre Remotion Studio
 ```
 
-**Start Preview**
+Para exportar el video final:
 
-```console
-npm run dev
+```bash
+npx remotion render Contraluz out/contraluz.mp4
 ```
 
-**Render video**
+## Estructura
 
-```console
-npx remotion render
+```text
+video/
+├── guion.json     texto de cada escena y tempo (bpm)
+├── src/           escenas, efectos, tema y composición principal
+├── scripts/       generación de voz, música, efectos e imágenes
+└── public/        imágenes, logo, voz, música y efectos de sonido
 ```
-
-**Upgrade Remotion**
-
-```console
-npx remotion upgrade
-```
-
-## Docs
-
-Get started with Remotion by reading the [fundamentals page](https://www.remotion.dev/docs/the-fundamentals).
-
-## Help
-
-We provide help on our [Discord server](https://discord.gg/6VzzNDwUwV).
-
-## Issues
-
-Found an issue with Remotion? [File an issue here](https://github.com/remotion-dev/remotion/issues/new).
-
-## License
-
-Note that for some entities a company license is needed. [Read the terms here](https://github.com/remotion-dev/remotion/blob/main/LICENSE.md).
