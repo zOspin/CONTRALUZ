@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import SectionHeading from '../components/SectionHeading';
+import Particulas from '../components/Particulas';
 import { useReducedMotion, useCoarse } from '../hooks/useMedia';
 import { useLang, UI } from '../context/LanguageContext';
 import { EMAIL } from '../data/contacto';
@@ -100,8 +101,12 @@ export default function Studio() {
             </div>
           </div>
 
-          {/* Columna derecha: la cita que guia el nombre de la firma y la firma. */}
+          {/* Columna derecha: el eclipse (la luz que da nombre al estudio), la
+              cita que guia el nombre de la firma y la firma. */}
           <div className="flex flex-col justify-between gap-14 lg:col-span-5 lg:pl-14">
+            <div className="mx-auto aspect-square w-full max-w-[20rem] sm:max-w-[24rem] lg:mx-0 lg:-mt-10">
+              <Particulas forma="anillo" />
+            </div>
             <blockquote data-firma>
               <p className="font-serif text-2xl leading-snug text-bone/90 md:text-3xl">
                 “{t.citaTexto}”
