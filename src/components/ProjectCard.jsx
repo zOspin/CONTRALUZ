@@ -7,7 +7,7 @@ import { localizeProject } from '../data/projects';
  * Tarjeta de proyecto para la grilla asimetrica.
  * 'third' se trata como 'half' por compatibilidad.
  */
-export default function ProjectCard({ project, aspect = 'aspect-[4/3]' }) {
+export default function ProjectCard({ project, aspect = 'aspect-[4/3]', compacto = false }) {
   const { lang } = useLang();
   const t = UI[lang];
   const p = localizeProject(project, lang);
@@ -43,7 +43,11 @@ export default function ProjectCard({ project, aspect = 'aspect-[4/3]' }) {
 
         <div className="mt-5 flex items-start justify-between gap-4">
           <h3 className="mask-line">
-            <span className="display translate-y-0 text-[7vw] transition-transform duration-500 ease-cine group-hover:translate-y-[-0.15em] group-focus-within:translate-y-[-0.15em] sm:text-[5vw] md:text-[3.2vw] lg:text-[2.4rem]">
+            <span
+              className={`display translate-y-0 text-[7vw] transition-transform duration-500 ease-cine group-hover:translate-y-[-0.15em] group-focus-within:translate-y-[-0.15em] ${
+                compacto ? 'sm:text-[3.6vw] lg:text-[1.9rem]' : 'sm:text-[5vw] md:text-[3.2vw] lg:text-[2.4rem]'
+              }`}
+            >
               {p.name}
             </span>
           </h3>

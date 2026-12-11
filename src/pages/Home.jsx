@@ -2,12 +2,13 @@ import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Portada from '../sections/Portada';
+import Projects from '../sections/Projects';
 import Services from '../sections/Services';
 import Studio from '../sections/Studio';
 import Contact from '../sections/Contact';
 
 /**
- * Home: portada (mapa del mundo + logo) + servicios
+ * Home: portada (mapa del mundo + logo) + proyectos (galeria) + servicios
  * + nosotros + contacto.
  * El scroll a hashes usa Lenis cuando esta disponible.
  */
@@ -68,6 +69,7 @@ export default function Home({ lenisRef, scrollTo }) {
           portada visual es el recorrido, que no tiene un h1 propio. */}
       <h1 className="sr-only">CONTRA/LUZ — Arquitectura al descubierto</h1>
       <Portada />
+      <Projects />
       <Services />
       <Studio />
       <Contact />

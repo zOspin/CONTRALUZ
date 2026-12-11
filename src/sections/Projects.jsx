@@ -8,9 +8,13 @@ import { useReducedMotion, useCoarse } from '../hooks/useMedia';
 import { useLang, UI } from '../context/LanguageContext';
 
 /**
- * Seccion de proyectos: grilla asimetrica.
- * El campo `span` de cada proyecto define cuanto ocupa (movil primero).
+ * Seccion de proyectos: galeria en columnas (estilo Pinterest).
+ * 1 columna en movil, 2 en tablet y 3 en PC; cada proyecto tiene su
+ * proporcion, siempre la misma aunque cambie el filtro. Al tocar una tarjeta
+ * se abre la pagina del proyecto.
  */
+const PROPORCIONES = ['aspect-[4/5]', 'aspect-[1/1]', 'aspect-[3/4]', 'aspect-[4/3]', 'aspect-[2/3]', 'aspect-[5/4]'];
+
 export default function Projects() {
   const root = useRef(null);
   const reduced = useReducedMotion();
@@ -72,7 +76,6 @@ export default function Projects() {
 
       <div className="shell relative z-10">
         <SectionHeading
-          num="01"
           title={t.projectsTitle}
           subtitle={t.projectsSubtitle}
         />
@@ -106,10 +109,10 @@ export default function Projects() {
           <span className="sr-only" aria-live="polite">{t.filterCount(visibles.length)}</span>
         </div>
 
-        <div className="grid grid-cols-1 gap-x-6 gap-y-16 md:grid-cols-2 md:gap-y-24">
+        <div className="columns-1 gap-6 sm:columns-2 lg:columns-3 lg:gap-8">
           {visibles.map((p) => (
-            <div key={p.id} data-card className={p.span === 'full' ? 'md:col-span-2' : ''}>
-              <ProjectCard project={p} aspect={p.span === 'full' ? 'aspect-[16/10]' : 'aspect-[4/3]'} />
+            <div key={p.id} data-card className="mb-12 break-inside-avoid md:mb-16">
+              <ProjectCard project={p} aspect={PROPORCIONES[(p.index - 1) % PROPORCIONES.length]} compacto />
             </div>
           ))}
         </div>
