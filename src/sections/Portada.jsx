@@ -3,11 +3,11 @@ import gsap from 'gsap';
 import Logo from '../components/Logo';
 import { useReducedMotion } from '../hooks/useMedia';
 
-// Three.js va en su propio paquete: la portada no espera por el.
-const MapaRelieve = lazy(() => import('../components/MapaRelieve'));
+// El mapa (render de Blender + pines) va en su propio paquete.
+const MapaMundo = lazy(() => import('../components/MapaMundo'));
 
 /**
- * Portada: el mapa del mundo con los proyectos (MapaRelieve, cargado aparte)
+ * Portada: el mapa del mundo con los proyectos (MapaMundo, cargado aparte)
  * y el logo abajo a la izquierda, sobre el Pacifico (en PC no pisa Suramerica). Los pines responden tambien por
  * debajo del logo.
  *
@@ -65,12 +65,10 @@ export default function Portada() {
 
   return (
     <section ref={root} id="inicio" aria-label="CONTRA/LUZ" className="relative">
-      {/* Destino del menu "Proyectos": el mapa es la portada. */}
-      <div id="proyectos" aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0" />
       <div className="relative flex h-[100svh] flex-col overflow-hidden pt-[var(--nav-h)]">
         <div data-portada className="absolute inset-0">
           <Suspense fallback={null}>
-            <MapaRelieve vista="mundo" principal />
+            <MapaMundo principal />
           </Suspense>
         </div>
 

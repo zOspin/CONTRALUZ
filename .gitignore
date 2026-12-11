@@ -37,3 +37,6 @@ originales/
 # (aun sin permiso para publicarlos). Copia en ..\CONTRALUZ-privado.
 public/intro/portafolio.mp4
 public/proyectos/edificio*
+
+# Datos pesados para el render del mapa en Blender (scripts/mapa/blender/preparar.mjs)
+.cache/

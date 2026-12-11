@@ -310,6 +310,89 @@
   }
 }
 
+/* ==========================================================================
+   PINES DEL MAPA (MapaMundo.jsx)
+   Pinchito clavado en el render: aguja metalica, cabeza roja con su brillo y
+   una sombrita donde entra. El rojo es el unico color del sitio.
+   ========================================================================== */
+.pin {
+  position: relative;
+  width: 0;
+  height: 0;
+  transition: opacity 0.6s ease;
+}
+.pin-cuerpo {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  transform-origin: 50% 100%;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.pin[data-on] .pin-cuerpo {
+  transform: translateY(-3px) scale(1.15);
+}
+.pin-aguja {
+  position: absolute;
+  left: -0.75px;
+  bottom: 0;
+  width: 1.5px;
+  height: var(--aguja);
+  background: linear-gradient(90deg, #8a8a8a, #f2f2f2 45%, #6b6b6b);
+}
+.pin-cabeza {
+  position: absolute;
+  left: calc(var(--cabeza) / -2);
+  bottom: calc(var(--aguja) - var(--cabeza) * 0.3);
+  width: var(--cabeza);
+  height: var(--cabeza);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ff8a99 0%, #d9102b 38%, #7a0716 100%);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.6);
+}
+.pin-sombra {
+  position: absolute;
+  left: -3px;
+  top: -1.5px;
+  width: 6px;
+  height: 3px;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.7);
+  filter: blur(0.6px);
+}
+/* Pulso al pasar por encima, alrededor de la cabeza. */
+.pin-pulso {
+  position: absolute;
+  left: calc(var(--cabeza) * -0.9);
+  bottom: calc(var(--aguja) - var(--cabeza) * 0.4 - 3px);
+  width: calc(var(--cabeza) * 1.8);
+  height: calc(var(--cabeza) * 1.8);
+  border: 1px solid #d9102b;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+}
+.pin[data-on] .pin-pulso {
+  animation: pinPulso 1.4s ease-out infinite;
+}
+@keyframes pinPulso {
+  from {
+    transform: scale(0.6);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+/* Area de toque: mas grande que el dibujo, centrada en la cabeza. */
+.pin-toque {
+  position: absolute;
+  left: -16px;
+  bottom: calc(var(--aguja) - 16px);
+  width: 32px;
+  height: 40px;
+}
+
 /* El "haz de luz" (.beam / beam-sweep) se elimino: el preloader quedo con
    solo la palabra y la barra de progreso se removio. Si vuelve a hacer
    falta, el keyframe era un translateX de -120% a 320% con skewX(-12deg)
