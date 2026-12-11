@@ -19,6 +19,19 @@ const FICHA =
 const AREAS = ['1–10 m²', '11–20 m²', '21–60 m²', '61–100 m²', '101–250 m²', '250… m²'];
 const AREAS_DISENO = [AREAS, AREAS, AREAS.slice(3)];
 
+// Para Lux: el rango de unos metros (el comercial empieza en 61 m²) y el
+// servicio y tipo por nombre.
+const TOPES = [10, 20, 60, 100, 250, Infinity];
+const rangoDe = (metros, tipo) => {
+  const i = TOPES.findIndex((tope) => metros <= tope);
+  return tipo === 2 ? Math.max(0, i - 3) : i;
+};
+const SERVICIO_LUX = { diseno: 0, render: 1, social: 2 };
+const TIPOS_LUX = [
+  ['interior', 'residencial', 'comercial'],
+  ['interior', 'residencial', 'comercial', 'exterior'],
+];
+
 /**
  * Opciones que se despliegan hacia el lado, una tras otra, al marcar su
  * casilla, y se recogen al desmarcarla (solo transform y opacity). Al cerrar
@@ -141,6 +154,40 @@ export default function Contact() {
 
     return () => ctx.revert();
   }, [reduced, coarse]);
+
+  // Lux abre Cotizar con lo que pidio la persona: marca el servicio, despliega
+  // sus opciones y deja elegidos el tipo y el area; ella revisa y envia.
+  useEffect(() => {
+    const timers = [];
+    const luego = (ms, fn) => timers.push(setTimeout(fn, ms));
+    // Las opciones son casillas sin estado de React: se marcan cuando ya
+    // estan desplegadas (y habilitadas).
+    const tildar = (selector) => {
+      const input = root.current?.querySelector(selector);
+      if (input && !input.checked) input.click();
+    };
+    const abrir = (d) => {
+      if (!d) return;
+      window.__luxCotizar = null;
+      const i = SERVICIO_LUX[d.servicio];
+      if (i == null) return;
+      setAbiertos((a) => a.map((v, k) => (k === i ? true : v)));
+      const k = i < 2 ? TIPOS_LUX[i].indexOf(d.tipo) : -1;
+      if (k < 0) return;
+      luego(450, () => tildar(`input[name=sub${i}][value="${k}"]`));
+      if (i === 0 && d.metros) {
+        const a = rangoDe(d.metros, k);
+        if (a >= 0) luego(950, () => tildar(`input[name=area${k}][value="${a}"]`));
+      }
+    };
+    abrir(window.__luxCotizar);
+    const alPedir = (e) => abrir(e.detail);
+    window.addEventListener('contraluz:lux-cotizar', alPedir);
+    return () => {
+      window.removeEventListener('contraluz:lux-cotizar', alPedir);
+      timers.forEach(clearTimeout);
+    };
+  }, []);
 
   // Al tocar el formulario se van los avisos viejos (exito o error).
   const limpiarAviso = () => {

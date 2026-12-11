@@ -10,6 +10,7 @@ import Navbar from './components/Navbar';
 import ScrollProgress from './components/ScrollProgress';
 import PageTransition from './components/PageTransition';
 import SidePanel from './components/SidePanel';
+import Lux from './components/lux/Lux';
 import { LanguageProvider } from './context/LanguageContext';
 
 import Home from './pages/Home';
@@ -55,6 +56,9 @@ export default function App() {
       {/* Barra lateral (solo movil): Instagram + idioma. Va despues del
           Navbar en el DOM para que su z-[70] quede por encima del header. */}
       <SidePanel />
+
+      {/* Lux: el asistente, abajo a la derecha (aparece despues de la intro). */}
+      <Lux />
 
       <PageTransition locationKey={location.pathname} />
 

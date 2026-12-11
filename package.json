@@ -10,6 +10,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@elevenlabs/client": "^1.41.0",
     "framer-motion": "^14.1.0",
     "gsap": "^3.12.5",
     "lenis": "^1.1.18",
