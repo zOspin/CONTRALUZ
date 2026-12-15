@@ -200,6 +200,7 @@ export const UI = {
     luxEnviar: 'Enviar',
     luxTu: 'Tú',
     luxSaludo: 'Hola, soy Lux. Puedes preguntarme cualquier cosa y te lo explicaré con mucho gusto.',
+    luxEscuchar: 'Escuchar a Lux',
     luxR: {
       hola: '¡Hola! Cuéntame qué buscas: proyectos, servicios o una cotización.',
       noEntiendo: 'No estoy seguro de haberte entendido. Puedo mostrarte los proyectos, los servicios, quiénes somos o ayudarte a cotizar.',
@@ -348,6 +349,7 @@ export const UI = {
     luxEnviar: 'Send',
     luxTu: 'You',
     luxSaludo: 'Hi, I am Lux. You can ask me anything, and I will be glad to explain.',
+    luxEscuchar: 'Listen to Lux',
     luxR: {
       hola: 'Hi! Tell me what you are looking for: projects, services or a quote.',
       noEntiendo: 'I\'m not sure I understood. I can show you the projects, the services, who we are, or help you get a quote.',

@@ -59,6 +59,7 @@ export default function Lux() {
   const [estado, setEstado] = useState('listo'); // listo | pensando | hablando
   const [texto, setTexto] = useState('');
   const [globo, setGlobo] = useState(null); // lo que Lux dice junto a la cabeza
+  const [mudo, setMudo] = useState(false); // el navegador bloqueo la voz del saludo
   const raiz = useRef(null);
   const saludo = useRef(null); // el audio del saludo de entrada
   const ocultarGlobo = useRef(0);
@@ -196,8 +197,12 @@ export default function Lux() {
   }, [abierto, terminar]);
 
   // Saludo al entrar (una vez por visita): globo junto a la cabeza y voz.
-  // Los navegadores no dejan sonar una pagina antes del primer clic o toque;
-  // si lo bloquean, el saludo suena en ese primer gesto (si llega pronto).
+  // Ningun navegador deja sonar una pagina antes de la primera interaccion
+  // (clic, toque o tecla); hacer scroll no cuenta. Si bloquean la voz, el
+  // saludo queda escrito con un boton para escucharlo y suena solo en la
+  // primera interaccion de la visita, sin limite de tiempo. En movil el toque
+  // habilita el audio al soltar el dedo, por eso se escucha `click`/`touchend`
+  // y no `pointerdown`. La visita cuenta como saludada solo cuando la voz sono.
   useEffect(() => {
     if (!listo) return;
     const yaSaludo = () => {
@@ -211,52 +216,58 @@ export default function Lux() {
     const audio = new Audio(`/lux/saludo-${langRef.current}.mp3`);
     audio.preload = 'auto';
     saludo.current = audio;
-    const t0 = performance.now();
-    let espera = 0;
     const esconder = (ms) => {
       clearTimeout(ocultarGlobo.current);
       ocultarGlobo.current = setTimeout(() => setGlobo((g) => (g === tRef.current.luxSaludo ? null : g)), ms);
     };
+    const eventos = ['click', 'touchend', 'keydown'];
+    const quitarGesto = () => eventos.forEach((ev) => window.removeEventListener(ev, gesto, true));
     const sonando = () => {
-      hablaHasta.current = performance.now() + (audio.duration || 5) * 1000;
-      clearTimeout(ocultarGlobo.current);
-    };
-    audio.addEventListener('playing', sonando);
-    audio.addEventListener('ended', () => esconder(1800));
-    const gesto = (e) => {
       quitarGesto();
-      // El primer toque fue a Lux (para escribirle): no se pisa con el saludo.
-      if (raiz.current?.contains(e.target) || performance.now() - t0 > 15000) return;
-      setGlobo(tRef.current.luxSaludo);
-      audio.play().catch(() => esconder(4000));
-    };
-    const quitarGesto = () => {
-      window.removeEventListener('pointerdown', gesto, true);
-      window.removeEventListener('keydown', gesto, true);
-    };
-    const mostrar = setTimeout(() => {
-      // La marca va aqui y no al empezar: en desarrollo React monta dos veces.
+      setMudo(false);
       try {
         sessionStorage.setItem('lux:saludo', '1');
       } catch {
-        /* sin sessionStorage: saluda igual */
+        /* sin sessionStorage: puede volver a saludar en la proxima carga */
       }
+      setGlobo(tRef.current.luxSaludo);
+      hablaHasta.current = performance.now() + (audio.duration || 5) * 1000;
+      clearTimeout(ocultarGlobo.current);
+    };
+    const gesto = (e) => {
+      // El primer toque fue a Lux: abrir el chat o el boton de escuchar del
+      // globo, que ya reproduce por su cuenta. No se pisa.
+      if (raiz.current?.contains(e.target)) return quitarGesto();
+      // Si este gesto todavia no habilita el audio (p. ej. un toque que fue
+      // scroll), se sigue esperando el proximo.
+      audio.play().catch(() => {});
+    };
+    audio.addEventListener('playing', sonando);
+    audio.addEventListener('ended', () => esconder(1800));
+    const mostrar = setTimeout(() => {
       setGlobo(tRef.current.luxSaludo);
       esconder(9000);
       audio.play().catch(() => {
-        // Sin sonido todavia: el saludo queda escrito y suena al primer gesto.
-        window.addEventListener('pointerdown', gesto, true);
-        window.addEventListener('keydown', gesto, true);
-        espera = setTimeout(quitarGesto, 15000);
+        setMudo(true);
+        esconder(20000);
+        eventos.forEach((ev) => window.addEventListener(ev, gesto, true));
       });
     }, 700);
     return () => {
       clearTimeout(mostrar);
-      clearTimeout(espera);
       quitarGesto();
+      audio.removeEventListener('playing', sonando);
       audio.pause();
     };
   }, [listo]);
+
+  // Boton del globo: reproduce el saludo con un clic explicito.
+  const escucharSaludo = useCallback(() => {
+    const audio = saludo.current;
+    if (!audio) return;
+    audio.currentTime = 0;
+    audio.play().catch(() => {});
+  }, []);
   useEffect(() => () => void terminar(), [terminar]);
 
   // Saludo la primera vez que se abre.
@@ -404,10 +415,24 @@ export default function Lux() {
         data-lux-globo
         aria-live="polite"
         className={`absolute bottom-16 right-full mr-1 w-max max-w-[min(17rem,calc(100vw-9rem))] border border-white/10 bg-void/85 px-3.5 py-2.5 text-[13px] leading-snug text-bone backdrop-blur-md transition-[opacity,transform] duration-500 ease-cine motion-reduce:transition-none md:bottom-20 ${
-          globo && !abierto ? 'translate-x-0 opacity-100' : 'pointer-events-none translate-x-2 opacity-0'
+          globo && !abierto ? 'pointer-events-auto translate-x-0 opacity-100' : 'pointer-events-none translate-x-2 opacity-0'
         }`}
       >
         {globo && !abierto ? globo : ''}
+        {globo && !abierto && mudo && (
+          <button
+            type="button"
+            onClick={escucharSaludo}
+            data-cursor="hover"
+            className="mt-2 flex min-h-[2.75rem] items-center gap-2 border border-white/15 px-3 text-[12px] text-bone transition-colors hover:border-white/40 focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-white/60"
+          >
+            <svg aria-hidden="true" viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.4">
+              <path d="M2 6h2.5L8 3v10L4.5 10H2z" />
+              <path d="M10.5 5.5a3.5 3.5 0 0 1 0 5M12.5 3.5a6.5 6.5 0 0 1 0 9" />
+            </svg>
+            {t.luxEscuchar}
+          </button>
+        )}
       </div>
 
       {/* Esquina: solo la cabeza. Al tocarla se abre el recuadro. */}

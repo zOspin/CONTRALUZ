@@ -122,6 +122,7 @@ export const fr = {
   luxEnviar: 'Envoyer',
   luxTu: 'Vous',
   luxSaludo: 'Bonjour, je suis Lux. Vous pouvez me demander n’importe quoi, je vous l’expliquerai avec plaisir.',
+  luxEscuchar: 'Écouter Lux',
   luxR: {
     hola: 'Bonjour ! Dites-moi ce que vous cherchez : projets, services ou devis.',
     noEntiendo: 'Je ne suis pas sûr d\'avoir compris. Je peux vous montrer les projets, les services, qui nous sommes, ou vous aider à demander un devis.',
@@ -250,6 +251,7 @@ export const de = {
   luxEnviar: 'Senden',
   luxTu: 'Sie',
   luxSaludo: 'Hallo, ich bin Lux. Fragen Sie mich, was Sie möchten, ich erkläre es Ihnen gern.',
+  luxEscuchar: 'Lux anhören',
   luxR: {
     hola: 'Hallo! Sagen Sie mir, was Sie suchen: Projekte, Leistungen oder ein Angebot.',
     noEntiendo: 'Ich bin nicht sicher, ob ich Sie verstanden habe. Ich kann Ihnen die Projekte, die Leistungen und das Büro zeigen oder bei einem Angebot helfen.',
@@ -378,6 +380,7 @@ export const pt = {
   luxEnviar: 'Enviar',
   luxTu: 'Você',
   luxSaludo: 'Olá, eu sou o Lux. Pode me perguntar qualquer coisa, que eu explico com muito prazer.',
+  luxEscuchar: 'Ouvir o Lux',
   luxR: {
     hola: 'Olá! Conte o que procura: projetos, serviços ou um orçamento.',
     noEntiendo: 'Não tenho certeza se entendi. Posso mostrar os projetos, os serviços, quem somos, ou ajudar com um orçamento.',
@@ -506,6 +509,7 @@ export const it = {
   luxEnviar: 'Invia',
   luxTu: 'Tu',
   luxSaludo: 'Ciao, sono Lux. Puoi chiedermi qualsiasi cosa e te la spiegherò volentieri.',
+  luxEscuchar: 'Ascolta Lux',
   luxR: {
     hola: 'Ciao! Dimmi cosa cerchi: progetti, servizi o un preventivo.',
     noEntiendo: 'Non sono sicuro di aver capito. Posso mostrarti i progetti, i servizi, chi siamo, o aiutarti con un preventivo.',
@@ -634,6 +638,7 @@ export const zh = {
   luxEnviar: '发送',
   luxTu: '你',
   luxSaludo: '你好，我是 Lux。你可以问我任何问题，我很乐意为你解答。',
+  luxEscuchar: '听 Lux 说话',
   luxR: {
     hola: '你好！告诉我你在找什么：项目、服务还是报价。',
     noEntiendo: '我不太确定是否理解了。我可以带你看项目、服务、关于我们，或帮你获取报价。',
@@ -762,6 +767,7 @@ export const ja = {
   luxEnviar: '送信',
   luxTu: 'あなた',
   luxSaludo: 'こんにちは、Luxです。なんでも聞いてください。喜んでご説明します。',
+  luxEscuchar: 'Lux の声を聞く',
   luxR: {
     hola: 'こんにちは！お探しのものを教えてください：プロジェクト、サービス、お見積り。',
     noEntiendo: 'うまく理解できなかったかもしれません。プロジェクト、サービス、私たちについてご案内するか、お見積りのお手伝いができます。',
