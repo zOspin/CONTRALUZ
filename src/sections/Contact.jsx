@@ -1,14 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import gsap from 'gsap';
 import FotoEsfera from '../components/FotoEsfera';
 import TituloEclipse from '../components/TituloEclipse';
 import { useReducedMotion, useCoarse } from '../hooks/useMedia';
 import { useLang, UI } from '../context/LanguageContext';
 import { EMAIL, FORMULARIO } from '../data/contacto';
+import { VIGENCIA } from '../data/legal';
 import InstagramLink from '../components/InstagramLink';
 import WhatsAppLink from '../components/WhatsAppLink';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const TEL_RE = /^\+?[\d\s().-]{7,20}$/;
 
 const CAMPO =
   'mt-2 block w-full border-b border-white/15 bg-transparent pb-3.5 pt-1 text-lg text-bone placeholder:text-smoke/80 focus:outline-none md:text-xl';
@@ -215,6 +218,7 @@ export default function Contact() {
     const v = (campo) => (form[campo]?.value ?? '').trim();
     const name = v('name');
     const email = v('email');
+    const phone = form.phone.value.trim();
     const message = v('message');
     // El correo va siempre en espanol, sin importar el idioma de la pagina.
     // Cada servicio con sus opciones entre parentesis: "Visualización arquitectónica (Exterior)".
@@ -239,6 +243,14 @@ export default function Contact() {
       setError(t.errEmail);
       return;
     }
+    if (phone && !TEL_RE.test(phone)) {
+      setError(t.errPhone);
+      return;
+    }
+    if (!form.consent.checked) {
+      setError(t.errConsent);
+      return;
+    }
     // Campo trampa: solo un robot lo llena.
     if (form._honey.value) return;
 
@@ -251,9 +263,12 @@ export default function Contact() {
         body: JSON.stringify({
           Nombre: name,
           Email: email,
+          Teléfono: phone || '—',
           Servicio: servicios.join(', ') || '—',
           Mensaje: message,
           Idioma: IDIOMA_CORREO[lang] || lang,
+          // Prueba de la autorizacion (Ley 1581): cuando y con que version.
+          'Autorización de datos': `Sí, ${new Date().toISOString()} (política ${VIGENCIA})`,
           _subject: `${t.mailSubject} — ${name}`,
           _replyto: email,
           _template: 'table',
@@ -287,10 +302,10 @@ export default function Contact() {
               onChange={limpiarAviso}
               onPointerMove={alumbrar}
               onPointerLeave={apagar}
-              className="panel-luz space-y-10 rounded-3xl px-5 py-8 sm:p-10 lg:order-1 lg:space-y-7 lg:py-8 lg:col-span-7"
+              className="panel-luz space-y-10 rounded-3xl px-5 py-8 sm:p-10 lg:order-1 lg:space-y-6 lg:py-7 lg:col-span-7"
               noValidate
             >
-              <div className="grid gap-x-10 gap-y-10 md:grid-cols-2">
+              <div className="grid gap-x-10 gap-y-10 md:grid-cols-2 lg:gap-y-6">
               <div className="campo">
                 <label htmlFor="nombre" className="label">
                   {t.nameLabel}
@@ -325,6 +340,22 @@ export default function Contact() {
                 />
               </div>
 
+              <div className="campo md:col-span-2">
+                <label htmlFor="telefono" className="label">
+                  {t.phoneLabel}
+                </label>
+                <input
+                  id="telefono"
+                  name="phone"
+                  type="tel"
+                  maxLength={24}
+                  autoComplete="tel"
+                  placeholder={t.phonePh}
+                  aria-describedby="contacto-error"
+                  className={CAMPO}
+                />
+              </div>
+
               </div>
 
               {/* Los de la seccion Servicios y el aporte social: casillas nativas (teclado y lectores de pantalla) en un
@@ -334,7 +365,7 @@ export default function Contact() {
                 <legend className="label">{t.serviceLabel}</legend>
                 <div className="mt-4 space-y-2.5">
                   {cotizables(t).map((s, i) => (
-                    <div key={i} className="servicio flex min-h-[60px] flex-wrap items-center gap-x-6 gap-y-3 rounded-2xl border border-white/10 px-5 py-2.5">
+                    <div key={i} className="servicio flex min-h-[60px] lg:min-h-[54px] flex-wrap items-center gap-x-6 gap-y-3 rounded-2xl border border-white/10 px-5 py-2.5 lg:py-1.5">
                       <label
                         className="group flex min-h-[40px] cursor-pointer sm:min-w-[14.5rem] sm:shrink-0 items-center gap-4 text-bone/80 transition-colors hover:text-bone"
                         data-cursor="hover"
@@ -401,7 +432,7 @@ export default function Contact() {
                 <textarea
                   id="mensaje"
                   name="message"
-                  rows={4}
+                  rows={3}
                   required
                   maxLength={2000}
                   placeholder={t.msgPh}
@@ -409,6 +440,27 @@ export default function Contact() {
                   className={`${CAMPO} resize-none leading-relaxed`}
                 />
               </div>
+
+              <label className="flex cursor-pointer items-start gap-4 text-sm leading-relaxed text-bone/80" data-cursor="hover">
+                <input
+                  type="checkbox"
+                  name="consent"
+                  required
+                  aria-describedby="contacto-error"
+                  className="peer sr-only"
+                />
+                <span
+                  aria-hidden="true"
+                  className="eclipse-casilla h-6 w-6 shrink-0 rounded-full border border-bone/40 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-ember"
+                />
+                <span>
+                  {t.consent[0]}
+                  <Link to="/privacidad" target="_blank" className="text-bone underline underline-offset-4 hover:text-ember">
+                    {t.consent[1]}
+                  </Link>
+                  {t.consent[2]}
+                </span>
+              </label>
 
               {/* Trampa para robots: oculta para las personas. */}
               <input type="text" name="_honey" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
@@ -512,8 +564,16 @@ export default function Contact() {
             />
           </aside>
 
-          <div className="mt-24 flex flex-col gap-2 border-t border-white/10 py-6 text-center md:flex-row md:justify-between md:text-left lg:mt-16">
+          <div className="mt-24 flex flex-col gap-2 border-t border-white/10 py-6 text-center md:flex-row md:items-center md:justify-between md:text-left lg:mt-16">
             <p className="label">© {new Date().getFullYear()} CONTRA/LUZ</p>
+            <nav className="flex flex-wrap justify-center gap-x-6">
+              <Link to="/terminos" data-cursor="hover" className="label py-1.5 transition-colors hover:text-ember">
+                {t.legalTerms}
+              </Link>
+              <Link to="/privacidad" data-cursor="hover" className="label py-1.5 transition-colors hover:text-ember">
+                {t.legalPrivacy}
+              </Link>
+            </nav>
             <p className="label">{t.rights}</p>
           </div>
         </div>

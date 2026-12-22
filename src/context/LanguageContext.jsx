@@ -1,3 +1,4 @@
+import { COMPLEMENTOS } from './complementos';
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { fr, de, pt, it, zh, ja } from './traducciones';
 
@@ -30,6 +31,9 @@ const STORAGE_KEY = 'contraluz:lang';
 export function LanguageProvider({ children }) {
   const [lang, setLang] = useState(() => {
     if (typeof window === 'undefined') return 'es';
+    // ?lang=en: la direccion de cada idioma, para compartir y para Google.
+    const pedido = new URLSearchParams(window.location.search).get('lang');
+    if (CODIGOS.includes(pedido)) return pedido;
     const saved = window.localStorage.getItem(STORAGE_KEY);
     if (CODIGOS.includes(saved)) return saved;
     const nav = (window.navigator?.language || 'es').toLowerCase().slice(0, 2);
@@ -39,6 +43,12 @@ export function LanguageProvider({ children }) {
   useEffect(() => {
     window.localStorage.setItem(STORAGE_KEY, lang);
     document.documentElement.lang = lang;
+    // Si la direccion trae ?lang, que siga diciendo el idioma que se ve.
+    const url = new URL(window.location.href);
+    if (url.searchParams.has('lang') && url.searchParams.get('lang') !== lang) {
+      url.searchParams.set('lang', lang);
+      window.history.replaceState(window.history.state, '', url);
+    }
   }, [lang]);
 
   const value = useMemo(
@@ -89,17 +99,7 @@ export const UI = {
     contactCta: 'Contacto',
     // Proyectos
     obraTitle: 'Cómo se construye un edificio',
-    obra: [
-      { title: 'El terreno', text: 'Limpiamos el lote y trazamos el plano sobre él.' },
-      { title: 'La excavación', text: 'Se retira la tierra hasta llegar a suelo firme.' },
-      { title: 'Los cimientos', text: 'Zapatas y vigas de amarre llevan el peso al suelo.' },
-      { title: 'Las columnas', text: 'Sobre los cimientos suben las columnas y el núcleo.' },
-      { title: 'Vigas y losas', text: 'Cada piso se cierra con vigas y losa, y el ciclo se repite.' },
-      { title: 'Los muros', text: 'Con la estructura lista, los muros forman los espacios.' },
-      { title: 'Las instalaciones', text: 'Agua, luz y datos recorren el edificio por dentro.' },
-      { title: 'La fachada', text: 'Vidrios y celosías cierran el edificio y filtran el sol.' },
-      { title: 'La luz', text: 'Terminan los acabados, se encienden las ventanas y empieza la vida.' },
-    ],
+    obraNecesita: 'Se necesita',
     featuredTitle: 'Destacados',
     featuredPrev: 'Proyecto anterior',
     featuredNext: 'Proyecto siguiente',
@@ -273,17 +273,7 @@ export const UI = {
     viewProjects: 'View projects',
     contactCta: 'Contact',
     obraTitle: 'How a building is made',
-    obra: [
-      { title: 'The site', text: 'We clear the lot and draw the plan on it.' },
-      { title: 'The excavation', text: 'Soil is removed until firm ground is reached.' },
-      { title: 'The foundations', text: 'Footings and tie beams carry the weight to the ground.' },
-      { title: 'The columns', text: 'Columns and core rise from the foundations.' },
-      { title: 'Beams and slabs', text: 'Beams and a slab close each floor, and the cycle repeats.' },
-      { title: 'The walls', text: 'With the frame ready, walls shape the spaces.' },
-      { title: 'The services', text: 'Water, power and data run through the building.' },
-      { title: 'The facade', text: 'Glass and screens close the building and filter the sun.' },
-      { title: 'The light', text: 'Finishes are done, the windows light up and life begins.' },
-    ],
+    obraNecesita: 'What it takes',
     featuredTitle: 'Featured',
     featuredPrev: 'Previous project',
     featuredNext: 'Next project',
@@ -420,3 +410,4 @@ export const UI = {
 };
 
 for (const [code, dic] of Object.entries({ fr, de, pt, it, zh, ja })) UI[code] = { ...UI.en, ...dic };
+for (const [code, dic] of Object.entries(COMPLEMENTOS)) UI[code] = { ...UI[code], ...dic };
