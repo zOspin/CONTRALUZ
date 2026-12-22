@@ -27,6 +27,23 @@ const ORDEN = [
   ['preescolar', 'retrato'],
   ['casa-franco', 'torre'],
   ['ana-frank', 'cuadro'],
+  ['casa-a', 'foto'],
+  ['modulo-quindio', 'foto'],
+  ['elk-track', 'retrato'],
+  ['palm-manor', 'cuadro'],
+  ['bar-jp', 'foto'],
+  ['casa-n', 'cuadro'],
+  ['casa-ng', 'cuadro'],
+  ['edificio-a3', 'retrato'],
+  ['sistina', 'cuadro'],
+  ['casa-sp', 'retrato'],
+  ['tower', 'foto'],
+  ['santona', 'foto'],
+  ['lavamanos', 'cuadro'],
+  ['casa-g', 'cuadro'],
+  ['casa-s', 'retrato'],
+  ['paradiso', 'cuadro'],
+  ['malaga', 'foto'],
 ];
 
 const nuevos = projects.filter((p) => !ORDEN.some(([id]) => id === p.id)).map((p) => [p.id, 'retrato']);

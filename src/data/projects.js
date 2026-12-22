@@ -1,4 +1,6 @@
 import { CATEGORIAS, ESTADOS, TEXTOS } from './proyectosIdiomas';
+import { enProceso } from './enProceso';
+import { visualizaciones } from './visualizaciones';
 
 /**
  * PROYECTOS
@@ -493,6 +495,9 @@ export const projects = [
       '/proyectos/ana-frank-06.jpg',
     ],
   },
+  // Disenos propios que apenas empiezan, y las imagenes hechas para otras firmas.
+  ...enProceso,
+  ...visualizaciones,
 ];
 
 export const getProject = (id) => projects.find((p) => p.id === id);
@@ -510,7 +515,7 @@ export function localizeProject(p, lang) {
     description: p.description_en ?? p.description,
   };
   if (lang === 'en' || !TEXTOS[lang]) return en;
-  const tx = TEXTOS[lang][p.id] || {};
+  const tx = TEXTOS[lang][p.id] || p.textos?.[lang] || {};
   return {
     ...en,
     category: CATEGORIAS[lang][p.category] ?? en.category,

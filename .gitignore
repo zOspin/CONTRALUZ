@@ -37,6 +37,8 @@ originales/
 # (aun sin permiso para publicarlos). Copia en ..\CONTRALUZ-privado.
 public/intro/portafolio.mp4
 public/proyectos/edificio*
+# El proyecto Edificio A3 si se publica.
+!public/proyectos/edificio-a3-*
 
 # Datos pesados para el render del mapa en Blender (scripts/mapa/blender/preparar.mjs)
 .cache/
