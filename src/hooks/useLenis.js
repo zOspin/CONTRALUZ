@@ -141,7 +141,7 @@ export function scrollToSection(id) {
   if (!target) return;
   const lenis = typeof window !== 'undefined' ? window.__lenis : null;
   if (lenis) {
-    lenis.scrollTo(target, { duration: 1.6, offset: -10 });
+    lenis.scrollTo(target, { duration: 1.6, offset: 0 });
   } else {
     target.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }

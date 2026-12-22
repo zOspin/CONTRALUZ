@@ -115,7 +115,7 @@ export default function Navbar({ scrollTo, lenisRef }) {
 
     if (isHome) {
       const target = document.getElementById(id);
-      if (target && scrollTo) scrollTo(target, { offset: -10 });
+      if (target && scrollTo) scrollTo(target, { offset: 0 });
       else scrollToSection(id);
       window.history.replaceState(null, '', `#${id}`);
     } else {

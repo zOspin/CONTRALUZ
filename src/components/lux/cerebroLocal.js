@@ -39,8 +39,8 @@ export function cerebroLocal(textoUsuario, t) {
   const p = projects.find((x) => new RegExp(`\\b${norm(x.name).split(' ').pop()}\\b`).test(q));
   if (p) return { texto: t.luxR.proyecto(p.name), herramienta: 'abrir_proyecto', args: { proyecto: p.id } };
 
-  if (tiene(q, 'cotiz', 'presupuest', 'precio', 'cuanto cuesta', 'quote', 'price', 'devis', 'angebot', 'orcamento', 'preventivo', '报价', '見積', 'disen', 'design', 'render', 'casa', 'apartamento', 'local', 'construir', 'build')) {
-    const servicio = tiene(q, 'render') ? 'render' : tiene(q, 'social') ? 'social' : 'diseno';
+  if (tiene(q, 'cotiz', 'presupuest', 'precio', 'cuanto cuesta', 'quote', 'price', 'devis', 'angebot', 'orcamento', 'preventivo', '报价', '見積', 'disen', 'design', 'render', 'visualiz', 'supervis', 'casa', 'apartamento', 'local', 'construir', 'build')) {
+    const servicio = tiene(q, 'render', 'visualiz') ? 'render' : tiene(q, 'supervis') ? 'supervision' : tiene(q, 'social') ? 'social' : 'diseno';
     const tipo = tiene(q, 'interior', 'interieur', 'innen', 'interni')
       ? 'interior'
       : tiene(q, 'exterior', 'fachada', 'facade', 'aussen', 'esterni')

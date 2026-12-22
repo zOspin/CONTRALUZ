@@ -6,7 +6,7 @@ import { useReducedMotion } from '../hooks/useMedia';
 /**
  * Portada: el logo en el centro de la pantalla, adentro del eclipse. El
  * eclipse (Eclipse.jsx) lo pone Home detras de esta seccion, porque al bajar
- * viaja hasta Proyectos.
+ * viaja hasta Destacados.
  *
  * El logo llega deslizandose desde la intro (`contraluz:intro-salida`); el
  * eclipse se enciende cuando la intro termina (`contraluz:intro-fin`).

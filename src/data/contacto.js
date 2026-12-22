@@ -12,6 +12,12 @@ export const INSTAGRAM = {
   usuario: '@contraluz.arq',
 };
 
+// wa.me abre el chat directo: el numero va con indicativo, sin + ni espacios.
+export const WHATSAPP = {
+  url: 'https://wa.me/573126122976',
+  numero: '+57 312 612 2976',
+};
+
 // Sin enlace todavia: con la `url` puesta, el simbolo pasa a abrirla.
 export const YOUTUBE = { url: '' };
 export const FACEBOOK = { url: '' };

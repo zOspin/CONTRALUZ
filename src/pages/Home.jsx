@@ -3,13 +3,14 @@ import { useLocation } from 'react-router-dom';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Eclipse from '../components/Eclipse';
 import Portada from '../sections/Portada';
+import Destacados from '../sections/Destacados';
 import Projects from '../sections/Projects';
 import Services from '../sections/Services';
 import Studio from '../sections/Studio';
 import Contact from '../sections/Contact';
 
 /**
- * Home: portada (eclipse + logo) + proyectos (galeria) + servicios
+ * Home: portada (eclipse + logo) + destacados + proyectos (galeria) + servicios
  * + nosotros + contacto.
  * El scroll a hashes usa Lenis cuando esta disponible.
  */
@@ -47,10 +48,10 @@ export default function Home({ lenisRef, scrollTo }) {
     const ir = () => {
       const target = document.getElementById(id);
       if (!target) return;
-      if (scrollTo) scrollTo(target, { offset: -10 });
+      if (scrollTo) scrollTo(target, { offset: 0 });
       else {
         const lenis = lenisRef?.current ?? window.__lenis;
-        if (lenis) lenis.scrollTo(target, { duration: 1.6, offset: -10 });
+        if (lenis) lenis.scrollTo(target, { duration: 1.6, offset: 0 });
         else target.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
     };
@@ -74,6 +75,7 @@ export default function Home({ lenisRef, scrollTo }) {
       <div className="relative">
         <Eclipse className="pointer-events-none absolute left-0 top-0 h-[100svh] w-full will-change-transform" />
         <Portada />
+        <Destacados />
         <Projects />
         <Services />
         <Studio />

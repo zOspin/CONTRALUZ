@@ -1,6 +1,6 @@
 /**
- * Titulo de seccion encerrado por el eclipse. `lado` lo pone a la izquierda o a
- * la derecha: se alternan para que el disco baje en diagonal. Este circulo
+ * Titulo de seccion encerrado por el eclipse. `lado` lo pone a la izquierda, a
+ * la derecha o al centro: se alternan para que el disco baje en diagonal. Este circulo
  * esta vacio: marca el lugar y el tamano que busca el disco (Eclipse.jsx), y
  * `--llegada` (0..1, la pone el eclipse) enciende el titulo cuando llega.
  * `children` va debajo y aparece con el (los filtros de Proyectos).
@@ -22,11 +22,13 @@ function lineas(texto) {
   return cortes.reduce((a, b) => (peor(b) < peor(a) ? b : a));
 }
 
-export default function TituloEclipse({ title, lado = 'izquierda', className = '', children }) {
+const LADO = { izquierda: 'items-start', centro: 'items-center', derecha: 'items-end' };
+
+export default function TituloEclipse({ title, lado = 'izquierda', diametro = 'min(19rem,56vw,42svh)', className = '', children }) {
   const partes = lineas(title);
   const cuerpo = Math.min(0.147, (partes.length > 1 ? 0.7 : 0.76) / Math.max(1, ...partes.map(ancho)));
   return (
-    <header className={`flex flex-col ${lado === 'derecha' ? 'items-end' : 'items-start'} [--d:min(19rem,56vw,42svh)] ${className}`}>
+    <header className={`flex flex-col ${LADO[lado]} ${className}`} style={{ '--d': diametro }}>
       <div data-eclipse-destino className="grid aspect-square w-[var(--d)] place-items-center rounded-full text-center">
         <h2
           className="eclipse-titulo display whitespace-nowrap leading-[1.05] text-bone"

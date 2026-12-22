@@ -62,7 +62,7 @@ HERRAMIENTAS = [
         "cotizar",
         "Abre Cotizar con el servicio, el tipo y los metros ya elegidos; la persona confirma y envia el formulario.",
         {
-            "servicio": {"type": "string", "enum": ["diseno", "render", "social"], "description": "diseno = diseno arquitectonico, render = renderizado, social = apoyo social"},
+            "servicio": {"type": "string", "enum": ["diseno", "render", "supervision", "social"], "description": "diseno = diseno arquitectonico, render = visualizacion arquitectonica, supervision = supervision de obra, social = aporte social"},
             "tipo": {"type": "string", "enum": ["interior", "residencial", "comercial", "exterior"], "description": "Tipo de proyecto, si lo dijo (exterior solo para render)"},
             "metros": {"type": "number", "description": "Area aproximada en metros cuadrados, si la dijo (solo diseno)"},
         },
