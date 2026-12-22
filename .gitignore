@@ -40,3 +40,6 @@ public/proyectos/edificio*
 
 # Datos pesados para el render del mapa en Blender (scripts/mapa/blender/preparar.mjs)
 .cache/
+
+# Python
+__pycache__/
