@@ -89,7 +89,7 @@ CONTRALUZ/
 ├── src/
 │   ├── pages/        Home, ProjectDetail, NotFound
 │   ├── sections/     Portada, Destacados, Projects, Services, Studio, Contact
-│   ├── components/   Eclipse (WebGL), FotoEsfera, VideoProyecto, Lightbox, Preloader, Cursor...
+│   ├── components/   Eclipse (WebGL), obra/ (el edificio de la portada), FotoEsfera, VideoProyecto, Lightbox, Preloader, Cursor...
 │   ├── data/         projects.js, tablero.js, contacto.js, sitio.js
 │   ├── context/      LanguageContext y traducciones (8 idiomas)
 │   └── hooks/        useLenis, useAnimations, useMedia, usePageMeta
