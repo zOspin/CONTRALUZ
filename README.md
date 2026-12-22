@@ -1,6 +1,6 @@
 # CONTRA/LUZ
 
-> Portafolio web de un estudio de arquitectura: una experiencia cinematográfica en blanco y negro, con un mapa 3D de relieve que ubica cada proyecto.
+> Portafolio web de un estudio de arquitectura: una experiencia cinematográfica en blanco y negro, con un eclipse de luz que acompaña todo el recorrido.
 
 ![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)
 ![Vite](https://img.shields.io/badge/Vite-5-646CFF?logo=vite&logoColor=white)
@@ -12,23 +12,18 @@
 
 CONTRA/LUZ presenta el trabajo de un estudio de arquitectura bajo un concepto simple: *arquitectura moldeada por la luz*. El sitio:
 
-- **Abre con un mapa de relieve 3D** (Three.js) del Valle de Aburrá que se transforma en el mapa del mundo. Cada proyecto es un pin; al pasar el mouse aparece su foto y al hacer clic se abre su página.
-- **Muestra 6 proyectos** (residencial, educativo y cultural) con página de detalle, galería y visor de imágenes a pantalla completa.
-- **Es bilingüe** (español / inglés), con detección automática del idioma del navegador.
-- **Cuida el rendimiento**: imágenes en WebP con versiones de 960 px, carga diferida, mapa en alta resolución solo en escritorio y animaciones solo sobre `transform` y `opacity`.
+- **Abre con un eclipse** (WebGL) que sigue la luz del cursor y, al bajar, viaja de sección en sección con el título de cada una.
+- **Muestra 15 proyectos** en una galería en columnas, con página de detalle, visor de imágenes a pantalla completa y videos en tres de ellos.
+- **Habla 8 idiomas** (español, inglés, francés, alemán, portugués, italiano, chino y japonés), con detección automática del idioma del navegador.
+- **Cuida el rendimiento**: imágenes en WebP con versiones de 960 px, carga diferida y animaciones solo sobre `transform` y `opacity`.
 - **Es accesible**: HTML semántico, textos alternativos, foco visible y respeto por `prefers-reduced-motion`.
 - **Incluye un video de presentación** hecho con código (Remotion), con voz en off, subtítulos sincronizados y música original generada en Python.
 
 ## Capturas
 
-<!-- Reemplaza estas rutas por tus capturas reales -->
-| Portada con el mapa | Página de proyecto |
-|---|---|
-| ![Portada](docs/capturas/portada.png) | ![Proyecto](docs/capturas/proyecto.png) |
-
-| Vista móvil | Video de intro |
-|---|---|
-| ![Móvil](docs/capturas/movil.png) | ![Intro](docs/capturas/intro.gif) |
+| Portada | Página de proyecto | Vista móvil |
+|---|---|---|
+| ![Portada](docs/capturas/portada.jpg) | ![Proyecto](docs/capturas/proyecto.jpg) | ![Móvil](docs/capturas/movil.jpg) |
 
 ## Tecnologías
 
@@ -36,7 +31,8 @@ CONTRA/LUZ presenta el trabajo de un estudio de arquitectura bajo un concepto si
 |---|---|
 | Interfaz | React 18, React Router 6, Tailwind CSS 3 |
 | Animación | GSAP + ScrollTrigger, Framer Motion, Lenis (scroll suave) |
-| 3D y mapas | Three.js, TopoJSON / Natural Earth, AWS Terrain Tiles |
+| Gráficos | WebGL y Canvas (eclipse y partículas) |
+| Mapas (sin uso en la web actual) | Three.js, TopoJSON / Natural Earth, AWS Terrain Tiles |
 | Procesamiento de imágenes | sharp (Node.js) |
 | Pruebas visuales | Playwright (auditoría de consola, rutas y responsive) |
 | Video | Remotion (React + TypeScript), edge-tts, NumPy |
@@ -93,13 +89,15 @@ CONTRALUZ/
 ├── src/
 │   ├── pages/        Home, ProjectDetail, NotFound
 │   ├── sections/     Portada, Projects, Services, Studio, Contact
-│   ├── components/   MapaRelieve (Three.js), Lightbox, Preloader, Cursor...
-│   ├── data/         projects.js, mapa.js, contacto.js, sitio.js
-│   ├── context/      LanguageContext (ES / EN)
+│   ├── components/   Eclipse (WebGL), FotoEsfera, VideoProyecto, Lightbox, Preloader, Cursor...
+│   ├── data/         projects.js, tablero.js, contacto.js, sitio.js
+│   ├── context/      LanguageContext y traducciones (8 idiomas)
 │   └── hooks/        useLenis, useAnimations, useMedia, usePageMeta
 ├── public/           imágenes optimizadas, logos y texturas del mapa
 ├── scripts/
 │   ├── imagenes/     optimización de renders a WebP / JPG
+│   ├── logo/         logo e intro en 3D (Blender)
+│   ├── videos/       videos narrados de los proyectos
 │   ├── mapa/         generación de las texturas de relieve
 │   └── pruebas/      auditorías con Playwright (responsive, hero, rutas)
 └── video/            proyecto Remotion del video de presentación
@@ -111,10 +109,11 @@ Los renders en máxima resolución no van al repositorio: se guardan en `materia
 
 | Quiero cambiar... | Archivo |
 |---|---|
-| Proyectos (textos, fotos, ubicación) | `src/data/projects.js` y `src/data/mapa.js` |
+| Proyectos (textos, fotos, ubicación) | `src/data/projects.js` (y `proyectosIdiomas.js` para los demás idiomas) |
+| Orden de las fotos de la galería | `src/data/tablero.js` |
 | Datos de contacto y redes | `src/data/contacto.js` |
 | Colores y tipografías | `tailwind.config.js` y `src/index.css` |
-| Textos de las secciones | `src/sections/*.jsx` |
+| Textos de las secciones | `src/context/LanguageContext.jsx` y `traducciones.js` |
 
 ## Despliegue
 
