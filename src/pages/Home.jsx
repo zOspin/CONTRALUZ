@@ -72,7 +72,7 @@ export default function Home({ lenisRef, scrollTo }) {
       <h1 className="sr-only">CONTRA/LUZ — Arquitectura al descubierto</h1>
       {/* El eclipse va detras de todas: baja con el scroll del logo al titulo de
           cada seccion. */}
-      <div className="relative">
+      <div className="secciones relative">
         <Eclipse className="pointer-events-none absolute left-0 top-0 h-[100svh] w-full will-change-transform" />
         <Portada />
         <Destacados />

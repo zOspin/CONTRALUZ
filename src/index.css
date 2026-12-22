@@ -340,6 +340,12 @@
 :root {
   --aire: clamp(6rem, 16svh, 9rem);
 }
+/* Un tramo de cielo entre una vista y la siguiente: cada una se queda un momento
+   sola en pantalla antes de que asome la otra. */
+.secciones > section + section,
+.vista + .vista {
+  margin-top: clamp(9rem, 45svh, 30rem);
+}
 .vista {
   display: flex;
   flex-direction: column;
