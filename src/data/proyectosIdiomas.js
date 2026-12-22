@@ -8,12 +8,12 @@
 
 // Categoria y estado: en projects.js estan en espanol.
 export const CATEGORIAS = {
-  fr: { Cultural: 'Culturel', Residencial: 'Résidentiel', Educativo: 'Éducation' },
-  de: { Cultural: 'Kultur', Residencial: 'Wohnen', Educativo: 'Bildung' },
-  pt: { Cultural: 'Cultural', Residencial: 'Residencial', Educativo: 'Educacional' },
-  it: { Cultural: 'Culturale', Residencial: 'Residenziale', Educativo: 'Istruzione' },
-  zh: { Cultural: '文化', Residencial: '住宅', Educativo: '教育' },
-  ja: { Cultural: '文化施設', Residencial: '住宅', Educativo: '教育施設' },
+  fr: { Cultural: 'Culturel', Residencial: 'Résidentiel', Educativo: 'Éducation', Interiorismo: 'Intérieur' },
+  de: { Cultural: 'Kultur', Residencial: 'Wohnen', Educativo: 'Bildung', Interiorismo: 'Innenarchitektur' },
+  pt: { Cultural: 'Cultural', Residencial: 'Residencial', Educativo: 'Educacional', Interiorismo: 'Interiores' },
+  it: { Cultural: 'Culturale', Residencial: 'Residenziale', Educativo: 'Istruzione', Interiorismo: 'Interni' },
+  zh: { Cultural: '文化', Residencial: '住宅', Educativo: '教育', Interiorismo: '室内设计' },
+  ja: { Cultural: '文化施設', Residencial: '住宅', Educativo: '教育施設', Interiorismo: 'インテリア' },
 };
 export const ESTADOS = {
   fr: { 'En proyecto': 'En cours', Construido: 'Construit', Concurso: 'Concours' },
