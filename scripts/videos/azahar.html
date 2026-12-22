@@ -1,0 +1,144 @@
+<!doctype html>
+<!-- Video con graficos, paso 2: todo lo que va encima de la base (fondo transparente).
+     pintar(t) dibuja el cuadro t; render.mjs lo recorre. Los textos estan en TEXTOS. -->
+<meta charset="utf-8" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Inter:wght@400;500&display=block" />
+<style>
+  * { margin: 0; box-sizing: border-box; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: transparent; color: #ececec; }
+  body > * { position: absolute; }
+  #sombra { inset: auto 0 0 0; height: 500px; background: linear-gradient(to top, rgba(8,8,8,.8), rgba(8,8,8,.48) 45%, transparent); }
+  #lineas { inset: 0; width: 1920px; height: 1080px; filter: drop-shadow(0 0 5px rgba(0,0,0,.55)); }
+  #lineas path { fill: none; stroke: #fff; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+  #lineas circle { fill: #fff; }
+  .pie { left: 96px; bottom: 92px; }
+  .renglon { overflow: hidden; }
+  .renglon > div { will-change: transform; white-space: nowrap; }
+  .grande { font: 500 112px/1.16 'Inter Tight'; letter-spacing: -.04em; padding-bottom: 6px; }
+  .chico { font: 400 46px/1.35 Inter; color: rgba(236,236,236,.92); letter-spacing: -.01em; }
+  .nota { font: 500 38px/1.2 Inter; white-space: nowrap; padding: 12px 22px; border-radius: 999px; background: rgba(8,8,8,.66); }
+  #hueco { inset: 0; }
+  .aro { left: 960px; top: 540px; border-radius: 50%; }
+  #centro { inset: 0; display: grid; place-content: center; text-align: center; }
+  #centro .grande { font-size: 128px; }
+  #logo { left: 960px; top: 540px; width: 372px; }
+</style>
+<div id="sombra"></div><svg id="lineas"></svg><div id="notas"></div><div id="pies"></div>
+<div id="hueco"></div><div id="aro1" class="aro"></div><div id="brillo" style="inset:0"><div id="aro2" class="aro" style="position:absolute"></div></div>
+<div id="centro"></div><img id="logo" />
+<script>
+const TEXTOS = {
+  titulo: ['Azahar', 'Casa de una planta'],
+  pies: [ // [entra, sale, titulo, frase]
+    [146, 210, 'El patio', 'La vista atraviesa toda la casa.'],
+    [224, 360, 'La sala', 'Abierta a ambos lados, el aire cruza libre.'],
+    [375, 440, 'La cubierta', 'Un gran techo inclinado que da sombra.'],
+    [452, 517, 'Las habitaciones', 'Se abren de lado a lado hacia el jardín.'],
+    [530, 702, 'El agua', 'La piscina une la sala y las habitaciones.'],
+    [806, 944, 'Un solo lugar', 'Sala, jardín y agua se viven como uno.'],
+  ],
+};
+const TOTAL = 1100, R = 250, $ = (i) => document.getElementById(i);
+let D;
+const clamp = (x) => Math.min(1, Math.max(0, x));
+const p = (t, a, b) => clamp((t - a) / (b - a));
+const sale = (x) => 1 - Math.pow(1 - x, 4);             // llega suave
+const vaiven = (x) => (x < .5 ? 8 * x ** 4 : 1 - 8 * (1 - x) ** 4);
+const env = (t, a, b, i = 12, o = 10) => sale(p(t, a, a + i)) * (1 - p(t, b - o, b));
+const pt = (n, t) => { // punto seguido; fuera de su plano se queda en la punta
+  const s = D.pistas[n], k = Object.keys(s).map(Number);
+  return s[Math.min(k[k.length - 1], Math.max(k[0], t))];
+};
+const trazo = (d, k, op, extra = '') => k <= 0 || op <= 0 ? '' :
+  `<path d="${d}" pathLength="1" stroke-dasharray="${k} 2" opacity="${op}" ${extra}/>`;
+const poli = (ps) => 'M' + ps.map((q) => q.join(' ')).join('L');
+const punto = (q, k, op) => `<circle cx="${q[0]}" cy="${q[1]}" r="${8 * sale(k)}" opacity="${op}"/>`;
+const renglon = (c, txt, k) => `<div class="renglon ${c}"><div style="transform:translateY(${(1 - sale(k)) * 110}%)">${txt}</div></div>`;
+
+function pintar(t) {
+  // Textos de abajo
+  let pies = '', sombra = 0;
+  for (const [a, b, uno, dos] of TEXTOS.pies) {
+    if (t < a || t >= b) continue;
+    const op = 1 - p(t, b - 9, b);
+    sombra = Math.max(sombra, p(t, a - 2, a + 14) * op);
+    pies += `<div class="pie" style="position:absolute;opacity:${op}">${renglon('grande', uno, p(t, a, a + 20))}${renglon('chico', dos, p(t, a + 7, a + 28))}</div>`;
+  }
+  $('pies').innerHTML = pies; $('pies').style.cssText = 'inset:0';
+  $('sombra').style.opacity = sombra;
+
+  let s = '', notas = '';
+  const nota = (x, y, txt, a, b, ancla = '0') => {
+    const o = env(t, a, b);
+    if (o > 0) notas += `<div class="nota" style="position:absolute;left:${x}px;top:${y}px;opacity:${o};transform:translate(${ancla}, ${-50}%) translateY(${(1 - sale(p(t, a, a + 16))) * 14}px)">${txt}</div>`;
+  };
+
+  // Patio: el marco por donde se ve de lado a lado
+  if (t >= 150 && t < 212) {
+    const [a, b, c, d] = ['vista_a', 'vista_b', 'vista_c', 'vista_d'].map((n) => pt(n, t));
+    const o = 1 - p(t, 202, 211), k = vaiven(p(t, 154, 186));
+    s += trazo(poli([d, a, b]), k, o) + trazo(poli([b, c, d]), k, o);
+  }
+  // Sala: el aire que cruza
+  if (t >= 222 && t < 292) {
+    const a = pt('aire_a', t), b = pt('aire_b', t), o = env(t, 224, 290, 14, 12);
+    for (let i = 0; i < 5; i++) {
+      const y = (i - 2) * 62, d = `M${a[0] - 520} ${a[1] + y - 60}C${a[0] + 420} ${a[1] + y - 210} ${b[0] - 620} ${b[1] + y * .6 + 260} ${b[0] + 560} ${b[1] + y - 90}`;
+      const v = ((t - 222) / 62 + i * .23) % 1;
+      s += `<path d="${d}" pathLength="1" stroke-dasharray=".34 2" stroke-dashoffset="${.34 - v * 1.34}" opacity="${o * (.7 + .07 * i)}"/>`;
+    }
+    const v = pt('viga', t);
+    s += punto(v, p(t, 238, 250), o);
+    s += trazo(poli([v, [v[0] + 90, v[1] + 78]]), vaiven(p(t, 242, 256)), o, 'style="stroke-width:4"');
+    nota(v[0] + 84, v[1] + 104, 'Madera a la vista', 250, 288);
+  }
+  // Cubierta: cumbrera y alero
+  if (t >= 374 && t < 442) {
+    const o = 1 - p(t, 431, 441), [a, b, c, d] = ['cumbre_a', 'cumbre_b', 'alero_a', 'alero_b'].map((n) => pt(n, t));
+    s += trazo(poli([a, b]), vaiven(p(t, 378, 402)), o) + trazo(poli([c, d]), vaiven(p(t, 386, 412)), o);
+    s += trazo(poli([a, c]), vaiven(p(t, 398, 414)), o * .7) + trazo(poli([b, d]), vaiven(p(t, 398, 414)), o * .7);
+  }
+  // Habitacion: la abertura completa
+  if (t >= 452 && t < 520) {
+    const a = pt('vano_a', t), b = pt('vano_b', t), o = 1 - p(t, 508, 518), k = vaiven(p(t, 458, 484)), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    const en = (q) => [m[0] + (q[0] - m[0]) * k, m[1] + (q[1] - m[1]) * k], A = en(a), B = en(b);
+    if (k > 0) s += trazo(poli([A, B]), 1, o) + trazo(`M${A[0]} ${A[1] - 26}V${A[1] + 26}`, 1, o) + trazo(`M${B[0]} ${B[1] - 26}V${B[1] + 26}`, 1, o);
+  }
+  // Agua: el tejado de la habitacion y despues la orilla
+  if (t >= 528 && t < 604) {
+    const q = ['gablete_a', 'gablete_b', 'gablete_c'].map((n) => pt(n, t)), o = 1 - p(t, 590, 603);
+    q[2] = [q[2][0], q[2][1] - 26]; // el faldon derecho es un poco mas tendido
+    s += trazo(poli(q), vaiven(p(t, 534, 566)), o);
+    nota(q[1][0], q[1][1] + 330, 'Habitación', 556, 602, '-50%');
+  }
+  if (t >= 612 && t < 704) {
+    const q = ['orilla_a', 'orilla_b', 'orilla_c', 'orilla_d'].map((n) => pt(n, t)), o = 1 - p(t, 690, 702);
+    s += trazo(poli(q), vaiven(p(t, 616, 662)), o);
+    nota((q[0][0] + q[1][0]) / 2, q[0][1] - 200, 'Sala', 634, 700, '-50%');
+    nota(q[3][0] - 60, q[3][1] - 200, 'Habitación', 646, 700, '-50%');
+  }
+  $('lineas').innerHTML = s; $('notas').innerHTML = notas; $('notas').style.cssText = 'inset:0';
+
+  // Eclipse: abre la casa al comienzo y la guarda al final
+  const abre = vaiven(p(t, 42, 84)), cierra = vaiven(p(t, 950, 996));
+  const r = t < 500 ? R + abre * 1000 : 1250 - cierra * 1000;
+  // Nunca 1 exacto: un cuadro del todo opaco se guarda sin canal alfa y ffmpeg corta el montaje ahi
+  const lleno = .995 * (t < 500 ? 1 - p(t, 42, 58) : p(t, 976, 996));
+  const visible = r < 1240;
+  $('hueco').style.background = visible ? `radial-gradient(circle at center, rgba(10,10,10,${lleno}) ${r - 1.5}px, #0a0a0a ${r}px)` : 'none';
+  const luz = (t < 500 ? sale(p(t, 2, 26)) : 1 - p(t, 1080, 1099)) * (visible ? 1 : 0);
+  const giro = t < 500 ? -70 + t * 1.5 : 40 + (t - 950) * .9;
+  const barre = t < 500 ? vaiven(p(t, 0, 34)) * 360 : 360;
+  for (const [id, g, o] of [['aro1', 5, 1], ['aro2', 26, .8]]) {
+    const L = 2 * (r + g / 2) + 80, e = $(id).style, f = `radial-gradient(circle, transparent ${r - g / 2}px, #000 ${r - g / 2 + 1}px, #000 ${r + g / 2}px, transparent ${r + g / 2 + 1}px)`;
+    e.width = e.height = L + 'px'; e.transform = `translate(-50%,-50%) rotate(${giro}deg)`;
+    e.background = `conic-gradient(from 0deg, #fff, rgba(255,255,255,.95) ${barre * .12}deg, rgba(255,255,255,.28) ${barre * .4}deg, rgba(255,255,255,.18) ${barre * .65}deg, rgba(255,255,255,.95) ${barre}deg, transparent ${Math.min(360, barre + 1)}deg)`;
+    e.webkitMaskImage = f; e.opacity = luz * o;
+  }
+  $('brillo').style.filter = visible ? 'blur(20px)' : 'none'; // en el padre: la mascara del aro cortaria el resplandor
+  $('centro').innerHTML = t < 62 ? renglon('grande', TEXTOS.titulo[0], p(t, 10, 32)) + renglon('chico', TEXTOS.titulo[1], p(t, 17, 38)).replace('chico', 'chico" style="font-size:34px') : '';
+  $('centro').style.opacity = 1 - p(t, 44, 56);
+  $('logo').style.opacity = p(t, 996, 1014) * (1 - p(t, 1080, 1099));
+  $('logo').style.transform = `translate(-50%,-50%) scale(${.96 + .04 * sale(p(t, 996, 1040))})`;
+}
+</script>

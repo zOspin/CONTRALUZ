@@ -1,0 +1,166 @@
+<!doctype html>
+<!-- Video con graficos, paso 2: todo lo que va encima de la base (fondo transparente).
+     pintar(t) dibuja el cuadro t; render.mjs lo recorre. Los textos estan en TEXTOS. -->
+<meta charset="utf-8" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Inter:wght@400;500&display=block" />
+<style>
+  * { margin: 0; box-sizing: border-box; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: transparent; color: #ececec; }
+  body > * { position: absolute; }
+  #sombra { inset: auto 0 0 0; height: 500px; background: linear-gradient(to top, rgba(8,8,8,.8), rgba(8,8,8,.56) 38%, rgba(8,8,8,.22) 68%, rgba(8,8,8,.06) 86%, transparent); }
+  #lineas { inset: 0; width: 1920px; height: 1080px; filter: drop-shadow(0 0 5px rgba(0,0,0,.55)); }
+  #lineas path { fill: none; stroke: #fff; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+  #lineas circle { fill: #fff; }
+  .pie { left: 96px; bottom: 92px; }
+  .pie.der { left: auto; right: 96px; text-align: right; }
+  .renglon { overflow: hidden; }
+  .renglon > div { will-change: transform; white-space: nowrap; }
+  .grande { font: 500 112px/1.16 'Inter Tight'; letter-spacing: -.04em; padding-bottom: 6px; }
+  .chico { font: 400 46px/1.35 Inter; color: rgba(236,236,236,.92); letter-spacing: -.01em; }
+  .nota { font: 500 38px/1.2 Inter; white-space: nowrap; padding: 12px 22px; border-radius: 999px; background: rgba(8,8,8,.66); }
+  #hueco { inset: 0; }
+  .aro { left: 960px; top: 540px; border-radius: 50%; }
+  #centro { inset: 0; display: grid; place-content: center; text-align: center; }
+  #centro .grande { font-size: 128px; }
+  #logo { left: 960px; top: 540px; width: 372px; }
+</style>
+<div id="sombra"></div><svg id="lineas"></svg><div id="notas"></div><div id="pies"></div>
+<div id="hueco"></div><div id="aro1" class="aro"></div><div id="brillo" style="inset:0"><div id="aro2" class="aro" style="position:absolute"></div></div>
+<div id="centro"></div><img id="logo" />
+<script>
+const TEXTOS = {
+  titulo: ['Casa L', 'Copacabana, Antioquia'],
+  pies: [ // [entra, sale, titulo, frase, lado]
+    [172, 246, 'El acceso', 'La madera marca la entrada.'],
+    [261, 349, 'Dos módulos', 'Separados por un vacío que se vuelve jardín.'],
+    [372, 582, 'El jardín interior', 'Filtra la luz y mueve el aire de la casa.'],
+    [598, 671, 'La sala', 'Doble altura, abierta al paisaje.'],
+    [687, 760, 'El agua', 'Guía los espacios de afuera.', 'der'],
+    [832, 908, 'El terreno', 'La casa se adapta poco a poco a la pendiente.'],
+  ],
+};
+const TOTAL = 1062, R = 250, $ = (i) => document.getElementById(i);
+let D;
+const clamp = (x) => Math.min(1, Math.max(0, x));
+const p = (t, a, b) => clamp((t - a) / (b - a));
+const sale = (x) => 1 - Math.pow(1 - x, 4);             // llega suave
+const vaiven = (x) => (x < .5 ? 8 * x ** 4 : 1 - 8 * (1 - x) ** 4);
+const env = (t, a, b, i = 12, o = 10) => sale(p(t, a, a + i)) * (1 - p(t, b - o, b));
+const pt = (n, t) => { // punto seguido; fuera de su plano se queda en la punta
+  const s = D.pistas[n], k = Object.keys(s).map(Number);
+  return s[Math.min(k[k.length - 1], Math.max(k[0], t))];
+};
+const trazo = (d, k, op, extra = '') => k <= 0 || op <= 0 ? '' :
+  `<path d="${d}" pathLength="1" stroke-dasharray="${k} 2" opacity="${op}" ${extra}/>`;
+const poli = (ps) => 'M' + ps.map((q) => q.join(' ')).join('L');
+const punto = (q, k, op) => `<circle cx="${q[0]}" cy="${q[1]}" r="${8 * sale(k)}" opacity="${op}"/>`;
+const renglon = (c, txt, k) => `<div class="renglon ${c}"><div style="transform:translateY(${(1 - sale(k)) * 110}%)">${txt}</div></div>`;
+
+// Cubiertas de los dos modulos: posiciones medidas en tres cuadros. El arbol de
+// atras se mueve distinto que la casa y confundia al seguimiento automatico.
+const MEDIDOS = {
+  uno_a: [[285, 513, 486], [318, 568, 463], [338, 603, 448]],
+  uno_b: [[285, 1050, 417], [318, 1132, 402], [338, 1182, 391]],
+  uno_c: [[285, 1136, 508], [318, 1206, 490], [338, 1250, 476]],
+  dos_a: [[285, 1380, 567], [318, 1437, 552], [338, 1474, 549]],
+  dos_b: [[285, 1862, 470], [318, 1864, 470], [338, 1866, 470]],
+};
+function preparar() {
+  for (const [n, k] of Object.entries(MEDIDOS)) {
+    D.pistas[n] = {};
+    for (let t = 258; t < 356; t++) {
+      const [A, B] = t < 318 ? [k[0], k[1]] : [k[1], k[2]], e = (t - A[0]) / (B[0] - A[0]);
+      D.pistas[n][t] = [A[1] + (B[1] - A[1]) * e, A[2] + (B[2] - A[2]) * e];
+    }
+  }
+}
+
+function pintar(t) {
+  // Textos de abajo
+  let pies = '', sombra = 0;
+  for (const [a, b, uno, dos, lado] of TEXTOS.pies) {
+    if (t < a || t >= b) continue;
+    const op = 1 - p(t, b - 9, b);
+    sombra = Math.max(sombra, p(t, a - 2, a + 14) * op);
+    pies += `<div class="pie ${lado ?? ''}" style="position:absolute;opacity:${op}">${renglon('grande', uno, p(t, a, a + 20))}${renglon('chico', dos, p(t, a + 7, a + 28))}</div>`;
+  }
+  $('pies').innerHTML = pies; $('pies').style.cssText = 'inset:0';
+  $('sombra').style.opacity = sombra;
+
+  let s = '', notas = '';
+  const nota = (x, y, txt, a, b, ancla = '0') => {
+    const o = env(t, a, b);
+    if (o > 0) notas += `<div class="nota" style="position:absolute;left:${x}px;top:${y}px;opacity:${o};transform:translate(${ancla}, ${-50}%) translateY(${(1 - sale(p(t, a, a + 16))) * 14}px)">${txt}</div>`;
+  };
+
+  // Acceso: la caja de madera
+  if (t >= 172 && t < 250) {
+    const q = ['caja_a', 'caja_b', 'caja_c', 'caja_d'].map((n) => pt(n, t));
+    s += trazo(poli([...q, q[0]]), vaiven(p(t, 178, 216)), 1 - p(t, 238, 248));
+  }
+  // Los dos modulos: una cubierta y despues la otra
+  if (t >= 262 && t < 352) {
+    const q = (...n) => n.map((x) => pt(x, t)), o = 1 - p(t, 340, 351);
+    s += trazo(poli(q('uno_a', 'uno_b', 'uno_c')), vaiven(p(t, 266, 294)), o);
+    s += trazo(poli(q('dos_a', 'dos_b')), vaiven(p(t, 288, 312)), o);
+  }
+  // Jardin: el lucernario y la luz que baja con la camara
+  if (t >= 362 && t < 512) {
+    const [a, b, c, d, e, f] = ['luz_a', 'luz_b', 'luz_c', 'luz_d', 'luz_e', 'luz_f'].map((n) => pt(n, t));
+    s += trazo(poli([a, b, c, d]), vaiven(p(t, 366, 398)), 1 - p(t, 424, 446));
+    const k = vaiven(p(t, 386, 452)), o = p(t, 386, 410) * (1 - p(t, 480, 508));
+    const baja = (u, v) => [u[0] + (v[0] - u[0]) * k, u[1] + (v[1] - u[1]) * k], E = baja(c, e), F = baja(b, f);
+    if (o > 0) {
+      s += `<defs><linearGradient id="haz" gradientUnits="userSpaceOnUse" x1="0" y1="${b[1]}" x2="0" y2="${Math.max(b[1] + 1, E[1])}"><stop offset="0" stop-color="#fff" stop-opacity=".26"/><stop offset=".75" stop-color="#fff" stop-opacity=".09"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>`;
+      s += `<polygon points="${[b, c, E, F].map((q) => q.join()).join(' ')}" fill="url(#haz)" opacity="${o}" style="filter:blur(14px)"/>`;
+    }
+  }
+  if (t >= 508 && t < 592) { // el aire entre los dos modulos
+    const a = pt('aire_a', t), b = pt('aire_b', t), o = env(t, 512, 588, 14, 12);
+    for (let i = 0; i < 5; i++) {
+      const y = (i - 2) * 66, d = `M${a[0] - 420} ${a[1] + y - 40}C${a[0] + 420} ${a[1] + y - 150} ${b[0] - 760} ${b[1] + y * .6 + 230} ${b[0] + 420} ${b[1] + y - 60}`;
+      const v = ((t - 510) / 66 + i * .23) % 1;
+      s += `<path d="${d}" pathLength="1" stroke-dasharray=".34 2" stroke-dashoffset="${.34 - v * 1.34}" opacity="${o * (.7 + .07 * i)}"/>`;
+    }
+  }
+  // Sala: el ventanal y la doble altura
+  if (t >= 596 && t < 674) {
+    const q = ['vidrio_a', 'vidrio_b', 'vidrio_c', 'vidrio_d'].map((n) => pt(n, t)), o = 1 - p(t, 662, 673), h = pt('altura', t);
+    s += trazo(poli(q.slice(0, 3)), vaiven(p(t, 602, 640)), o); // sin la base: cruzaria el texto
+    s += punto(h, p(t, 622, 634), o) + trazo(poli([h, [h[0] + 90, h[1] + 60]]), vaiven(p(t, 626, 638)), o, 'style="stroke-width:4"');
+    nota(h[0] + 84, h[1] + 86, 'Doble altura', 634, 672);
+  }
+  // Agua: la orilla que apunta al paisaje
+  if (t >= 685 && t < 764) {
+    s += trazo(poli(['orilla_a', 'orilla_b', 'orilla_c'].map((n) => pt(n, t))), vaiven(p(t, 692, 730)), 1 - p(t, 750, 762));
+  }
+  // Terreno: las terrazas, de arriba hacia abajo; el texto entra despues
+  if (t >= 774 && t < 836) {
+    const o = 1 - p(t, 822, 835);
+    [1, 2, 3].forEach((n, i) => { s += trazo(poli([pt(`t${n}_a`, t), pt(`t${n}_b`, t)]), vaiven(p(t, 776 + i * 9, 802 + i * 9)), o); });
+  }
+  $('lineas').innerHTML = s; $('notas').innerHTML = notas; $('notas').style.cssText = 'inset:0';
+
+  // Eclipse: abre la casa al comienzo y la guarda al final
+  const abre = vaiven(p(t, 42, 84)), cierra = vaiven(p(t, 912, 958));
+  const r = t < 500 ? R + abre * 1000 : 1250 - cierra * 1000;
+  // Nunca 1 exacto: un cuadro del todo opaco se guarda sin canal alfa y ffmpeg corta el montaje ahi
+  const lleno = .995 * (t < 500 ? 1 - p(t, 42, 58) : p(t, 938, 958));
+  const visible = r < 1240;
+  $('hueco').style.background = visible ? `radial-gradient(circle at center, rgba(10,10,10,${lleno}) ${r - 1.5}px, #0a0a0a ${r}px)` : 'none';
+  const luz = (t < 500 ? sale(p(t, 2, 26)) : 1 - p(t, 1042, 1061)) * (visible ? 1 : 0);
+  const giro = t < 500 ? -70 + t * 1.5 : 40 + (t - 912) * .9;
+  const barre = t < 500 ? vaiven(p(t, 0, 34)) * 360 : 360;
+  for (const [id, g, o] of [['aro1', 5, 1], ['aro2', 26, .8]]) {
+    const L = 2 * (r + g / 2) + 80, e = $(id).style, f = `radial-gradient(circle, transparent ${r - g / 2}px, #000 ${r - g / 2 + 1}px, #000 ${r + g / 2}px, transparent ${r + g / 2 + 1}px)`;
+    e.width = e.height = L + 'px'; e.transform = `translate(-50%,-50%) rotate(${giro}deg)`;
+    e.background = `conic-gradient(from 0deg, #fff, rgba(255,255,255,.95) ${barre * .12}deg, rgba(255,255,255,.28) ${barre * .4}deg, rgba(255,255,255,.18) ${barre * .65}deg, rgba(255,255,255,.95) ${barre}deg, transparent ${Math.min(360, barre + 1)}deg)`;
+    e.webkitMaskImage = f; e.opacity = luz * o;
+  }
+  $('brillo').style.filter = visible ? 'blur(20px)' : 'none'; // en el padre: la mascara del aro cortaria el resplandor
+  $('centro').innerHTML = t < 62 ? renglon('grande', TEXTOS.titulo[0], p(t, 10, 32)) + renglon('chico', TEXTOS.titulo[1], p(t, 17, 38)).replace('chico', 'chico" style="font-size:34px') : '';
+  $('centro').style.opacity = 1 - p(t, 44, 56);
+  $('logo').style.opacity = p(t, 958, 976) * (1 - p(t, 1042, 1061));
+  $('logo').style.transform = `translate(-50%,-50%) scale(${.96 + .04 * sale(p(t, 958, 1002))})`;
+}
+</script>

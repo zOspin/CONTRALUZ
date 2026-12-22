@@ -1,3 +1,5 @@
+import VideoProyecto from '../components/VideoProyecto';
+import Particulas from '../components/Particulas';
 import { useEffect, useRef, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import gsap from 'gsap';
@@ -74,6 +76,8 @@ export default function ProjectDetail() {
 
   const vista = (i) => `${project.name} — ${t.vista} ${i + 1}`;
   const portadaEnGaleria = project.gallery.indexOf(project.cover);
+  // Los videos narrados abren la pagina, antes que las fotos.
+  const videoPrimero = Boolean(project.video && project.videoPrimero);
   // Disparador del visor: boton a todo el ancho que envuelve la imagen.
   const ampliar = (i) => ({
     type: 'button',
@@ -112,7 +116,14 @@ export default function ProjectDetail() {
       </header>
 
       <div data-detail-reveal className="shell">
-        {portadaEnGaleria >= 0 ? (
+        {videoPrimero ? (
+          <VideoProyecto
+            key={project.video}
+            src={project.video}
+            poster={project.cover}
+            etiqueta={`${t.proyVideo} — ${project.name}`}
+          />
+        ) : portadaEnGaleria >= 0 ? (
           <button {...ampliar(portadaEnGaleria)}>
             <ProjectImage src={project.cover} alt={project.alt} aspect="aspect-[16/9]" priority parallax hoverZoom={false} color />
           </button>
@@ -172,6 +183,49 @@ export default function ProjectDetail() {
         </div>
       </section>
 
+      {project.video && !videoPrimero && (
+        <section className="shell mt-24 md:mt-36" aria-label={`${t.proyVideo} — ${project.name}`}>
+          <div className="mb-10 flex items-center gap-5">
+            <span className="label text-ember">{t.proyVideo}</span>
+            <span className="h-px flex-1 bg-white/10" />
+            <span className="label hidden sm:block">{t.proyVideoSub}</span>
+          </div>
+          <VideoProyecto
+            key={project.video}
+            src={project.video}
+            poster={project.gallery[1] ?? project.cover}
+            etiqueta={`${t.proyVideo} — ${project.name}`}
+          />
+        </section>
+      )}
+
+      {project.brochure && (
+        <section className="shell mt-24 md:mt-36" aria-label={`${t.proyBrochure} — ${project.name}`}>
+          <a
+            href={project.brochure}
+            target="_blank"
+            rel="noopener"
+            data-cursor="hover"
+            className="group grid items-center gap-10 border border-white/10 p-6 transition-colors duration-500 hover:border-ember/50 sm:grid-cols-[auto_1fr] md:gap-16 md:p-10"
+          >
+            <img
+              src={project.brochure.replace('.pdf', '.webp')}
+              alt=""
+              loading="lazy"
+              decoding="async"
+              className="mx-auto w-44 transition-transform duration-700 ease-cine group-hover:-translate-y-1 md:w-56"
+            />
+            <div>
+              <h2 className="display text-[10vw] leading-none sm:text-[3.2rem]">{t.proyBrochure}</h2>
+              <p className="mt-4 max-w-md text-base leading-relaxed text-bone/75">{t.proyBrochureX}</p>
+              <span className="label mt-8 inline-flex min-h-[44px] items-center text-ember">
+                {t.proyBrochureVer} <span aria-hidden="true">&nbsp;→</span>
+              </span>
+            </div>
+          </a>
+        </section>
+      )}
+
       {/* Llamado a la accion: del proyecto al contacto. */}
       <section className="shell mt-24 md:mt-36">
         <Link
@@ -205,18 +259,35 @@ export default function ProjectDetail() {
         <span className="label">{t.nextProject}</span>
         <Link
           to={`/proyecto/${nextRaw.id}`}
-          className="group mt-6 block"
+          className="group mt-6 grid items-center gap-12 md:grid-cols-[1fr_auto] md:gap-16"
           data-cursor="hover"
         >
-          <div className="overflow-hidden">
-            <h2 className="display translate-y-0 text-[13vw] transition-transform duration-500 ease-cine group-hover:translate-x-3 group-focus-within:translate-x-3 sm:text-[10vw] md:text-[7vw] lg:text-[5rem]">
-              {next.name}
-            </h2>
+          <div className="min-w-0">
+            <div className="overflow-hidden">
+              <h2 className="display translate-y-0 text-[13vw] transition-transform duration-500 ease-cine group-hover:translate-x-3 group-focus-within:translate-x-3 sm:text-[10vw] md:text-[7vw] lg:text-[5rem]">
+                {next.name}
+              </h2>
+            </div>
+            <div className="mt-4 flex items-center gap-4">
+              <span className="label">{next.category}</span>
+              <span className="h-px w-10 bg-ember transition-[width] duration-500 group-hover:w-24" />
+              <span className="label text-ember">{t.viewProject} →</span>
+            </div>
           </div>
-          <div className="mt-4 flex items-center gap-4">
-            <span className="label">{next.category}</span>
-            <span className="h-px w-10 bg-ember transition-[width] duration-500 group-hover:w-24" />
-            <span className="label text-ember">{t.viewProject} →</span>
+
+          {/* El proximo proyecto, visto a traves del aro de particulas. El aro
+              mide 68% de su lienzo; la foto entra justo adentro. */}
+          <div className="relative mx-auto aspect-square w-[min(24rem,78vw)] md:w-[min(26rem,34vw)]">
+            <Particulas forma="anillo" className="absolute inset-0" />
+            <div className="absolute inset-[18%] overflow-hidden rounded-full">
+              <img
+                src={next.cover}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                className="img-bw h-full w-full object-cover opacity-80 transition-[transform,opacity] duration-700 ease-cine group-hover:scale-105 group-hover:opacity-100 motion-reduce:transition-none"
+              />
+            </div>
           </div>
         </Link>
       </section>
