@@ -21,10 +21,10 @@ export default {
       fontFamily: {
         // Grotesca suiza (referencia: Akzidenz / Helvetica). Inter Tight para
         // titulares y etiquetas, Inter para el texto corrido.
-        display: ['"Inter Tight"', 'Inter', 'Helvetica Neue', 'Arial', 'sans-serif'],
-        serif: ['"Inter Tight"', 'Inter', 'Helvetica Neue', 'Arial', 'sans-serif'],
-        sans: ['Inter', 'Helvetica Neue', 'Arial', 'sans-serif'],
-        mono: ['"Inter Tight"', 'Inter', 'Helvetica Neue', 'Arial', 'sans-serif'],
+        display: ['"Inter Tight Variable"', '"Inter Variable"', 'Helvetica Neue', 'Arial', 'sans-serif'],
+        serif: ['"Inter Tight Variable"', '"Inter Variable"', 'Helvetica Neue', 'Arial', 'sans-serif'],
+        sans: ['"Inter Variable"', 'Helvetica Neue', 'Arial', 'sans-serif'],
+        mono: ['"Inter Tight Variable"', '"Inter Variable"', 'Helvetica Neue', 'Arial', 'sans-serif'],
       },
       letterSpacing: {
         wide2: '0.2em',

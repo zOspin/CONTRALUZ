@@ -22,7 +22,8 @@ export default function usePageMeta({ title, description, path, image }) {
       image: document.head.querySelector('meta[property="og:image"]')?.content,
     };
 
-    const url = absoluta(path);
+    const pedido = new URLSearchParams(window.location.search).get('lang');
+    const url = absoluta(pedido ? `${path}?lang=${pedido}` : path);
     const img = image ? absoluta(image) : null;
     if (title) document.title = title;
     setMeta('meta[name="description"]', 'content', description);

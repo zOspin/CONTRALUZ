@@ -2,6 +2,8 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import '@fontsource-variable/inter';
+import '@fontsource-variable/inter-tight';
 import App from './App';
 import './index.css';
 
