@@ -153,7 +153,7 @@ export default function Navbar({ scrollTo, lenisRef }) {
           )}
 
           {/* Escritorio: secciones al centro como texto simple, idioma a la derecha. */}
-          <ul className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-10 md:flex">
+          <ul data-menu className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-10 md:flex">
             {LINKS.map((l) => {
               const actual = activa === l.id;
               return (

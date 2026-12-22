@@ -10,7 +10,6 @@ import Navbar from './components/Navbar';
 import ScrollProgress from './components/ScrollProgress';
 import PageTransition from './components/PageTransition';
 import SidePanel from './components/SidePanel';
-import Lux from './components/lux/Lux';
 import { LanguageProvider } from './context/LanguageContext';
 
 import Home from './pages/Home';
@@ -57,8 +56,8 @@ export default function App() {
           Navbar en el DOM para que su z-[70] quede por encima del header. */}
       <SidePanel />
 
-      {/* Lux: el asistente, abajo a la derecha (aparece despues de la intro). */}
-      <Lux />
+      {/* Lux (el asistente) esta en pausa: su codigo sigue en components/lux.
+          Para volver a mostrarlo, montar <Lux /> aqui. */}
 
       <PageTransition locationKey={location.pathname} />
 

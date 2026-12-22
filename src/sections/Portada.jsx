@@ -1,22 +1,36 @@
-import { lazy, Suspense, useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import gsap from 'gsap';
 import Logo from '../components/Logo';
 import { useReducedMotion } from '../hooks/useMedia';
 
-// El mapa (render de Blender + pines) va en su propio paquete.
-const MapaMundo = lazy(() => import('../components/MapaMundo'));
-
 /**
- * Portada: el mapa del mundo con los proyectos (MapaMundo, cargado aparte)
- * y el logo abajo a la izquierda, sobre el Pacifico (en PC no pisa Suramerica). Los pines responden tambien por
- * debajo del logo.
+ * Portada: el logo en el centro de la pantalla, adentro del eclipse. El
+ * eclipse (Eclipse.jsx) lo pone Home detras de esta seccion, porque al bajar
+ * viaja hasta Proyectos.
  *
  * El logo llega deslizandose desde la intro (`contraluz:intro-salida`); el
- * mapa entra cuando la intro termina (`contraluz:intro-fin`).
+ * eclipse se enciende cuando la intro termina (`contraluz:intro-fin`).
  */
 export default function Portada() {
   const root = useRef(null);
   const reduced = useReducedMotion();
+
+  // El logo no se sale del menu: mide lo mismo que de "Servicios" a "Cotizar",
+  // que cambia con el idioma. En movil el menu esta oculto y no lo limita.
+  useLayoutEffect(() => {
+    const menu = document.querySelector('[data-menu]');
+    const el = root.current;
+    if (!menu || !el) return;
+    const medir = () => {
+      const ancho = menu.offsetWidth;
+      if (ancho) el.style.setProperty('--ancho-menu', `${ancho}px`);
+      else el.style.removeProperty('--ancho-menu');
+    };
+    medir();
+    const ro = new ResizeObserver(medir);
+    ro.observe(menu);
+    return () => ro.disconnect();
+  }, []);
 
   useEffect(() => {
     const el = root.current;
@@ -24,7 +38,7 @@ export default function Portada() {
     const logo = el.querySelector('[data-portada-logo]');
     let logoListo = false;
     const ctx = gsap.context(() => {
-      gsap.set(['[data-portada]', logo], { opacity: 0, y: 24 });
+      gsap.set(logo, { opacity: 0, y: 24 });
     }, el);
 
     // El logo de la intro se desliza a su lugar: arranca con la posicion y
@@ -48,8 +62,7 @@ export default function Portada() {
       });
     const entrar = () =>
       ctx.add(() => {
-        const piezas = logoListo ? '[data-portada]' : [logo, ...el.querySelectorAll('[data-portada]')];
-        gsap.to(piezas, { opacity: 1, y: 0, duration: 1.6, stagger: 0.12, ease: 'expo.out' });
+        if (!logoListo) gsap.to(logo, { opacity: 1, y: 0, duration: 1.6, ease: 'expo.out' });
       });
     if (window.__introFin) entrar();
     else {
@@ -65,22 +78,12 @@ export default function Portada() {
 
   return (
     <section ref={root} id="inicio" aria-label="CONTRA/LUZ" className="relative">
-      <div className="relative flex h-[100svh] flex-col overflow-hidden pt-[var(--nav-h)]">
-        <div data-portada className="absolute inset-0">
-          <Suspense fallback={null}>
-            <MapaMundo principal />
-          </Suspense>
-        </div>
-
-        {/* El logo no bloquea el mapa: los puntos responden tambien por debajo. */}
-        <div className="shell pointer-events-none relative z-10 grid flex-1 grid-cols-1 content-start pt-8 lg:grid-cols-12 lg:content-end lg:pb-[13vh] lg:pt-0">
-          <div className="lg:col-span-5 lg:col-start-1">
-            <div
-              data-portada-logo
-              className="w-full max-w-[26rem] origin-center will-change-transform lg:max-w-[min(20rem,20vw)]"
-            >
-              <Logo adaptativo className="w-full" />
-            </div>
+      <div className="relative h-[100svh] overflow-hidden">
+        {/* Como mucho 1.5 radios del disco (36% del alto o 42% del ancho) y nunca
+            mas ancho que el menu. */}
+        <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center">
+          <div data-portada-logo className="w-[min(54svh,63%,var(--ancho-menu,100%))] origin-center will-change-transform">
+            <Logo adaptativo className="w-full" />
           </div>
         </div>
       </div>

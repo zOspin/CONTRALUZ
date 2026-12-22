@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
-import SectionHeading from '../components/SectionHeading';
-import Particulas from '../components/Particulas';
+import TituloEclipse from '../components/TituloEclipse';
 import { useReducedMotion, useCoarse } from '../hooks/useMedia';
 import { useLang, UI } from '../context/LanguageContext';
 import { EMAIL } from '../data/contacto';
@@ -38,7 +37,7 @@ export default function Studio() {
         duration: coarse ? 1.2 : 2.2,
         stagger: 0.16,
         ease: 'expo.out',
-        scrollTrigger: { trigger: el, start: 'top 82%', once: true },
+        scrollTrigger: { trigger: '[data-bio]', start: 'top 92%', once: true },
       });
 
       gsap.from('[data-principio]', {
@@ -73,16 +72,16 @@ export default function Studio() {
 
   return (
     <section ref={root} id="estudio" className="relative scroll-mt-24 py-24 md:py-36">
-      <div className="rule-grid" aria-hidden="true">
+      <div className="rule-grid eclipse-guias" aria-hidden="true">
         {[0, 1, 2, 3, 4].map((i) => (
           <span key={i} style={{ left: `${(i / 4) * 100}%` }} />
         ))}
       </div>
 
       <div className="shell relative z-10">
-        <SectionHeading title={t.studioTitle} />
+        <div className="grid grid-cols-1 gap-x-16 gap-y-14 lg:grid-cols-12">
+          <TituloEclipse title={t.studioTitle} className="lg:col-span-5" />
 
-        <div className="grid grid-cols-1 gap-x-16 gap-y-20 lg:grid-cols-12">
           <div className="lg:col-span-7">
             <div className="space-y-7">
               {BIO.map((paragraph, i) => (
@@ -99,27 +98,20 @@ export default function Studio() {
                 </p>
               ))}
             </div>
-          </div>
 
-          {/* Columna derecha: el eclipse (la luz que da nombre al estudio), la
-              cita que guia el nombre de la firma y la firma. */}
-          <div className="flex flex-col justify-between gap-14 lg:col-span-5 lg:pl-14">
-            <div className="mx-auto aspect-square w-full max-w-[20rem] sm:max-w-[24rem] lg:mx-0 lg:-mt-10">
-              <Particulas forma="anillo" />
-            </div>
-            <blockquote data-firma>
+            {/* La cita que guia el nombre de la firma. */}
+            <blockquote data-firma className="mt-16 max-w-xl border-l border-ember/40 pl-6">
               <p className="font-serif text-2xl leading-snug text-bone/90 md:text-3xl">
                 “{t.citaTexto}”
               </p>
               <footer className="label mt-5 text-ember">— {t.citaAutor}</footer>
             </blockquote>
-            <div data-firma className="border-l border-ember/40 pl-6">
+
+            <div data-firma className="mt-14">
               <span className="label">{t.signLabel}</span>
               <p className="mt-3 font-serif text-2xl text-bone/80">
                 Santiago Quintero Ospina
-                <span className="mt-1 block font-sans text-sm tracking-wide text-ember">
-                  {t.signRole}
-                </span>
+                <span className="mt-1 block font-sans text-sm tracking-wide text-ember">{t.signRole}</span>
               </p>
             </div>
           </div>

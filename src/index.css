@@ -193,6 +193,10 @@
   .img-bw {
     filter: grayscale(100%) contrast(1.08) brightness(0.92);
   }
+  /* Galeria de proyectos: fotos pequenas, piden blancos limpios y negros hondos. */
+  .img-bw-viva {
+    filter: grayscale(100%) contrast(1.08) brightness(1.01);
+  }
 
   /* Texto que se revela con máscara: el contenedor recorta, el hijo entra. */
   .mask-line {
@@ -423,4 +427,172 @@
   .cursor-none-fine * {
     cursor: auto !important;
   }
+}
+
+/* ==========================================================================
+   TITULOS DENTRO DEL ECLIPSE (TituloEclipse.jsx + Eclipse.jsx)
+   El titulo y los filtros aparecen cuando llega el disco. Sin el eclipse,
+   --llegada no existe y se ven normales.
+   ========================================================================== */
+.eclipse-titulo {
+  opacity: var(--llegada, 1);
+  transform: scale(calc(0.88 + 0.12 * var(--llegada, 1)));
+}
+.eclipse-filtros {
+  opacity: var(--llegada, 1);
+  transform: translateY(calc((1 - var(--llegada, 1)) * 22px));
+}
+/* Las lineas guia empiezan debajo del disco, para no cruzarlo. */
+.eclipse-guias {
+  top: calc(min(19rem, 56vw, 42svh) + 8rem);
+}
+@media (min-width: 768px) {
+  .eclipse-guias {
+    top: calc(min(19rem, 56vw, 42svh) + 11rem);
+  }
+}
+/* Con el teclado se puede llegar antes que el disco: que se vean. */
+.eclipse-filtros:focus-within {
+  opacity: 1;
+}
+
+/* ==========================================================================
+   FOTO DENTRO DE LA ESFERA DE PUNTOS (FotoEsfera.jsx)
+   El borde de la foto se deshace en negro: lo rodean los puntos.
+   ========================================================================== */
+.foto-esfera {
+  -webkit-mask-image: radial-gradient(circle closest-side, #000 48%, rgba(0, 0, 0, 0.5) 72%, transparent 96%);
+  mask-image: radial-gradient(circle closest-side, #000 48%, rgba(0, 0, 0, 0.5) 72%, transparent 96%);
+}
+
+/* ==========================================================================
+   FORMULARIO DE COTIZAR (Contact.jsx)
+   Un panel oscuro iluminado a contraluz: la luz entra por el borde, del lado
+   del eclipse, y sigue al cursor. Las casillas son pequenos eclipses.
+   ========================================================================== */
+@property --luz-x {
+  syntax: '<length-percentage>';
+  inherits: true;
+  initial-value: 100%;
+}
+@property --luz-y {
+  syntax: '<length-percentage>';
+  inherits: true;
+  initial-value: 0%;
+}
+.panel-luz {
+  position: relative;
+  isolation: isolate;
+  background: rgba(13, 13, 13, 0.82);
+  transition: --luz-x 0.5s ease-out, --luz-y 0.5s ease-out;
+}
+@media (min-width: 1024px) {
+  .panel-luz {
+    --luz-y: 38%;
+  }
+}
+.panel-luz::before,
+.panel-luz::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.panel-luz::before {
+  background: radial-gradient(circle 34rem at var(--luz-x) var(--luz-y), rgba(236, 236, 236, 0.085), transparent 70%);
+}
+.panel-luz::after {
+  padding: 1px;
+  background:
+    radial-gradient(circle 24rem at var(--luz-x) var(--luz-y), rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.25) 45%, transparent 75%),
+    rgba(255, 255, 255, 0.1);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+
+/* La linea del campo activo se enciende de izquierda a derecha. */
+.campo {
+  position: relative;
+}
+.campo::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 1px;
+  background: #fff;
+  box-shadow: 0 0 12px rgba(255, 255, 255, 0.7);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.campo:focus-within::after {
+  transform: scaleX(1);
+}
+.campo .label {
+  transition: color 0.3s;
+}
+.campo:focus-within .label {
+  color: #fff;
+}
+/* El autocompletado del navegador pinta los campos de claro. */
+.campo input:-webkit-autofill {
+  -webkit-text-fill-color: #ececec;
+  caret-color: #ececec;
+  transition: background-color 99999s;
+}
+
+.servicio {
+  transition: border-color 0.4s, background-color 0.4s;
+}
+.servicio:hover {
+  border-color: rgba(255, 255, 255, 0.28);
+}
+.servicio:has(input[name='servicio']:checked) {
+  border-color: rgba(255, 255, 255, 0.45);
+  background-color: rgba(255, 255, 255, 0.045);
+}
+.eclipse-casilla {
+  position: relative;
+  transition: border-color 0.4s;
+}
+.eclipse-casilla::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: 9999px;
+  background: #000;
+  box-shadow:
+    0 0 0 1.5px #fff,
+    -3px -2px 10px 2px rgba(255, 255, 255, 0.85),
+    -5px -3px 22px 5px rgba(255, 255, 255, 0.35);
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity 0.4s, transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.eclipse-casilla::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  height: 6px;
+  width: 6px;
+  border-radius: 9999px;
+  background: #fff;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+.peer:checked ~ .eclipse-casilla::before,
+.peer:checked ~ .eclipse-casilla::after {
+  opacity: 1;
+  transform: none;
+}
+
+.boton-luz {
+  transition: box-shadow 0.5s, background-color 0.4s;
+}
+.boton-luz:hover:not(:disabled) {
+  box-shadow: 0 0 34px rgba(255, 255, 255, 0.35);
 }

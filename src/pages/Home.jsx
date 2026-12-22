@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import Eclipse from '../components/Eclipse';
 import Portada from '../sections/Portada';
 import Projects from '../sections/Projects';
 import Services from '../sections/Services';
@@ -8,7 +9,7 @@ import Studio from '../sections/Studio';
 import Contact from '../sections/Contact';
 
 /**
- * Home: portada (mapa del mundo + logo) + proyectos (galeria) + servicios
+ * Home: portada (eclipse + logo) + proyectos (galeria) + servicios
  * + nosotros + contacto.
  * El scroll a hashes usa Lenis cuando esta disponible.
  */
@@ -23,8 +24,8 @@ export default function Home({ lenisRef, scrollTo }) {
     }
   }, []);
 
-  // Sin #seccion, la portada arranca arriba y ahi la deja la intro: el mapa
-  // del mundo con el logo abajo a la izquierda.
+  // Sin #seccion, la portada arranca arriba y ahi la deja la intro: el
+  // eclipse con el logo adentro.
   useEffect(() => {
     if (location.hash) return;
     const arriba = () => {
@@ -68,11 +69,16 @@ export default function Home({ lenisRef, scrollTo }) {
       {/* Titulo de la pagina para lectores de pantalla y buscadores: la
           portada visual es el recorrido, que no tiene un h1 propio. */}
       <h1 className="sr-only">CONTRA/LUZ — Arquitectura al descubierto</h1>
-      <Portada />
-      <Projects />
-      <Services />
-      <Studio />
-      <Contact />
+      {/* El eclipse va detras de todas: baja con el scroll del logo al titulo de
+          cada seccion. */}
+      <div className="relative">
+        <Eclipse className="pointer-events-none absolute left-0 top-0 h-[100svh] w-full will-change-transform" />
+        <Portada />
+        <Projects />
+        <Services />
+        <Studio />
+        <Contact />
+      </div>
     </>
   );
 }

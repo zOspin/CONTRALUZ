@@ -7,6 +7,10 @@ import { useReducedMotion } from '../hooks/useMedia';
  *   forma="anillo"  Un eclipse: un aro fino que se deshace en polvo de luz y
  *                   vuelve a cerrarse, con un halo que se escapa hacia afuera.
  *
+ *   forma="esfera"  Una esfera de puntos que gira sobre su eje, mas densa en
+ *                   los polos. El centro queda casi limpio (ahi va la foto,
+ *                   FotoEsfera.jsx) y se enciende del lado del cursor.
+ *
  * Color bone sobre el negro de la web. Solo se anima mientras esta en
  * pantalla; con prefers-reduced-motion queda un cuadro quieto (el aro cerrado
  * con su halo). Ocupa todo su contenedor.
@@ -90,6 +94,57 @@ function pintarAnillo(ctx, w, h, ps, t) {
   }
 }
 
+function crearEsfera(n) {
+  const r = azar(11);
+  return Array.from({ length: n }, () => {
+    const y = (r() < 0.5 ? -1 : 1) * (1 - r() ** 1.35);
+    return {
+      y,
+      a: r() * TAU,
+      ancho: Math.sqrt(1 - y * y),
+      radio: 1 + gauss(r) * 0.012 + (r() < 0.1 ? Math.abs(gauss(r)) * 0.075 : 0), // unos pocos se escapan
+      fase: r() * TAU,
+      brillo: 0.3 + r() * 0.7,
+      tam: r() < 0.08 ? 1.7 : 1,
+    };
+  });
+}
+
+// El centro de la esfera, casi vacio; de ahi al borde aparecen los puntos.
+const LIMPIO = 0.6;
+
+function pintarEsfera(ctx, w, h, ps, t, luz) {
+  const cx = w / 2;
+  const cy = h / 2;
+  const R = Math.min(w, h) * 0.403; // el lienzo mide 1.24 veces la esfera
+  const punto = Math.max(1, R / 190);
+  const inclina = 0.3 + Math.sin(t * 0.23) * 0.08 + luz.y * 0.22 * luz.f;
+  const co = Math.cos(inclina);
+  const si = Math.sin(inclina);
+  const giro = t * 0.16 + luz.x * 0.3 * luz.f;
+
+  ctx.fillStyle = `rgb(${COLOR})`;
+  for (const p of ps) {
+    const a = p.a + giro;
+    const rr = p.radio + Math.sin(t * 0.9 + p.fase) * 0.008;
+    const x = Math.cos(a) * p.ancho * rr;
+    const z0 = Math.sin(a) * p.ancho * rr;
+    const y = p.y * rr * co - z0 * si;
+    const z = p.y * rr * si + z0 * co;
+    const lejos = Math.hypot(x, y);
+    const borde = suave(Math.min(1, Math.max(0, (lejos - LIMPIO) / (0.94 - LIMPIO))));
+    // Los de atras, tapados por la foto; los de adelante apenas la rozan.
+    const base = z > 0 ? 0.1 + 0.9 * borde : borde * 0.75;
+    const lado = 1 + (0.75 * (x * luz.x + y * luz.y) - 0.1) * luz.f;
+    const alfa = p.brillo * base * lado;
+    if (alfa < 0.03) continue;
+    ctx.globalAlpha = Math.min(1, alfa);
+    const s = punto * p.tam * (1 + z * 0.18);
+    ctx.fillRect(cx + x * R, cy + y * R, s, s);
+  }
+  ctx.globalAlpha = 1;
+}
+
 export default function Particulas({ forma = 'anillo', className = '', cantidad }) {
   const lienzo = useRef(null);
   const reducido = useReducedMotion();
@@ -101,7 +156,11 @@ export default function Particulas({ forma = 'anillo', className = '', cantidad 
 
     const movil = window.matchMedia('(max-width: 767px)').matches;
     const n = cantidad ?? (movil ? 2200 : 4200);
-    const ps = crearAnillo(n);
+    const esfera = forma === 'esfera';
+    const ps = esfera ? crearEsfera(cantidad ?? (movil ? 3600 : 6500)) : crearAnillo(n);
+    // Direccion del cursor (x, y) y cuanto pesa (f): 0 sin mouse.
+    const luz = { x: 0, y: 0, f: 0 };
+    let puntero = null;
     let w = 0;
     let h = 0;
     let raf = 0;
@@ -120,10 +179,31 @@ export default function Particulas({ forma = 'anillo', className = '', cantidad 
 
     const pintar = (t) => {
       ctx.clearRect(0, 0, w, h);
-      pintarAnillo(ctx, w, h, ps, t);
+      if (esfera) pintarEsfera(ctx, w, h, ps, t, luz);
+      else pintarAnillo(ctx, w, h, ps, t);
     };
 
+    // La luz persigue al cursor con suavidad.
+    const seguir = () => {
+      let x = 0;
+      let y = 0;
+      if (puntero) {
+        const c = canvas.getBoundingClientRect();
+        x = puntero.x - c.left - c.width / 2;
+        y = puntero.y - c.top - c.height / 2;
+        const d = Math.max(Math.hypot(x, y), c.width * 0.3);
+        x /= d;
+        y /= d;
+      }
+      luz.x += (x - luz.x) * 0.05;
+      luz.y += (y - luz.y) * 0.05;
+      luz.f += ((puntero ? 1 : 0) - luz.f) * 0.05;
+    };
+    const mover = (e) => (puntero = e.pointerType === 'mouse' ? { x: e.clientX, y: e.clientY } : null);
+    const salir = () => (puntero = null);
+
     const cuadro = (ahora) => {
+      if (esfera) seguir();
       pintar((ahora - t0) / 1000);
       raf = visible ? requestAnimationFrame(cuadro) : 0;
     };
@@ -158,11 +238,17 @@ export default function Particulas({ forma = 'anillo', className = '', cantidad 
     );
     tPausa = performance.now();
     io.observe(canvas);
+    if (esfera) {
+      window.addEventListener('pointermove', mover, { passive: true });
+      document.documentElement.addEventListener('mouseleave', salir);
+    }
 
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
       io.disconnect();
+      window.removeEventListener('pointermove', mover);
+      document.documentElement.removeEventListener('mouseleave', salir);
     };
   }, [forma, cantidad, reducido]);
 

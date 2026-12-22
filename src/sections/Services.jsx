@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
-import SectionHeading from '../components/SectionHeading';
+import TituloEclipse from '../components/TituloEclipse';
 import { useReducedMotion, useCoarse } from '../hooks/useMedia';
 import { useLang, UI } from '../context/LanguageContext';
 
@@ -28,7 +28,7 @@ export default function Services() {
         duration: coarse ? 1.1 : 2,
         stagger: 0.1,
         ease: 'expo.out',
-        scrollTrigger: { trigger: el, start: 'top 82%', once: true },
+        scrollTrigger: { trigger: '[data-servicio]', start: 'top 92%', once: true },
       });
     }, root);
 
@@ -36,16 +36,16 @@ export default function Services() {
   }, [reduced, coarse]);
 
   return (
-    // Sin scroll-mt: al llegar desde el menu, el mapa de arriba ya no asoma.
+    // Sin scroll-mt: al llegar desde el menu, la seccion de arriba ya no asoma.
     <section ref={root} id="servicios" className="relative py-24 md:py-36">
-      <div className="rule-grid" aria-hidden="true">
+      <div className="rule-grid eclipse-guias" aria-hidden="true">
         {[0, 1, 2, 3, 4].map((i) => (
           <span key={i} style={{ left: `${(i / 4) * 100}%` }} />
         ))}
       </div>
 
       <div className="shell relative z-10">
-        <SectionHeading title={t.services} subtitle={t.procSub} />
+        <TituloEclipse title={t.services} lado="derecha" className="mb-14 md:mb-16" />
 
         <ul className="grid grid-cols-1 gap-x-10 gap-y-12 sm:grid-cols-2 lg:grid-cols-5">
           {SERVICIOS.map((s) => (
