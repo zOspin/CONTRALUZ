@@ -98,14 +98,20 @@ export default function Destacados() {
 
   const actual = localizeProject(DESTACADOS[activo], lang);
 
+  // Llena la pantalla justa: el disco y las tarjetas se reparten `--libre`, el alto
+  // que queda sin los margenes ni los controles. El minimo es para celulares acostados.
   return (
-    <section ref={root} id="destacados" className="vista relative overflow-x-clip pb-10 pt-24">
+    <section
+      ref={root}
+      id="destacados"
+      className="vista relative overflow-x-clip pb-8 pt-[5.5rem] [--libre:calc(100svh-15rem)]"
+    >
       <div className="shell relative z-10 flex flex-1 flex-col">
-        <TituloEclipse title={t.featuredTitle} lado="centro" diametro="min(15rem,52vw,29svh)" />
+        <TituloEclipse title={t.featuredTitle} lado="centro" diametro="max(7rem,min(19rem,52vw,var(--libre)*0.38))" />
 
-        <div data-carrusel className="relative my-auto pt-10" role="group" aria-roledescription="carousel" aria-label={t.featuredTitle}>
+        <div data-carrusel className="relative my-auto pt-8" role="group" aria-roledescription="carousel" aria-label={t.featuredTitle}>
           <ul
-            className="relative mx-auto aspect-[4/3] w-[min(34rem,68vw,60svh)] [perspective:1400px]"
+            className="relative mx-auto aspect-[4/3] w-[max(13rem,min(44rem,68vw,var(--libre)*0.8))] lg:w-[max(13rem,min(44rem,38vw,var(--libre)*0.8))] [perspective:1400px]"
             onTouchStart={alTocar}
             onTouchEnd={alSoltar}
           >
@@ -136,7 +142,7 @@ export default function Destacados() {
                     <SmartImage
                       base={p.cover}
                       alt={p.alt}
-                      sizes="(min-width: 768px) 34rem, 70vw"
+                      sizes="(min-width: 1024px) 38vw, 68vw"
                       draggable="false"
                       className="img-bw-viva h-full w-full object-cover transition-[filter] duration-1000 ease-cine group-hover:grayscale-0"
                     />
