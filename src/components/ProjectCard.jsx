@@ -4,63 +4,64 @@ import { useLang, UI } from '../context/LanguageContext';
 import { localizeProject } from '../data/projects';
 
 /**
- * Tarjeta de proyecto para la grilla asimetrica.
- * 'third' se trata como 'half' por compatibilidad.
+ * Tarjeta del mosaico: la foto lo es todo. El nombre va sobre ella, abajo, y al
+ * pasar el cursor sube un poco para dejar ver la categoria y el ano.
+ * Con `foto` (1, 2, 3...) muestra esa foto de la galeria, limpia: el nombre
+ * solo aparece al pasar el cursor.
  */
-export default function ProjectCard({ project, aspect = 'aspect-[4/3]', compacto = false }) {
+export default function ProjectCard({ project, foto = 0, aspect = 'aspect-[4/5]' }) {
   const { lang } = useLang();
   const t = UI[lang];
   const p = localizeProject(project, lang);
 
-  const spanClass =
-    {
-      full: 'md:col-span-2',
-      half: 'md:col-span-1',
-      third: 'md:col-span-1',
-    }[project.span] ?? 'md:col-span-1';
+  const alPasar = foto
+    ? 'opacity-0 transition-opacity duration-500 group-focus-within:opacity-100 [@media(hover:hover)]:group-hover:opacity-100'
+    : '';
 
   return (
-    <article className={`group ${spanClass}`}>
+    <article className="group">
       <Link
         to={`/proyecto/${project.id}`}
-        className="block rounded-[2px] focus-visible:outline-ember"
-        aria-label={`${p.name}, ${p.year}, ${p.category}`}
+        className="relative isolate block overflow-hidden rounded-2xl focus-visible:outline-ember"
+        aria-label={foto ? `${p.name} — ${t.vista} ${foto}` : `${p.name}, ${p.year}, ${p.category}`}
         data-cursor="hover"
       >
-        <div className="relative overflow-hidden">
-          <ProjectImage
-            src={p.cover}
-            alt={p.alt}
-            aspect={aspect}
-            priority={false}
-            parallax
-          />
+        <ProjectImage
+          src={foto ? p.gallery[foto - 1] : p.cover}
+          alt={foto ? '' : p.alt}
+          aspect={aspect}
+          priority={false}
+          parallax
+          viva
+          sizes="(min-width: 1280px) 19vw, (min-width: 1024px) 24vw, (min-width: 768px) 32vw, 46vw"
+        />
 
-          <span className="label absolute left-5 top-5 z-10 text-bone/70">
-            {String(p.index).padStart(2, '0')}
+        {/* Base oscura solo detras del nombre: el resto de la foto queda limpio */}
+        <span
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-x-0 bottom-0 z-10 h-24 bg-gradient-to-t from-void/75 via-void/30 to-transparent md:h-28 ${alPasar}`}
+        />
+
+        {project.video && !foto && (
+          <span className="label absolute right-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-full bg-void/55 px-2.5 py-1.5 text-[10px] text-bone md:right-4 md:top-4">
+            <svg viewBox="0 0 8 10" className="h-2 w-auto fill-current" aria-hidden="true">
+              <path d="M0 0l8 5-8 5z" />
+            </svg>
+            {t.proyVideo}
           </span>
-        </div>
+        )}
 
-        <div className="mt-5 flex items-start justify-between gap-4">
-          <h3 className="mask-line">
-            <span
-              className={`display translate-y-0 text-[7vw] transition-transform duration-500 ease-cine group-hover:translate-y-[-0.15em] group-focus-within:translate-y-[-0.15em] ${
-                compacto ? 'sm:text-[3.6vw] lg:text-[1.9rem]' : 'sm:text-[5vw] md:text-[3.2vw] lg:text-[2.4rem]'
-              }`}
-            >
-              {p.name}
-            </span>
+        <div className={`absolute inset-x-0 bottom-0 z-10 p-3.5 md:p-4 ${alPasar}`}>
+          <h3 className="display [text-shadow:0_1px_14px_rgba(10,10,10,0.65)] text-[4.8vw] leading-[1.1] transition-transform duration-500 ease-cine group-focus-within:-translate-y-6 sm:text-[3.4vw] md:text-[1.3rem] [@media(hover:hover)]:group-hover:-translate-y-6">
+            {p.name}
           </h3>
-
-          <span className="label shrink-0 pt-2 tabular-nums">{p.year}</span>
-        </div>
-
-        <div className="mt-2 flex items-center gap-3">
-          <span className="label">{p.category}</span>
-          <span className="h-px w-6 bg-white/20" />
-          <span className="label text-ember opacity-0 transition-opacity duration-500 group-hover:opacity-100 group-focus-within:opacity-100 focus-within:opacity-100">
-            {t.viewProject}
-          </span>
+          <p
+            aria-hidden="true"
+            className="label absolute inset-x-3.5 bottom-3.5 flex justify-between gap-3 text-bone/80 opacity-0 transition-opacity duration-500 group-focus-within:opacity-100 md:inset-x-4 md:bottom-4 [@media(hover:hover)]:group-hover:opacity-100"
+          >
+            <span>{p.category}</span>
+            <span className="tabular-nums">{p.year}</span>
+          </p>
         </div>
       </Link>
     </article>

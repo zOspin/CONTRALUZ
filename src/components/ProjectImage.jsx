@@ -21,6 +21,8 @@ export default function ProjectImage({
   hoverZoom = true,
   aspect = 'aspect-[4/3]',
   color = false,
+  viva = false, // blanco y negro luminoso y sin velo oscuro (galeria)
+  sizes,
 }) {
   const root = useRef(null);
   const img = useRef(null);
@@ -78,12 +80,13 @@ export default function ProjectImage({
         data-parallax
         base={src}
         alt={alt}
+        sizes={sizes}
         eager={priority}
         onError={() => setFailed(true)}
         className={`h-[114%] w-full -translate-y-[6%] object-cover ${
           color
             ? ''
-            : 'img-bw transition-[filter] duration-1000 ease-cine group-hover:grayscale-0'
+            : `${viva ? 'img-bw-viva' : 'img-bw'} transition-[filter] duration-1000 ease-cine group-hover:grayscale-0`
         }`}
       />
 
@@ -111,10 +114,12 @@ export default function ProjectImage({
       )}
 
       {/* Degradado inferior suave: da base al numero sin apagar la foto */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-void/45 via-transparent to-transparent"
-      />
+      {!viva && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-void/45 via-transparent to-transparent"
+        />
+      )}
     </figure>
   );
 }
