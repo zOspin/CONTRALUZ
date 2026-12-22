@@ -53,7 +53,7 @@ export function crearHerramientas({ navigate, setLang }) {
     }
     const el = document.getElementById(id);
     if (!el) return;
-    if (window.__lenis) window.__lenis.scrollTo(el, { duration: 1.6, offset: -10 });
+    if (window.__lenis) window.__lenis.scrollTo(el, { duration: 1.6, offset: 0 });
     else el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
@@ -73,11 +73,11 @@ export function crearHerramientas({ navigate, setLang }) {
       return `Abierto el proyecto ${p.name}.`;
     },
 
-    // servicio: diseno | render | social; tipo: interior | residencial |
+    // servicio: diseno | render | supervision | social; tipo: interior | residencial |
     // comercial | exterior; metros: numero aproximado (solo diseno).
     cotizar: ({ servicio, tipo, metros } = {}) => {
       const s = sinAcentos(servicio);
-      const servicioOk = ['diseno', 'render', 'social'].includes(s) ? s : 'diseno';
+      const servicioOk = ['diseno', 'render', 'supervision', 'social'].includes(s) ? s : 'diseno';
       const detalle = {
         servicio: servicioOk,
         tipo: tipo ? sinAcentos(tipo) : null,

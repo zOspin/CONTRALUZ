@@ -13,7 +13,7 @@
 CONTRA/LUZ presenta el trabajo de un estudio de arquitectura bajo un concepto simple: *arquitectura moldeada por la luz*. El sitio:
 
 - **Abre con un eclipse** (WebGL) que sigue la luz del cursor y, al bajar, viaja de sección en sección con el título de cada una.
-- **Muestra 15 proyectos** en una galería en columnas, con página de detalle, visor de imágenes a pantalla completa y videos en tres de ellos.
+- **Muestra 14 proyectos** en una galería en columnas, con página de detalle, visor de imágenes a pantalla completa y videos en tres de ellos.
 - **Habla 8 idiomas** (español, inglés, francés, alemán, portugués, italiano, chino y japonés), con detección automática del idioma del navegador.
 - **Cuida el rendimiento**: imágenes en WebP con versiones de 960 px, carga diferida y animaciones solo sobre `transform` y `opacity`.
 - **Es accesible**: HTML semántico, textos alternativos, foco visible y respeto por `prefers-reduced-motion`.
@@ -88,8 +88,8 @@ npm run dev                # abre Remotion Studio
 CONTRALUZ/
 ├── src/
 │   ├── pages/        Home, ProjectDetail, NotFound
-│   ├── sections/     Portada, Projects, Services, Studio, Contact
-│   ├── components/   Eclipse (WebGL), FotoEsfera, VideoProyecto, Lightbox, Preloader, Cursor...
+│   ├── sections/     Portada, Destacados, Projects, Services, Studio, Contact
+│   ├── components/   Eclipse (WebGL), obra/ (el edificio de la portada), FotoEsfera, VideoProyecto, Lightbox, Preloader, Cursor...
 │   ├── data/         projects.js, tablero.js, contacto.js, sitio.js
 │   ├── context/      LanguageContext y traducciones (8 idiomas)
 │   └── hooks/        useLenis, useAnimations, useMedia, usePageMeta
@@ -110,7 +110,7 @@ Los renders en máxima resolución no van al repositorio: se guardan en `materia
 | Quiero cambiar... | Archivo |
 |---|---|
 | Proyectos (textos, fotos, ubicación) | `src/data/projects.js` (y `proyectosIdiomas.js` para los demás idiomas) |
-| Orden de las fotos de la galería | `src/data/tablero.js` |
+| Orden y forma de las portadas de la galería | `src/data/tablero.js` |
 | Datos de contacto y redes | `src/data/contacto.js` |
 | Colores y tipografías | `tailwind.config.js` y `src/index.css` |
 | Textos de las secciones | `src/context/LanguageContext.jsx` y `traducciones.js` |

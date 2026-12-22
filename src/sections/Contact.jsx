@@ -6,7 +6,7 @@ import { useReducedMotion, useCoarse } from '../hooks/useMedia';
 import { useLang, UI } from '../context/LanguageContext';
 import { EMAIL, FORMULARIO } from '../data/contacto';
 import InstagramLink from '../components/InstagramLink';
-import Logo from '../components/Logo';
+import WhatsAppLink from '../components/WhatsAppLink';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -27,7 +27,11 @@ const rangoDe = (metros, tipo) => {
   const i = TOPES.findIndex((tope) => metros <= tope);
   return tipo === 2 ? Math.max(0, i - 3) : i;
 };
-const SERVICIO_LUX = { diseno: 0, render: 1, social: 2 };
+// Lo que se puede cotizar: los de la seccion Servicios y, al final, el aporte social.
+const cotizables = (t) => [...t.servicios.map((s) => s.title), t.aporteSocial];
+const NINGUNO = [false, false, false, false];
+
+const SERVICIO_LUX = { diseno: 0, render: 1, supervision: 2, social: 3 };
 const TIPOS_LUX = [
   ['interior', 'residencial', 'comercial'],
   ['interior', 'residencial', 'comercial', 'exterior'],
@@ -116,7 +120,7 @@ export default function Contact() {
   const [error, setError] = useState('');
   const [fallo, setFallo] = useState(false);
   const [enviando, setEnviando] = useState(false);
-  const [abiertos, setAbiertos] = useState([false, false, false]);
+  const [abiertos, setAbiertos] = useState(NINGUNO);
   // Tipos de diseno marcados (interior, residencial, comercial): abren su area.
   const [disenos, setDisenos] = useState([false, false, false]);
   const reduced = useReducedMotion();
@@ -146,20 +150,6 @@ export default function Contact() {
         ease: 'expo.out',
         scrollTrigger: { trigger: '[data-directo]', start: 'top 80%', once: true },
       });
-
-      // Logo de fondo en profundidad: sube mas lento que el scroll y se
-      // acerca un poco, como un plano lejano (solo transform y opacity).
-      gsap.fromTo(
-        '[data-logo-fondo]',
-        { yPercent: 35, scale: 0.94, opacity: 0 },
-        {
-          yPercent: 0,
-          scale: 1,
-          opacity: 1,
-          ease: 'none',
-          scrollTrigger: { trigger: el, start: 'top bottom', end: 'bottom bottom', scrub: true },
-        }
-      );
     }, root);
 
     return () => ctx.revert();
@@ -227,7 +217,7 @@ export default function Contact() {
     const email = v('email');
     const message = v('message');
     // El correo va siempre en espanol, sin importar el idioma de la pagina.
-    // Cada servicio con sus opciones entre parentesis: "Renderizado (Exterior)".
+    // Cada servicio con sus opciones entre parentesis: "Visualización arquitectónica (Exterior)".
     const servicios = [...form.querySelectorAll('input[name=servicio]:checked')].map((c) => {
       const i = Number(c.value);
       // Los disenos llevan su area si la eligieron: "Diseño interior: 11–20 m²".
@@ -237,7 +227,7 @@ export default function Contact() {
         const area = i === 0 && form.querySelector(`input[name=area${k}]:checked`);
         return area ? `${nombre}: ${AREAS_DISENO[k][Number(area.value)]}` : nombre;
       });
-      return subs.length ? `${UI.es.services3[i]} (${subs.join(', ')})` : UI.es.services3[i];
+      return subs.length ? `${cotizables(UI.es)[i]} (${subs.join(', ')})` : cotizables(UI.es)[i];
     });
     setFallo(false);
 
@@ -274,7 +264,7 @@ export default function Contact() {
       if (!res.ok || String(data.success) !== 'true') throw new Error(data.message || res.status);
       setSent(true);
       form.reset();
-      setAbiertos([false, false, false]);
+      setAbiertos(NINGUNO);
       setDisenos([false, false, false]);
     } catch {
       setFallo(true);
@@ -284,244 +274,248 @@ export default function Contact() {
   };
 
   return (
-    <section ref={root} id="contacto" className="relative scroll-mt-24 overflow-hidden pt-24 md:pt-36 lg:scroll-mt-16 lg:pt-16">
-      {/* Logo grande al fondo, detras del contenido (antes en el footer). */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-28 z-0 flex justify-center px-6 md:bottom-16 md:px-10 lg:px-16"
-      >
-        <div data-logo-fondo className="w-full max-w-[1400px]">
-          <Logo alt="" className="w-full opacity-[0.07]" />
-        </div>
-      </div>
-
+    <section ref={root} id="contacto" className="relative overflow-hidden">
       <div className="shell relative z-10">
-        {/* En pantallas grandes el formulario ocupa el espacio al lado del eclipse. */}
-        <div className="grid grid-cols-1 gap-x-16 gap-y-14 lg:grid-cols-12">
-          <TituloEclipse title={t.contactTitle} lado="derecha" className="lg:order-2 lg:col-span-5 lg:pt-28" />
+        {/* Vista 1: en pantallas grandes el formulario va al lado del eclipse. */}
+        <div className="vista pb-10 pt-24 lg:pb-8">
+          <div className="my-auto grid grid-cols-1 gap-x-16 gap-y-14 lg:grid-cols-12">
+            <TituloEclipse title={t.contactTitle} lado="derecha" className="lg:order-2 lg:col-span-5 lg:self-center" />
 
-          <form
-            data-contact-reveal
-            onSubmit={onSubmit}
-            onChange={limpiarAviso}
-            onPointerMove={alumbrar}
-            onPointerLeave={apagar}
-            className="panel-luz space-y-10 rounded-3xl px-5 py-8 sm:p-10 lg:order-1 lg:col-span-7"
-            noValidate
-          >
-            <div className="grid gap-x-10 gap-y-10 md:grid-cols-2">
-            <div className="campo">
-              <label htmlFor="nombre" className="label">
-                {t.nameLabel}
-              </label>
-              <input
-                id="nombre"
-                name="name"
-                type="text"
-                required
-                maxLength={80}
-                autoComplete="name"
-                placeholder={t.namePh}
-                aria-describedby="contacto-error"
-                className={CAMPO}
-              />
-            </div>
-
-            <div className="campo">
-              <label htmlFor="email" className="label">
-                {t.emailLabel}
-              </label>
-              <input
-                id="email"
-                name="email"
-                type="email"
-                required
-                maxLength={120}
-                autoComplete="email"
-                placeholder={t.emailPh}
-                aria-describedby="contacto-error"
-                className={CAMPO}
-              />
-            </div>
-
-            </div>
-
-            {/* Servicio: casillas nativas (teclado y lectores de pantalla) en un
-                recuadro; se pueden marcar varias y es opcional. Al marcarla, el
-                circulo se vuelve un eclipse y la fila se ilumina. */}
-            <fieldset>
-              <legend className="label">{t.serviceLabel}</legend>
-              <div className="mt-4 space-y-2.5">
-                {t.services3.map((s, i) => (
-                  <div key={i} className="servicio flex min-h-[60px] flex-wrap items-center gap-x-6 gap-y-3 rounded-2xl border border-white/10 px-5 py-2.5">
-                    <label
-                      className="group flex min-h-[40px] shrink-0 cursor-pointer sm:min-w-[14.5rem] items-center gap-4 text-bone/80 transition-colors hover:text-bone"
-                      data-cursor="hover"
-                    >
-                      <input
-                        type="checkbox"
-                        name="servicio"
-                        value={i}
-                        // Controlada: form.reset() no avisa a React y la casilla
-                        // quedaria desincronizada de su despliegue.
-                        checked={abiertos[i]}
-                        onChange={(e) => {
-                          const marcado = e.target.checked;
-                          setAbiertos((a) => a.map((v, k) => (k === i ? marcado : v)));
-                          // Al cerrar Diseno se cierran tambien sus areas.
-                          if (i === 0 && !marcado) setDisenos([false, false, false]);
-                        }}
-                        className="peer sr-only"
-                      />
-                      <span
-                        aria-hidden="true"
-                        className="eclipse-casilla h-6 w-6 shrink-0 rounded-full border border-bone/40 group-hover:border-bone peer-focus-visible:outline peer-focus-visible:outline-1 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-ember"
-                      />
-                      <span className="text-lg peer-checked:text-bone">{s}</span>
-                    </label>
-                    {t.subServices[i] && (
-                      <Despliegue
-                        abierto={abiertos[i]}
-                        opciones={t.subServices[i]}
-                        name={`sub${i}`}
-                        etiqueta={s}
-                        reduced={reduced}
-                        onCambio={
-                          i === 0
-                            ? (k, marcado) => setDisenos((d) => d.map((v, m) => (m === k ? marcado : v)))
-                            : undefined
-                        }
-                      />
-                    )}
-                    {/* Una linea de area por cada tipo de diseno marcado. */}
-                    {i === 0 &&
-                      AREAS_DISENO.map((areas, k) => (
-                        <Despliegue
-                          key={k}
-                          abierto={disenos[k]}
-                          opciones={areas}
-                          tipo="radio"
-                          name={`area${k}`}
-                          titulo={t.subServices[0][k]}
-                          etiqueta={`${t.subServices[0][k]} — ${t.areaLabel}`}
-                          reduced={reduced}
-                          className="basis-full sm:pl-9"
-                        />
-                      ))}
-                  </div>
-                ))}
-              </div>
-            </fieldset>
-
-            <div className="campo">
-              <label htmlFor="mensaje" className="label">
-                {t.msgLabel}
-              </label>
-              <textarea
-                id="mensaje"
-                name="message"
-                rows={4}
-                required
-                maxLength={2000}
-                placeholder={t.msgPh}
-                aria-describedby="contacto-error"
-                className={`${CAMPO} resize-none leading-relaxed`}
-              />
-            </div>
-
-            {/* Trampa para robots: oculta para las personas. */}
-            <input type="text" name="_honey" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
-
-            {error && (
-              <p id="contacto-error" role="alert" className="font-mono text-xs text-ember">
-                {error}
-              </p>
-            )}
-
-            {fallo && (
-              <p role="alert" className="font-mono text-xs leading-relaxed text-ember">
-                {t.errSend}{' '}
-                <a href={`mailto:${EMAIL}`} className="underline underline-offset-4">
-                  {EMAIL}
-                </a>
-              </p>
-            )}
-
-            {sent && (
-              <p role="status" className="border-l-2 border-ember bg-coal px-4 py-3 font-mono text-sm text-bone">
-                {t.sentMsg}
-              </p>
-            )}
-
-            <button
-              type="submit"
-              disabled={enviando}
-              aria-busy={enviando}
-              className="boton-luz group inline-flex w-full items-center justify-between gap-6 rounded-full bg-bone py-2 pl-8 pr-2 font-mono text-xs uppercase tracking-wide3 text-void transition-colors duration-400 hover:bg-ember disabled:cursor-wait disabled:opacity-60 sm:w-auto"
-              data-cursor="hover"
+            <form
+              data-contact-reveal
+              onSubmit={onSubmit}
+              onChange={limpiarAviso}
+              onPointerMove={alumbrar}
+              onPointerLeave={apagar}
+              className="panel-luz space-y-10 rounded-3xl px-5 py-8 sm:p-10 lg:order-1 lg:space-y-7 lg:py-8 lg:col-span-7"
+              noValidate
             >
-              {enviando ? t.sendingBtn : t.sendBtn}
-              <span aria-hidden="true" className="grid h-12 w-12 place-items-center rounded-full bg-void text-base text-bone">
-                <span className="transition-transform duration-400 ease-cine group-hover:translate-x-1">→</span>
-              </span>
-            </button>
-          </form>
-        </div>
-
-        {/* Mas abajo: los datos directos y, bien separada, la foto del arquitecto. */}
-        <aside
-          data-directo
-          className="mt-28 grid grid-cols-1 items-center gap-x-16 gap-y-28 border-t border-white/10 pt-16 md:mt-40 md:pt-24 lg:grid-cols-12"
-        >
-          <div className="space-y-14 lg:col-span-6">
-            <div>
-              <span className="label">{t.directEmail}</span>
-              <a
-                href={`mailto:${EMAIL}`}
-                className="mt-3 block text-base text-bone transition-colors hover:text-ember min-[390px]:text-lg sm:text-xl md:text-2xl lg:text-base xl:text-xl 2xl:text-2xl"
-                data-cursor="hover"
-              >
-                {/* Tamano que cabe en una linea en cada ancho; si una pantalla
-                    muy angosta no alcanza, corta justo antes de la @. */}
-                {EMAIL.split('@')[0]}
-                <wbr />@{EMAIL.split('@')[1]}
-              </a>
-            </div>
-
-            <div>
-              <span className="label">Instagram</span>
-              <div className="mt-3">
-                <InstagramLink
-                  conTexto
-                  iconClassName="h-7 w-7"
-                  className="!justify-start text-base text-bone min-[390px]:text-lg sm:text-xl md:text-2xl lg:text-base xl:text-xl 2xl:text-2xl"
+              <div className="grid gap-x-10 gap-y-10 md:grid-cols-2">
+              <div className="campo">
+                <label htmlFor="nombre" className="label">
+                  {t.nameLabel}
+                </label>
+                <input
+                  id="nombre"
+                  name="name"
+                  type="text"
+                  required
+                  maxLength={80}
+                  autoComplete="name"
+                  placeholder={t.namePh}
+                  aria-describedby="contacto-error"
+                  className={CAMPO}
                 />
               </div>
-            </div>
 
-            <div>
-              <span className="label">{t.officeLabel}</span>
-              <p className="mt-3 font-mono text-xs leading-relaxed text-smoke">
-                Urbanización Los Cabos
-                <br />
-                {t.officeCity}
-                <br />
-                <span className="text-bone/70">6.2442° N, 75.5812° W</span>
-              </p>
-            </div>
+              <div className="campo">
+                <label htmlFor="email" className="label">
+                  {t.emailLabel}
+                </label>
+                <input
+                  id="email"
+                  name="email"
+                  type="email"
+                  required
+                  maxLength={120}
+                  autoComplete="email"
+                  placeholder={t.emailPh}
+                  aria-describedby="contacto-error"
+                  className={CAMPO}
+                />
+              </div>
 
+              </div>
+
+              {/* Los de la seccion Servicios y el aporte social: casillas nativas (teclado y lectores de pantalla) en un
+                  recuadro; se pueden marcar varias y es opcional. Al marcarla, el
+                  circulo se vuelve un eclipse y la fila se ilumina. */}
+              <fieldset>
+                <legend className="label">{t.serviceLabel}</legend>
+                <div className="mt-4 space-y-2.5">
+                  {cotizables(t).map((s, i) => (
+                    <div key={i} className="servicio flex min-h-[60px] flex-wrap items-center gap-x-6 gap-y-3 rounded-2xl border border-white/10 px-5 py-2.5">
+                      <label
+                        className="group flex min-h-[40px] cursor-pointer sm:min-w-[14.5rem] sm:shrink-0 items-center gap-4 text-bone/80 transition-colors hover:text-bone"
+                        data-cursor="hover"
+                      >
+                        <input
+                          type="checkbox"
+                          name="servicio"
+                          value={i}
+                          // Controlada: form.reset() no avisa a React y la casilla
+                          // quedaria desincronizada de su despliegue.
+                          checked={abiertos[i]}
+                          onChange={(e) => {
+                            const marcado = e.target.checked;
+                            setAbiertos((a) => a.map((v, k) => (k === i ? marcado : v)));
+                            // Al cerrar Diseno se cierran tambien sus areas.
+                            if (i === 0 && !marcado) setDisenos([false, false, false]);
+                          }}
+                          className="peer sr-only"
+                        />
+                        <span
+                          aria-hidden="true"
+                          className="eclipse-casilla h-6 w-6 shrink-0 rounded-full border border-bone/40 group-hover:border-bone peer-focus-visible:outline peer-focus-visible:outline-1 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-ember"
+                        />
+                        <span className="text-lg peer-checked:text-bone">{s}</span>
+                      </label>
+                      {t.subServices[i] && (
+                        <Despliegue
+                          abierto={abiertos[i]}
+                          opciones={t.subServices[i]}
+                          name={`sub${i}`}
+                          etiqueta={s}
+                          reduced={reduced}
+                          onCambio={
+                            i === 0
+                              ? (k, marcado) => setDisenos((d) => d.map((v, m) => (m === k ? marcado : v)))
+                              : undefined
+                          }
+                        />
+                      )}
+                      {/* Una linea de area por cada tipo de diseno marcado. */}
+                      {i === 0 &&
+                        AREAS_DISENO.map((areas, k) => (
+                          <Despliegue
+                            key={k}
+                            abierto={disenos[k]}
+                            opciones={areas}
+                            tipo="radio"
+                            name={`area${k}`}
+                            titulo={t.subServices[0][k]}
+                            etiqueta={`${t.subServices[0][k]} — ${t.areaLabel}`}
+                            reduced={reduced}
+                            className="basis-full sm:pl-9"
+                          />
+                        ))}
+                    </div>
+                  ))}
+                </div>
+              </fieldset>
+
+              <div className="campo">
+                <label htmlFor="mensaje" className="label">
+                  {t.msgLabel}
+                </label>
+                <textarea
+                  id="mensaje"
+                  name="message"
+                  rows={4}
+                  required
+                  maxLength={2000}
+                  placeholder={t.msgPh}
+                  aria-describedby="contacto-error"
+                  className={`${CAMPO} resize-none leading-relaxed`}
+                />
+              </div>
+
+              {/* Trampa para robots: oculta para las personas. */}
+              <input type="text" name="_honey" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
+
+              {error && (
+                <p id="contacto-error" role="alert" className="font-mono text-xs text-ember">
+                  {error}
+                </p>
+              )}
+
+              {fallo && (
+                <p role="alert" className="font-mono text-xs leading-relaxed text-ember">
+                  {t.errSend}{' '}
+                  <a href={`mailto:${EMAIL}`} className="underline underline-offset-4">
+                    {EMAIL}
+                  </a>
+                </p>
+              )}
+
+              {sent && (
+                <p role="status" className="border-l-2 border-ember bg-coal px-4 py-3 font-mono text-sm text-bone">
+                  {t.sentMsg}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                disabled={enviando}
+                aria-busy={enviando}
+                className="boton-luz group inline-flex w-full items-center justify-between gap-6 rounded-full bg-bone py-2 pl-8 pr-2 font-mono text-xs uppercase tracking-wide3 text-void transition-colors duration-400 hover:bg-ember disabled:cursor-wait disabled:opacity-60 sm:w-auto"
+                data-cursor="hover"
+              >
+                {enviando ? t.sendingBtn : t.sendBtn}
+                <span aria-hidden="true" className="grid h-12 w-12 place-items-center rounded-full bg-void text-base text-bone">
+                  <span className="transition-transform duration-400 ease-cine group-hover:translate-x-1">→</span>
+                </span>
+              </button>
+            </form>
           </div>
+        </div>
 
-          <FotoEsfera
-            src="/estudio/arquitecto-lejos.webp"
-            alt={`Santiago Quintero Ospina, ${t.signRole}`}
-            className="mx-auto w-[min(27rem,72vw)] lg:col-span-6 lg:mr-6"
-          />
-        </aside>
+        {/* Vista 2: los datos directos, la foto del arquitecto y el pie. */}
+        <div className="vista pt-24">
+          <aside
+            data-directo
+            className="my-auto grid grid-cols-1 items-center gap-x-16 gap-y-24 lg:grid-cols-12"
+          >
+            <div className="space-y-12 lg:col-span-6 lg:space-y-10">
+              <div>
+                <span className="label">{t.directEmail}</span>
+                <a
+                  href={`mailto:${EMAIL}`}
+                  className="mt-3 block text-base text-bone transition-colors hover:text-ember min-[390px]:text-lg sm:text-xl md:text-2xl lg:text-base xl:text-xl 2xl:text-2xl"
+                  data-cursor="hover"
+                >
+                  {/* Tamano que cabe en una linea en cada ancho; si una pantalla
+                      muy angosta no alcanza, corta justo antes de la @. */}
+                  {EMAIL.split('@')[0]}
+                  <wbr />@{EMAIL.split('@')[1]}
+                </a>
+              </div>
 
-        <div className="mt-48 flex flex-col gap-2 border-t border-white/10 py-6 text-center md:mt-56 md:flex-row md:justify-between md:text-left lg:mt-72">
-          <p className="label">© {new Date().getFullYear()} CONTRA/LUZ</p>
-          <p className="label">{t.rights}</p>
+              <div>
+                <span className="label">Instagram</span>
+                <div className="mt-3">
+                  <InstagramLink
+                    conTexto
+                    iconClassName="h-7 w-7"
+                    className="!justify-start text-base text-bone min-[390px]:text-lg sm:text-xl md:text-2xl lg:text-base xl:text-xl 2xl:text-2xl"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <span className="label">WhatsApp</span>
+                <div className="mt-3">
+                  <WhatsAppLink
+                    iconClassName="h-7 w-7"
+                    className="text-base text-bone min-[390px]:text-lg sm:text-xl md:text-2xl lg:text-base xl:text-xl 2xl:text-2xl"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <span className="label">{t.officeLabel}</span>
+                <p className="mt-3 font-mono text-xs leading-relaxed text-smoke">
+                  Urbanización Los Cabos
+                  <br />
+                  {t.officeCity}
+                  <br />
+                  <span className="text-bone/70">6.2442° N, 75.5812° W</span>
+                </p>
+              </div>
+
+            </div>
+
+            <FotoEsfera
+              src="/estudio/arquitecto-lejos.webp"
+              alt={`Santiago Quintero Ospina, ${t.signRole}`}
+              className="mx-auto w-[min(27rem,72vw)] lg:col-span-6 lg:mr-6"
+            />
+          </aside>
+
+          <div className="mt-24 flex flex-col gap-2 border-t border-white/10 py-6 text-center md:flex-row md:justify-between md:text-left lg:mt-16">
+            <p className="label">© {new Date().getFullYear()} CONTRA/LUZ</p>
+            <p className="label">{t.rights}</p>
+          </div>
         </div>
       </div>
     </section>

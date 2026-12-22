@@ -493,33 +493,6 @@ export const projects = [
       '/proyectos/ana-frank-06.jpg',
     ],
   },
-  {
-    id: 'bano-e',
-    name: 'Baño E',
-    year: '2023',
-    category: 'Interiorismo',
-    category_en: 'Interiors',
-    span: 'half',
-    cover: '/proyectos/bano-e-01.jpg',
-    alt: 'Baño en piedra clara y madera con un lavamanos flotante y luz indirecta',
-    alt_en: 'Bathroom in pale stone and wood with a floating basin and indirect light',
-    excerpt: 'Piedra, madera y luz indirecta para convertir lo cotidiano en un momento de calma.',
-    excerpt_en: 'Stone, wood and indirect light that turn an everyday routine into a moment of calm.',
-    description: [
-      'Un baño pensado desde la luz: las líneas indirectas marcan el techo, el espejo y los nichos, y dejan que los materiales hagan el resto.',
-      'La piedra clara y la madera contrastan con la zona de ducha, más oscura y envolvente, separada por un vidrio esmerilado.',
-    ],
-    description_en: [
-      'A bathroom designed from light: indirect lines trace the ceiling, the mirror and the niches, and let the materials do the rest.',
-      'Pale stone and wood contrast with the darker, more enveloping shower, set apart by frosted glass.',
-    ],
-    gallery: [
-      '/proyectos/bano-e-01.jpg',
-      '/proyectos/bano-e-02.jpg',
-      '/proyectos/bano-e-03.jpg',
-      '/proyectos/bano-e-04.jpg',
-    ],
-  },
 ];
 
 export const getProject = (id) => projects.find((p) => p.id === id);

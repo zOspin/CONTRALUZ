@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { projects, localizeProject } from '../data/projects';
-import { TABLERO, TANDA } from '../data/tablero';
+import { TABLERO } from '../data/tablero';
 import ProjectCard from '../components/ProjectCard';
 import TituloEclipse from '../components/TituloEclipse';
 import { useReducedMotion, useCoarse } from '../hooks/useMedia';
@@ -10,10 +10,10 @@ import { useLang, UI } from '../context/LanguageContext';
 
 /**
  * Seccion de proyectos: tablero estilo Pinterest.
- * Las portadas (con nombre) se mezclan con interiores y detalles de los mismos
- * proyectos; el orden y la forma de cada foto estan en data/tablero.js. Cada
- * una cae en la columna mas corta. Al bajar, las columnas se deslizan a
- * velocidades un poco distintas. Al tocar una foto se abre el proyecto.
+ * Una sola foto por proyecto, su portada; las demas estan en la pagina de cada
+ * uno. El orden y la forma estan en data/tablero.js. Cada una cae en la columna
+ * mas corta. Al bajar, las columnas se deslizan a velocidades un poco
+ * distintas. Al tocar una foto se abre el proyecto.
  */
 // Arranque de las columnas pares (en anchos de columna; ver el pt-[18%]).
 const ESCALON = 0.18;
@@ -21,8 +21,9 @@ const ESCALON = 0.18;
 /** Reparte las fotos: cada una va a la columna mas corta. */
 function repartir(lista, n) {
   const cols = Array.from({ length: n }, (_, i) => ({ alto: i % 2 ? ESCALON : 0, items: [] }));
-  lista.forEach((p) => {
-    const corta = cols.reduce((a, b) => (b.alto < a.alto - 0.001 ? b : a));
+  lista.forEach((p, i) => {
+    // La primera fila va en orden: con pocas fotos no queda un hueco en medio.
+    const corta = i < n ? cols[i] : cols.reduce((a, b) => (b.alto < a.alto - 0.001 ? b : a));
     corta.items.push(p);
     corta.alto += p.alto + 0.06;
   });
@@ -50,11 +51,9 @@ export default function Projects() {
   const [filtro, setFiltro] = useState(null);
   const categorias = [...new Map(projects.map((p, i) => [p.category, withIndex[i].category]))];
   const visibles = filtro ? withIndex.filter((p, i) => projects[i].category === filtro) : withIndex;
-  // "Todos" muestra una primera tanda; un filtro muestra todas sus fotos.
-  const [todas, setTodas] = useState(false);
-  const pines = TABLERO.slice(0, filtro || todas ? undefined : TANDA)
-    .map((pin) => ({ ...pin, project: visibles.find((p) => p.id === pin.id) }))
-    .filter((pin) => pin.project);
+  const pines = TABLERO.map((pin) => ({ ...pin, project: visibles.find((p) => p.id === pin.id) })).filter(
+    (pin) => pin.project
+  );
   const primerRender = useRef(true);
 
   const [anchoCols, setAnchoCols] = useState(columnasPara);
@@ -83,19 +82,6 @@ export default function Projects() {
       { opacity: 1, y: 0, duration: 0.7, stagger: 0.06, ease: 'expo.out', overwrite: true }
     );
   }, [filtro, reduced]);
-
-  // "Ver mas": las que ya estaban no se mueven; las nuevas entran y el foco
-  // pasa a la primera (el boton desaparece).
-  useEffect(() => {
-    if (!todas || !root.current) return;
-    ScrollTrigger.refresh();
-    const nuevas = TABLERO.slice(TANDA)
-      .map((pin) => root.current.querySelector(`[data-card="${pin.clave}"]`))
-      .filter(Boolean);
-    nuevas[0]?.querySelector('a')?.focus({ preventScroll: true });
-    if (reduced) return;
-    gsap.fromTo(nuevas, { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 1, stagger: 0.05, ease: 'expo.out' });
-  }, [todas, reduced]);
 
   useEffect(() => {
     const el = root.current;
@@ -133,10 +119,10 @@ export default function Projects() {
       });
     }, root);
     return () => ctx.revert();
-  }, [reduced, coarse, nCols, filtro, todas]);
+  }, [reduced, coarse, nCols, filtro]);
 
   return (
-    <section ref={root} id="proyectos" className="relative scroll-mt-24 py-24 md:py-36">
+    <section ref={root} id="proyectos" className="vista relative pb-24 pt-[var(--aire)] md:pb-36">
       <div className="shell relative z-10">
         <TituloEclipse title={t.projectsTitle}>
           <div
@@ -179,27 +165,14 @@ export default function Projects() {
               {/* El % de padding mide el ancho de la columna: el escalon escala con ella. */}
               <div className={`flex flex-col gap-2.5 md:gap-4 ${i % 2 ? 'pt-[18%]' : ''}`}>
                 {items.map((pin) => (
-                  <div key={pin.clave} data-card={pin.clave}>
-                    <ProjectCard project={pin.project} foto={pin.foto} aspect={pin.aspect} />
+                  <div key={pin.id} data-card={pin.id}>
+                    <ProjectCard project={pin.project} aspect={pin.aspect} />
                   </div>
                 ))}
               </div>
             </div>
           ))}
         </div>
-
-        {!filtro && !todas && TABLERO.length > TANDA && (
-          <div className="mt-14 flex justify-center md:mt-20">
-            <button
-              type="button"
-              onClick={() => setTodas(true)}
-              data-cursor="hover"
-              className="label min-h-[48px] rounded-full border border-white/25 px-8 text-bone transition-colors duration-500 hover:border-ember hover:bg-ember hover:text-void"
-            >
-              {t.verMas}
-            </button>
-          </div>
-        )}
       </div>
     </section>
   );

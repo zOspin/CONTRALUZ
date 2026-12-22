@@ -208,14 +208,7 @@
 
   /* ---- SplitText (GSAP) ----
      SplitText con `mask:'lines'` ya envuelve cada línea en un div con
-     overflow:hidden. Estas clases son para el caso sin máscara (words/chars),
-     donde el recorte lo pone el contenedor .mask-line. */
-  .split-char,
-  .split-word {
-    display: inline-block;
-    will-change: transform, opacity, filter;
-  }
-
+     overflow:hidden. */
   .split-line {
     will-change: transform;
   }
@@ -240,31 +233,6 @@
   .no-scrollbar {
     -ms-overflow-style: none;
     scrollbar-width: none;
-  }
-  /* El valle de la portada se funde con el fondo: un desvanecido largo hacia el
-     logo y mas corto arriba, abajo y a la derecha, sin forma de circulo. Llega a
-     transparente en los bordes: al encogerse en el paso al mapa del mundo no se
-     ve el recorte de la pantalla. */
-  .mascara-valle {
-    -webkit-mask-image:
-      linear-gradient(to right, transparent 30%, #000 62%, #000 86%, transparent 100%),
-      linear-gradient(to bottom, transparent 0%, #000 24%, #000 76%, transparent 100%);
-    -webkit-mask-composite: source-in;
-    mask-image:
-      linear-gradient(to right, transparent 30%, #000 62%, #000 86%, transparent 100%),
-      linear-gradient(to bottom, transparent 0%, #000 24%, #000 76%, transparent 100%);
-    mask-composite: intersect;
-  }
-  /* Como el `lg` del logo: en pantallas angostas el logo va arriba y el valle abajo. */
-  @media (max-width: 1023px) {
-    .mascara-valle {
-      -webkit-mask-image:
-        linear-gradient(to right, transparent 0%, #000 18%, #000 82%, transparent 100%),
-        linear-gradient(to bottom, transparent 28%, #000 50%, #000 80%, transparent 100%);
-      mask-image:
-        linear-gradient(to right, transparent 0%, #000 18%, #000 82%, transparent 100%),
-        linear-gradient(to bottom, transparent 28%, #000 50%, #000 80%, transparent 100%);
-    }
   }
 }
 
@@ -314,89 +282,6 @@
   }
 }
 
-/* ==========================================================================
-   PINES DEL MAPA (MapaMundo.jsx)
-   Pinchito clavado en el render: aguja metalica, cabeza roja con su brillo y
-   una sombrita donde entra. El rojo es el unico color del sitio.
-   ========================================================================== */
-.pin {
-  position: relative;
-  width: 0;
-  height: 0;
-  transition: opacity 0.6s ease;
-}
-.pin-cuerpo {
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  transform-origin: 50% 100%;
-  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.pin[data-on] .pin-cuerpo {
-  transform: translateY(-3px) scale(1.15);
-}
-.pin-aguja {
-  position: absolute;
-  left: -0.75px;
-  bottom: 0;
-  width: 1.5px;
-  height: var(--aguja);
-  background: linear-gradient(90deg, #8a8a8a, #f2f2f2 45%, #6b6b6b);
-}
-.pin-cabeza {
-  position: absolute;
-  left: calc(var(--cabeza) / -2);
-  bottom: calc(var(--aguja) - var(--cabeza) * 0.3);
-  width: var(--cabeza);
-  height: var(--cabeza);
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #ff8a99 0%, #d9102b 38%, #7a0716 100%);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.6);
-}
-.pin-sombra {
-  position: absolute;
-  left: -3px;
-  top: -1.5px;
-  width: 6px;
-  height: 3px;
-  border-radius: 50%;
-  background: rgb(0 0 0 / 0.7);
-  filter: blur(0.6px);
-}
-/* Pulso al pasar por encima, alrededor de la cabeza. */
-.pin-pulso {
-  position: absolute;
-  left: calc(var(--cabeza) * -0.9);
-  bottom: calc(var(--aguja) - var(--cabeza) * 0.4 - 3px);
-  width: calc(var(--cabeza) * 1.8);
-  height: calc(var(--cabeza) * 1.8);
-  border: 1px solid #d9102b;
-  border-radius: 50%;
-  opacity: 0;
-  pointer-events: none;
-}
-.pin[data-on] .pin-pulso {
-  animation: pinPulso 1.4s ease-out infinite;
-}
-@keyframes pinPulso {
-  from {
-    transform: scale(0.6);
-    opacity: 0.9;
-  }
-  to {
-    transform: scale(2.2);
-    opacity: 0;
-  }
-}
-/* Area de toque: mas grande que el dibujo, centrada en la cabeza. */
-.pin-toque {
-  position: absolute;
-  left: -16px;
-  bottom: calc(var(--aguja) - 16px);
-  width: 32px;
-  height: 40px;
-}
-
 /* El "haz de luz" (.beam / beam-sweep) se elimino: el preloader quedo con
    solo la palabra y la barra de progreso se removio. Si vuelve a hacer
    falta, el keyframe era un translateX de -120% a 320% con skewX(-12deg)
@@ -444,12 +329,28 @@
 }
 /* Las lineas guia empiezan debajo del disco, para no cruzarlo. */
 .eclipse-guias {
-  top: calc(min(19rem, 56vw, 42svh) + 8rem);
+  top: calc(min(19rem, 56vw, 42svh) + var(--aire) + 2rem);
 }
-@media (min-width: 768px) {
-  .eclipse-guias {
-    top: calc(min(19rem, 56vw, 42svh) + 11rem);
-  }
+
+/* ==========================================================================
+   VISTAS: cada una llena la pantalla (100% del alto). Si el contenido no cabe
+   (celular, ventanas bajas), crece en lugar de cortarse. `--aire` es el espacio
+   de arriba, que deja libre el menu.
+   ========================================================================== */
+:root {
+  --aire: clamp(6rem, 16svh, 9rem);
+}
+/* Un tramo de cielo entre una vista y la siguiente: cada una se queda un momento
+   sola en pantalla antes de que asome la otra. */
+.secciones > section + section,
+.vista + .vista {
+  margin-top: clamp(9rem, 45svh, 30rem);
+}
+.vista {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100svh;
 }
 /* Con el teclado se puede llegar antes que el disco: que se vean. */
 .eclipse-filtros:focus-within {

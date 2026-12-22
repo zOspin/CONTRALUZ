@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { useReducedMotion } from '../hooks/useMedia';
+import { poseObra } from './obra/escena';
 
 /**
  * El eclipse: un disco negro a contraluz, dibujado en vivo con un shader (WebGL
@@ -10,6 +11,12 @@ import { useReducedMotion } from '../hooks/useMedia';
  * La luz esta detras del disco y sigue al cursor: el borde se enciende del
  * lado del puntero. Con el cursor en el centro queda la corona pareja, como en
  * un eclipse total. Sin cursor la luz recorre el borde sola.
+ *
+ * El disco tiene volumen y una textura mineral apenas visible, sin crateres:
+ * no es una luna. Se calcula una sola vez (RELIEVE) y cada cuadro solo la
+ * ilumina, mas apagada en el centro para que el logo y los titulos se lean.
+ * Afuera, la corona tiene filamentos y penachos, y donde asoma el sol hay un
+ * destello.
  *
  * EL VIAJE (atado al scroll; al subir se deshace). Empieza en el centro de la
  * portada, con el logo adentro, y para en cada [data-eclipse-destino] (los
@@ -32,8 +39,49 @@ import { useReducedMotion } from '../hooks/useMedia';
 
 const VERT = 'attribute vec2 p; void main(){ gl_Position = vec4(p, 0.0, 1.0); }';
 
+// Textura del disco, una sola vez: rg = pendiente, b = tono.
+const LADO_RELIEVE = 1024;
+const RELIEVE = `
+precision highp float;
+uniform float uLado;
+
+vec3 azar3(vec2 p){
+  vec3 q = fract(p.xyx * vec3(0.1031, 0.1030, 0.0973));
+  q += dot(q, q.yxz + 33.33);
+  return fract((q.xxy + q.yzz) * q.zyx);
+}
+float ruido(vec2 x){
+  vec2 i = floor(x) + 300.0, f = fract(x);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(azar3(i).x, azar3(i + vec2(1.,0.)).x, f.x), mix(azar3(i + vec2(0.,1.)).x, azar3(i + vec2(1.,1.)).x, f.x), f.y);
+}
+float nubes(vec2 x){
+  float s = 0.0, a = 0.5;
+  for (int i = 0; i < 5; i++) { s += a * ruido(x); x = x * 2.07 + 17.3; a *= 0.5; }
+  return s;
+}
+// Del plano a la esfera: el relieve se aprieta hacia el borde.
+vec2 esfera(vec2 p){
+  float r = length(p);
+  return p / max(r, 1e-4) * asin(min(r, 0.998));
+}
+float altura(vec2 p){
+  vec2 q = esfera(p);
+  return 0.05 * nubes(q * 3.4) + 0.016 * nubes(q * 15.0);
+}
+void main(){
+  vec2 p = gl_FragCoord.xy / uLado * 2.0 - 1.0;
+  float e = 2.0 / uLado;
+  float h = altura(p);
+  vec2 g = vec2(altura(p + vec2(e, 0.)) - h, altura(p + vec2(0., e)) - h) / e;
+  vec2 q = esfera(p);
+  float tono = 0.62 + 0.40 * nubes(q * 2.2 + 5.1);
+  gl_FragColor = vec4(clamp(g * 0.4 + 0.5, 0.0, 1.0), clamp(tono, 0.0, 1.0), 1.0);
+}`;
+
 const FRAG = `
 precision highp float;
+uniform sampler2D uRelieve; // relieve del disco (ver RELIEVE)
 uniform vec2 uTam;     // lienzo en px
 uniform vec2 uCentro;  // centro del disco en px (desde abajo)
 uniform float uRadio;
@@ -95,7 +143,8 @@ void main(){
   float r = length(p);
   vec2 n = p / max(r, 1e-4);
   float px = 1.0 / uRadio;
-  float d = r - 1.0;
+  // El borde no es perfecto: tiene una irregularidad minima.
+  float d = r - 1.0 + (ruido(vec3(n * 24.0 + 60.0, 3.0)) - 0.5) * 0.0022;
 
   float fuerza = clamp(length(uLuz), 0.0, 1.0);
   vec2 l = uLuz / max(length(uLuz), 1e-4);
@@ -103,24 +152,53 @@ void main(){
   // Parejo con la luz detras del centro; concentrado hacia el cursor si no.
   float w = mix(0.62, 0.05 + 1.15 * pow(lado, 3.0), fuerza);
 
-  // Corona viva: hebras suaves que salen del borde (ruido sobre el circulo).
-  float hebra = ruido(vec3(n * 3.2 + 9.0, uT * 0.10)) * 0.6 + ruido(vec3(n * 9.0 + 20.0, uT * 0.16 + d)) * 0.4;
-  float corona = mix(0.72, 1.28, hebra);
-
   float af = max(d, 0.0);
-  float luz = 0.0;
-  luz += 1.25 * exp(-af * 34.0) * w;
-  luz += 0.52 * exp(-af * 8.0) * w * corona;
-  luz += 0.20 * exp(-af * 2.6) * w * w * corona;
-  // El punto donde asoma el sol.
-  float dSol = length(p - l * 1.004);
-  luz += fuerza * (0.75 * exp(-dSol * 9.0) + 0.22 * exp(-dSol * 3.2));
-
-  // Dentro del disco: negro, con la luz apenas doblando el borde.
   float fuera = smoothstep(-px, px, d);
-  // min(): afuera estas exponenciales crecerian sin tope y se comerian la luz.
-  float di = min(d, 0.0);
-  float adentro = (0.55 * exp(di * 70.0) + 0.07 * exp(di * 9.0)) * w;
+  float dSol = length(p - l * 1.004);
+  float luz = 0.0;
+  if (d > -2.0 * px) {
+    // Penachos: zonas del borde donde la corona llega mucho mas lejos.
+    float penacho = smoothstep(0.35, 0.85, ruido(vec3(n * 2.1 + 9.0, uT * 0.05)));
+    // Filamentos: rayos finos que salen del borde y se curvan un poco.
+    vec2 m = n + vec2(-n.y, n.x) * af * 0.16 * (penacho - 0.4);
+    float hilo = ruido(vec3(m * 6.0 + 20.0, uT * 0.09)) * 0.45
+               + ruido(vec3(m * 17.0 + 30.0, uT * 0.12 + af * 0.8)) * 0.33
+               + ruido(vec3(m * 42.0 + 50.0, uT * 0.15 + af * 1.2)) * 0.22;
+    float corona = mix(1.0, mix(0.52, 1.5, smoothstep(0.15, 0.85, hilo)), smoothstep(0.0, 0.16, af));
+
+    luz += 1.35 * exp(-af * 40.0) * w;
+    luz += 0.56 * exp(-af * mix(10.5, 6.2, penacho)) * w * corona;
+    luz += 0.23 * exp(-af * mix(3.6, 1.9, penacho)) * w * mix(w, 1.0, 0.25) * corona;
+    // Perlas de Baily: el sol se cuela por el borde, cerca de donde asoma.
+    float perla = ruido(vec3(n * 34.0 + 80.0, 7.0));
+    luz += fuerza * 2.4 * perla * perla * perla * exp(-af * 55.0) * pow(lado, 18.0);
+  }
+  // El punto donde asoma el sol, con dos rayos finos.
+  luz += fuerza * (0.80 * exp(-dSol * 9.0) + 0.22 * exp(-dSol * 3.2));
+  vec2 v = p - l * 1.004;
+  float a1 = abs(dot(v, l)), a2 = abs(dot(v, vec2(-l.y, l.x)));
+  float rayos = exp(-a2 * 4.2 - a1 * 95.0) + 0.7 * exp(-a1 * 5.0 - a2 * 95.0);
+  luz += fuerza * 0.42 * rayos;
+
+  // Dentro del disco: casi negro.
+  float adentro = 0.0;
+  if (d < 2.0 * px) {
+    // min(): afuera estas exponenciales crecerian sin tope y se comerian la luz.
+    float di = min(d, 0.0);
+    adentro = (0.60 * exp(di * 75.0) + 0.06 * exp(di * 10.0)) * w;
+    vec3 suelo = texture2D(uRelieve, p * 0.5 + 0.5).rgb;
+    float z = sqrt(max(0.0, 1.0 - r * r));
+    vec3 N = normalize(vec3(p - (suelo.rg - 0.5) * 2.5 * 0.8, z + 0.12));
+    // Luz cenicienta: tenue, de costado hacia el cursor, para que se lea el relieve.
+    float ceniza = max(0.0, dot(N, normalize(vec3(l * 0.95 * fuerza, 0.55))));
+    // Luz rasante: el sol, por detras, alcanza una franja junto al borde.
+    float rasante = max(0.0, dot(N, normalize(vec3(l, -1.25)))) * fuerza;
+    // Mas apagada en el centro: ahi van el logo y los titulos.
+    float calma = mix(0.30, 1.0, smoothstep(0.25, 0.95, length(p * vec2(0.85, 1.35))));
+    adentro += suelo.b * (0.06 * ceniza * ceniza * calma + 0.26 * rasante * smoothstep(0.55, 1.0, r));
+    // El resplandor del sol se derrama apenas sobre el disco.
+    adentro += fuerza * (0.16 * exp(-dSol * 8.0) + 0.12 * rayos);
+  }
   float total = mix(adentro, luz, fuera);
 
   // Aro finisimo siempre visible: el disco nunca se pierde.
@@ -148,7 +226,7 @@ void main(){
   gl_FragColor = vec4(vec3(0.985, 0.985, 0.985) * total, max(total, sombra));
 }`;
 
-function programa(gl) {
+function programa(gl, frag) {
   const compilar = (tipo, codigo) => {
     const s = gl.createShader(tipo);
     gl.shaderSource(s, codigo);
@@ -158,15 +236,41 @@ function programa(gl) {
   };
   const pr = gl.createProgram();
   gl.attachShader(pr, compilar(gl.VERTEX_SHADER, VERT));
-  gl.attachShader(pr, compilar(gl.FRAGMENT_SHADER, FRAG));
+  gl.attachShader(pr, compilar(gl.FRAGMENT_SHADER, frag));
+  gl.bindAttribLocation(pr, 0, 'p');
   gl.linkProgram(pr);
   if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr) || 'link');
   return pr;
 }
 
+// Dibuja el relieve en una textura y la deja puesta en la unidad 0.
+function hornearRelieve(gl) {
+  const pr = programa(gl, RELIEVE);
+  gl.useProgram(pr);
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, LADO_RELIEVE, LADO_RELIEVE, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  const fb = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+  gl.viewport(0, 0, LADO_RELIEVE, LADO_RELIEVE);
+  gl.uniform1f(gl.getUniformLocation(pr, 'uLado'), LADO_RELIEVE);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.deleteFramebuffer(fb);
+  gl.deleteProgram(pr);
+  gl.generateMipmap(gl.TEXTURE_2D);
+}
+
 // Radio en la portada (px de CSS). El logo va adentro y mide 1.5 radios de
 // ancho: si cambias estos numeros, cambia tambien los de Portada.jsx.
 const radioPortada = (w, h) => Math.min(h * 0.36, w * 0.42);
+// Avance del scroll (en altos de pantalla) en que el disco pasa del logo a su
+// lugar detras del edificio.
+const PASO_OBRA = 0.45;
 // A que altura de la pantalla llega el disco a cada titulo.
 const ALTURA_LLEGADA = 0.5;
 
@@ -197,13 +301,14 @@ export default function Eclipse({ className = '' }) {
     }
     let u;
     const armar = () => {
-      const pr = programa(gl);
-      gl.useProgram(pr);
       gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-      const a = gl.getAttribLocation(pr, 'p');
-      gl.enableVertexAttribArray(a);
-      gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+      gl.enableVertexAttribArray(0); // 'p' va siempre en el 0 (ver programa)
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      hornearRelieve(gl);
+      const pr = programa(gl, FRAG);
+      gl.useProgram(pr);
+      gl.uniform1i(gl.getUniformLocation(pr, 'uRelieve'), 0);
       u = Object.fromEntries(['uTam', 'uCentro', 'uRadio', 'uLuz', 'uT', 'uOn', 'uDpr'].map((k) => [k, gl.getUniformLocation(pr, k)]));
     };
     try {
@@ -221,11 +326,13 @@ export default function Eclipse({ className = '' }) {
     let w = 1;
     let h = 1;
     let paradas = []; // ver medir()
+    let pin = 0; // scroll que la portada queda fija (la obra)
+    let atras = null; // lugar del disco detras del edificio
     let sv = null; // scroll dentro del bloque, suavizado
     let p = 0; // avance del tramo en curso
     let yLienzo = 0;
     let brillo = 1;
-    let rumbo = -1; // -1 baja hacia la izquierda, 1 hacia la derecha
+    let rumbo = -1; // -1 baja hacia la izquierda, 1 hacia la derecha, 0 derecho
     const llegadas = destinos.map(() => -1);
     let raf = 0;
     let visible = false;
@@ -254,16 +361,18 @@ export default function Eclipse({ className = '' }) {
       // viaja hasta ahi desde `de`.
       const caja = bloque.getBoundingClientRect();
       const izq = canvas.getBoundingClientRect().left;
-      let previa = { x: w / 2, y: h / 2, r: radioPortada(w, h), b: 0, menu: 0 };
+      pin = Math.max(0, (document.getElementById('inicio')?.offsetHeight ?? h) - h);
+      atras = pin ? poseObra(w, h).disco : { x: w / 2, y: h / 2, r: radioPortada(w, h) };
+      let previa = { ...atras, y: pin + atras.y, b: pin, menu: pin };
       paradas = destinos.map((el, i) => {
         const d = el.getBoundingClientRect();
         const seccion = el.closest('section');
         const q = { x: d.left + d.width / 2 - izq, y: d.top + d.height / 2 - caja.top, r: d.width / 2 };
         // Llega antes de donde para el menu, para que nunca quede a medias.
-        const menu = seccion.getBoundingClientRect().top - caja.top - parseFloat(getComputedStyle(seccion).scrollMarginTop || 0) - 10;
+        const menu = seccion.getBoundingClientRect().top - caja.top - parseFloat(getComputedStyle(seccion).scrollMarginTop || 0);
         const b = Math.max(previa.b + 1, Math.min(q.y - h * ALTURA_LLEGADA, menu - 14));
         // Y no se va de una parada mientras el menu la deja en pantalla.
-        const a = i === 0 ? 0 : Math.min(b - 1, Math.max(previa.b, previa.menu + 40, b - h));
+        const a = i === 0 ? pin : Math.min(b - 1, Math.max(previa.b, previa.menu + 40, b - h));
         // Si la parada anterior ya salio por arriba, entra desde fuera de la
         // pantalla: el salto no se ve.
         const lejos = previa.y < a - h / 2;
@@ -279,7 +388,15 @@ export default function Eclipse({ className = '' }) {
       sv = sv === null || dt === 0 || Math.abs(s - sv) > h * 1.5 ? s : sv + (s - sv) * (1 - Math.exp(-dt * 14));
       if (Math.abs(s - sv) < 0.3) sv = s;
 
-      let en = { x: w / 2, y: h / 2, r: radioPortada(w, h) };
+      // En la portada: del centro, con el logo, a detras del edificio. Va fijo a la
+      // pantalla, asi que sigue al scroll real y no al suavizado.
+      const v0 = pin ? tramo(sv, 0, Math.min(pin, h * PASO_OBRA)) : 0;
+      const r0 = radioPortada(w, h);
+      let en = {
+        x: w / 2 + (atras.x - w / 2) * v0,
+        y: h / 2 + (atras.y - h / 2) * v0 + Math.max(0, Math.min(pin, s)),
+        r: r0 + (atras.r - r0) * v0,
+      };
       p = 0;
       brillo = 1;
       paradas.forEach((q, i) => {
@@ -294,7 +411,7 @@ export default function Eclipse({ className = '' }) {
             r: q.de.r + (q.r - q.de.r) * paso,
           };
           p = k;
-          rumbo = q.x < q.de.x ? -1 : 1;
+          rumbo = Math.abs(q.x - q.de.x) < w * 0.05 ? 0 : q.x < q.de.x ? -1 : 1;
           // Entre secciones pasa por detras de los textos: baja la luz para
           // que se sigan leyendo.
           brillo = i === 0 ? 1 : 1 - 0.62 * Math.sin(Math.PI * tope(k / 0.94));

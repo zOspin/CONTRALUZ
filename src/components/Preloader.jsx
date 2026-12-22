@@ -4,29 +4,32 @@ import { useReducedMotion } from "../hooks/useMedia";
 import { useLang, UI } from "../context/LanguageContext";
 
 /**
- * Preloader — "Desde un punto": el nombre nace de un solo punto de luz, sobre
- * negro y en silencio. Es la misma pieza que video/src/intros/IntroPunto.tsx.
+ * Preloader — "Del trazo a la luz": la misma apertura del reel del estudio,
+ * sobre negro y en silencio.
  *
- *   0.2-1.6s  un punto de luz cae y rebota tres veces (se aplasta al tocar)
- *             hasta quedar donde el slash cruza la mitad del logo
- *   1.6-2.2s  el punto se estira en el slash, con un destello horizontal fino
- *   2.1-3.8s  desde el slash sale un frente de luz hacia los dos lados; cada
- *             letra se condensa a su paso (de luz difusa a nitida) y sueltan
- *             un polvo de luz
- *   3.8-4.6s  la luz se asienta y queda el logo limpio
+ *   0.0-0.5s  negro con polvo de luz; aparece un punto donde empieza el slash
+ *   0.5-1.0s  el punto baja y dibuja el slash, de arriba a abajo
+ *   0.9-2.4s  CONTR sale del slash, de la R a la C: cada letra llega en
+ *             contorno, con sus ecos, y despues se rellena
+ *   2.3-3.4s  ALUZ aparece de izquierda a derecha, a media luz
+ *   3.4-4.0s  ALUZ se enciende y queda el logo limpio
  *
  * Todo se pinta desde una sola funcion `pintar(t)` que mueve un tween de GSAP;
  * asi "Saltar" es ir al final. Las piezas son recortes del logo original y el
  * ultimo cuadro es el logo exacto: la portada lo toma desde ahi
  * (`contraluz:intro-salida`).
- *
- * El punto no aparece hasta que el mapa esta armado (`contraluz:mapa-listo`, con
- * un tope de ESPERA_MS): su trabajo pesado no debe trabar los rebotes.
  */
 
-const ESPERA_MS = 1600;
-const DURACION = 4.9; // segundos
-const MOTAS = 40;
+const DURACION = 4.3; // segundos
+const MOTAS = 48;
+
+// Tiempos de cada tramo, en segundos.
+const PUNTO = [0.3, 0.5];
+const TRAZO = [0.55, 1.0];
+const CONTR = { desde: 0.92, paso: 0.13, dura: 0.95 };
+const ALUZ = { desde: 2.3, paso: 0.16, dura: 0.6 };
+const ENCIENDE = [3.4, 4.0];
+const MEDIA_LUZ = 0.5; // brillo de ALUZ antes de encenderse
 
 // Medidas de cada PNG, en pixeles: `letras` son las divisiones entre las letras
 // de CONTR, `der` las de ALUZ (despues de la A), `palo` las esquinas del slash
@@ -60,7 +63,7 @@ const LOGOS = {
   },
 };
 
-// Curvas: cubic-bezier como en CSS (para que coincidan con el video).
+// Curvas: cubic-bezier como en CSS.
 const bezier = (x1, y1, x2, y2) => {
   const A = (a, b) => 1 - 3 * b + 3 * a;
   const B = (a, b) => 3 * b - 6 * a;
@@ -81,9 +84,9 @@ const bezier = (x1, y1, x2, y2) => {
 };
 const sale = bezier(0.16, 1, 0.3, 1);
 const cruza = bezier(0.65, 0, 0.35, 1);
-const estiraCurva = bezier(0.7, 0, 0.2, 1);
-const frenteCurva = bezier(0.45, 0, 0.2, 1);
+const trazoCurva = bezier(0.7, 0, 0.2, 1);
 const lineal = (x) => x;
+const entre = (x) => Math.min(1, Math.max(0, x));
 
 // Interpola `t` por los tramos de `xs` -> `ys` (con tope a los lados).
 const tramo = (t, xs, ys, curva = lineal) => {
@@ -93,47 +96,6 @@ const tramo = (t, xs, ys, curva = lineal) => {
   while (t > xs[i + 1]) i++;
   const u = curva((t - xs[i]) / (xs[i + 1] - xs[i]));
   return ys[i] + (ys[i + 1] - ys[i]) * u;
-};
-
-// El rebote del punto: cae, tres saltos cada vez mas bajos, y queda quieto.
-const REBOTE = 0.8; // todo lo demas va corrido este tiempo
-const CAE = [0.2, 0.75];
-const SALTOS = [
-  [0.75, 1.13, 0.1],
-  [1.13, 1.39, 0.035],
-  [1.39, 1.55, 0.012],
-];
-const GOLPES = [
-  [0.75, 1],
-  [1.13, 0.6],
-  [1.39, 0.35],
-  [1.55, 0.15],
-];
-const rebote = (t, alto) => {
-  let dy = 0;
-  let estirado = 0;
-  if (t < CAE[1]) {
-    const u = tramo(t, CAE, [0, 1]);
-    dy = -alto * 0.32 * (1 - u * u);
-    estirado = 0.35 * u;
-  } else {
-    for (const [a, b, h] of SALTOS) {
-      if (t >= a && t < b) {
-        const u = (t - a) / (b - a);
-        dy = -alto * h * 4 * u * (1 - u);
-        estirado = 0.25 * (h / 0.1) * Math.abs(1 - 2 * u);
-      }
-    }
-  }
-  const aplasta = GOLPES.reduce(
-    (s, [ti, f]) => s + f * Math.exp(-(((t - ti) / 0.035) ** 2)),
-    0,
-  );
-  return {
-    dy,
-    ancha: 1 + 0.4 * aplasta - 0.12 * estirado,
-    alta: 1 - 0.35 * aplasta + 0.3 * estirado,
-  };
 };
 
 export default function Preloader({ onDone }) {
@@ -154,24 +116,33 @@ export default function Preloader({ onDone }) {
     () =>
       typeof window !== "undefined" && window.innerWidth < window.innerHeight,
   );
-  // Motas de polvo: cada una con su azar fijo.
+  // Grosor del contorno de las letras, segun el ancho que tendra el logo.
+  const [grosor] = useState(() => {
+    if (typeof window === "undefined") return 1.2;
+    const ancho = vertical
+      ? window.innerWidth * 0.86
+      : Math.min(window.innerWidth * 0.46, window.innerHeight * 0.82);
+    return Math.min(2.2, Math.max(0.8, ancho * 0.0022));
+  });
+  // Polvo de luz por toda la pantalla: cada mota con su azar fijo.
   const [motas] = useState(() =>
     Array.from({ length: MOTAS }, () => ({
-      nace: 1.25 + Math.random() * 0.9,
-      vida: 1.1 + Math.random() * 1.2,
-      lado: Math.random() > 0.42 ? -1 : 1,
-      lejos: 0.15 + Math.random() * 0.6,
-      sube: Math.random() - 0.5,
-      corre: Math.random() - 0.5,
-      tam: 1 + Math.random() * 2,
-      brillo: 0.4 + Math.random() * 0.6,
+      x: Math.random() * 100,
+      y: Math.random() * 100,
+      tam: 1 + Math.random() * 1.4,
+      brillo: 0.18 + Math.random() * 0.47,
+      ritmo: 0.6 + Math.random() * 1.6,
+      fase: Math.random() * Math.PI * 2,
+      sube: 3 + Math.random() * 9,
     })),
   );
 
-  // Geometria: el slash y donde cruza la mitad del logo (ahi nace el punto).
+  // Geometria: el slash, de su punta de arriba a la de abajo.
   const [[x0], [x1], [x2], [x3]] = L.palo;
   const BX = (x0 + x1 + x2 + x3) / 4;
   const barraX = BX / L.w;
+  const arribaX = (x0 + x1) / 2 / L.w;
+  const abajoX = (x2 + x3) / 2 / L.w;
   const pct = (v, total) => `${(v / total) * 100}%`;
   const pc = (v) => `${(v / L.w) * 100}%`;
   const partes = {
@@ -179,25 +150,16 @@ export default function Preloader({ onDone }) {
     palo: `polygon(${pc(x0)} 0, ${pc(x1)} 0, ${pc(x2)} 100%, ${pc(x3)} 100%)`,
     luz: `polygon(${pc(x1)} 0, 100% 0, 100% 100%, ${pc(x2)} 100%)`,
   };
-  // Las letras: tramos en x; R y A se separan del slash con su parte.
-  const letras = useMemo(() => {
-    const izq = [0, ...L.letras, x0 + 2];
-    const der = [x3 - 2, ...L.der, L.w];
-    return [
-      ...izq.slice(1).map((fin, i) => ({ a: izq[i], b: fin, lado: "izq" })),
-      ...der.slice(1).map((fin, i) => ({ a: der[i], b: fin, lado: "der" })),
-    ].map((l) => {
-      const d = (x) =>
-        l.lado === "izq"
-          ? Math.max(0, (BX - x) / BX)
-          : Math.max(0, (x - BX) / (L.w - BX));
-      return {
-        ...l,
-        cerca: Math.min(d(l.a), d(l.b)),
-        lejos: Math.max(d(l.a), d(l.b)),
-      };
-    });
-  }, [L, BX, x0, x3]);
+  // Las letras: tramos en x; R y A se separan del slash con su parte. `orden`
+  // es el turno de cada una: CONTR sale de la R a la C, ALUZ de la A a la Z.
+  const { izq, der } = useMemo(() => {
+    const a = [0, ...L.letras, x0 + 2];
+    const b = [x3 - 2, ...L.der, L.w];
+    return {
+      izq: a.slice(1).map((fin, i) => ({ a: a[i], b: fin, orden: a.length - 2 - i })),
+      der: b.slice(1).map((fin, i) => ({ a: b[i], b: fin, orden: i })),
+    };
+  }, [L, x0, x3]);
 
   const salir = useCallback(() => {
     if (saliendo.current) return;
@@ -221,7 +183,7 @@ export default function Preloader({ onDone }) {
           window.__lenis?.start();
           onDone?.();
           window.__introEnCurso = false;
-          // Aviso para la portada (mapa y textos) y la apertura del recorrido.
+          // Aviso para la portada y la apertura del recorrido.
           window.__introFin = true;
           window.dispatchEvent(new Event("contraluz:intro-fin"));
         },
@@ -239,7 +201,6 @@ export default function Preloader({ onDone }) {
   useEffect(() => {
     let vivo = true;
     let ctx;
-    let tope;
     // Fuera del contexto de GSAP: lo que la portada anima al recibir el aviso se
     // desharia con el ctx.revert() de esta intro y el logo desapareceria.
     const fuera = () => setTimeout(salir, 0);
@@ -265,86 +226,80 @@ export default function Preloader({ onDone }) {
         const palo = q('[data-intro="palo"]')[0];
         const paloRecorte = q('[data-intro="palo-recorte"]')[0];
         const halo = q('[data-intro="halo"]')[0];
-        const destello = q('[data-intro="destello"]')[0];
-        const capas = q('[data-intro="letra"]');
-        const filos = q('[data-intro="filo"]');
-        const mascaras = q('[data-intro="filo-mascara"]');
+        const llenos = q('[data-intro="lleno"]');
+        const trazos = q('[data-intro="trazo"]');
+        const ecosA = q('[data-intro="eco-a"]');
+        const ecosB = q('[data-intro="eco-b"]');
+        const finas = q('[data-intro="fina"]');
         const polvo = q('[data-intro="mota"]');
         const { width: A, height: B } = caja.getBoundingClientRect();
-        const altoPantalla = window.innerHeight;
 
-        // Un cuadro de la intro en el segundo `tReal`.
-        const pintar = (tReal) => {
-          const t = tReal - REBOTE;
-          const punt = tramo(tReal, [0.15, 0.35], [0, 1]);
-          const { dy, ancha, alta } = rebote(tReal, altoPantalla);
-          const apaga = tramo(t, [1.1, 1.8], [1, 0]);
-          const estira = tramo(t, [0.8, 1.4], [0, 1], estiraCurva);
-          const dest = tramo(t, [1.05, 1.4, 2.8], [0, 1, 0], sale);
-          const frente = tramo(t, [1.3, 3.0], [0, 1], frenteCurva);
-          const brillo = tramo(t, [0.8, 1.4, 2.6, 3.8], [0, 1, 0.75, 0]);
-          const luzAtras = tramo(t, [1.0, 1.8, 3.0, 4.0], [0, 1, 0.7, 0]);
-          const asienta = tramo(t, [3.0, 3.8], [0, 1], cruza);
-          const empuje = tramo(tReal, [2.0, DURACION], [1.035, 1], sale);
+        // Un cuadro de la intro en el segundo `t`.
+        const pintar = (t) => {
+          const nace = tramo(t, PUNTO, [0, 1], sale);
+          const baja = tramo(t, TRAZO, [0, 1], trazoCurva);
+          const apaga = tramo(t, [TRAZO[1] - 0.05, TRAZO[1] + 0.35], [1, 0]);
+          const brillo = tramo(t, [TRAZO[0], TRAZO[1], 2.4, 3.6], [0, 1, 0.7, 0]);
+          const luzAtras = tramo(t, [0.5, 1.1, 2.6, 3.8], [0, 1, 0.6, 0]);
+          const enciende = tramo(t, ENCIENDE, [0, 1], cruza);
+          const destello = tramo(
+            t,
+            [ENCIENDE[0], ENCIENDE[0] + 0.3, ENCIENDE[1] + 0.2],
+            [0, 1, 0],
+          );
+          const empuje = tramo(t, [0.5, DURACION], [1.04, 1], sale);
 
           caja.style.transform = `scale(${empuje})`;
-          punto.style.transform = `translate(-50%, calc(-50% + ${dy}px)) scale(${punt * ancha}, ${punt * alta})`;
-          punto.style.opacity = punt * apaga;
-          halo.style.opacity = luzAtras * 0.5;
-          destello.style.opacity = dest * 0.9;
-          destello.style.transform = `translate(-50%, -50%) scaleX(${0.4 + 0.6 * dest})`;
+          halo.style.opacity = luzAtras * 0.62;
 
-          paloRecorte.style.clipPath = `inset(${(1 - estira) * 50}% 0 ${(1 - estira) * 50}% 0)`;
+          // El punto es la punta del trazo: baja por el slash mientras lo dibuja.
+          const px = (arribaX + (abajoX - arribaX) * baja) * A;
+          punto.style.transform = `translate(${px}px, ${baja * B}px) translate(-50%, -50%) scale(${nace * (1 - 0.35 * baja)})`;
+          punto.style.opacity = nace * apaga;
+          paloRecorte.style.clipPath = `inset(0 0 ${(1 - baja) * 100}% 0)`;
           palo.style.filter =
             brillo > 0.01
-              ? `brightness(${1 + 0.1 * brillo}) drop-shadow(0 0 ${A * 0.01 * brillo}px rgba(255,255,255,${brillo})) drop-shadow(0 0 ${A * 0.035 * brillo}px rgba(255,255,255,${0.55 * brillo}))`
+              ? `brightness(${1 + 0.12 * brillo}) drop-shadow(0 0 ${A * 0.01 * brillo}px rgba(255,255,255,${brillo})) drop-shadow(0 0 ${A * 0.042 * brillo}px rgba(255,255,255,${0.65 * brillo}))`
               : "none";
 
-          letras.forEach((l, i) => {
-            const p = sale(
-              Math.min(
-                1,
-                Math.max(
-                  0,
-                  (frente - l.cerca * 0.95) / (l.lejos + 0.22 - l.cerca * 0.95),
-                ),
-              ),
-            );
-            const el = capas[i];
-            el.style.opacity = Math.min(1, p / 0.35);
-            el.style.transform = `translateX(${(l.lado === "izq" ? 1 : -1) * (1 - p) * A * 0.012}px)`;
-            const borroso = (1 - p) * A * 0.008;
-            const glow = 0.75 * (1 - Math.max(p * 0.5, asienta));
+          // CONTR: cada letra sale del slash en contorno, con un eco que la
+          // sigue y otro que se le adelanta, y despues se rellena.
+          izq.forEach((l, i) => {
+            const p = entre((t - CONTR.desde - l.orden * CONTR.paso) / CONTR.dura);
+            const dx = (1 - sale(p)) * A * 0.06;
+            const contorno = tramo(p, [0, 0.12, 0.5, 0.85], [0, 1, 1, 0]);
+            const adelanta = tramo(p, [0.15, 0.42, 0.9], [0, 1, 0]);
+            trazos[i].style.opacity = contorno;
+            trazos[i].style.transform = `translateX(${dx}px)`;
+            llenos[i].style.opacity = tramo(p, [0.4, 0.85], [0, 1], cruza);
+            llenos[i].style.transform = `translateX(${dx}px)`;
+            ecosA[i].style.opacity = 0.6 * tramo(p, [0, 0.1, 0.6], [0, 1, 0]);
+            ecosA[i].style.transform = `translateX(${dx * 2.2}px)`;
+            ecosB[i].style.opacity = 0.45 * adelanta;
+            ecosB[i].style.transform = `translateX(${-A * 0.026 * adelanta}px)`;
+          });
+
+          // ALUZ: de izquierda a derecha, a media luz, hasta que se enciende.
+          der.forEach((l, i) => {
+            const p = entre((t - ALUZ.desde - l.orden * ALUZ.paso) / ALUZ.dura);
+            const av = sale(p);
+            const el = finas[i];
+            const borroso = (1 - av) * A * 0.006;
+            el.style.opacity =
+              Math.min(1, p / 0.5) * (MEDIA_LUZ + (1 - MEDIA_LUZ) * enciende);
+            el.style.transform = `translateX(${-(1 - av) * A * 0.012}px)`;
             el.style.filter =
-              borroso > 0.05 || glow > 0.01
-                ? `blur(${borroso}px) drop-shadow(0 0 ${A * 0.006}px rgba(255,255,255,${glow}))`
+              borroso > 0.05 || destello > 0.01
+                ? `blur(${borroso}px) drop-shadow(0 0 ${A * 0.012}px rgba(255,255,255,${0.9 * destello}))`
                 : "none";
           });
 
-          const filo = tramo(frente, [0, 0.05, 0.9, 1], [0, 1, 1, 0]);
-          [
-            barraX - frente * (barraX + 0.02),
-            barraX + frente * (1 - barraX + 0.02),
-          ].forEach((f, i) => {
-            const g = `linear-gradient(90deg, transparent ${(f - 0.032) * 100}%, #000 ${(f - 0.012) * 100}%, #000 ${(f + 0.012) * 100}%, transparent ${(f + 0.032) * 100}%)`;
-            filos[i].style.opacity = filo;
-            mascaras[i].style.webkitMaskImage = g;
-            mascaras[i].style.maskImage = g;
-          });
-
+          const aire = tramo(t, [0, 0.8], [0, 1]);
           motas.forEach((m, i) => {
-            const p = Math.min(1, Math.max(0, (t - m.nace) / m.vida));
             const el = polvo[i];
-            if (p <= 0 || p >= 1) {
-              el.style.opacity = 0;
-              return;
-            }
-            const av = 1 - (1 - p) ** 3;
-            const x = m.lado * m.lejos * A * av + m.corre * B * 0.3;
-            const y = m.sube * B * 1.1 * av - 12 * p;
             el.style.opacity =
-              (p < 0.15 ? p / 0.15 : 1 - (p - 0.15) / 0.85) * 0.65 * m.brillo;
-            el.style.transform = `translate(${x}px, ${y}px)`;
+              aire * m.brillo * (0.65 + 0.35 * Math.sin(t * m.ritmo + m.fase));
+            el.style.transform = `translateY(${-t * m.sube}px)`;
           });
         };
 
@@ -370,33 +325,36 @@ export default function Preloader({ onDone }) {
       }, root);
     };
 
-    // Arranca con el logo decodificado y, en la portada, con el mapa armado.
+    // Arranca con el logo decodificado.
     const img = new Image();
     img.src = L.src;
-    const enPortada = window.location.pathname === "/";
-    const mapa = new Promise((res) => {
-      if (!enPortada || reduced || window.__mapaListo) return res();
-      window.addEventListener("contraluz:mapa-listo", res, { once: true });
-      tope = setTimeout(res, ESPERA_MS);
-    });
-    Promise.all([img.decode().catch(() => {}), mapa]).then(animar);
+    img.decode().catch(() => {}).then(animar);
 
     return () => {
       vivo = false;
-      clearTimeout(tope);
       ctx?.revert();
     };
-  }, [reduced, salir, L, letras, motas, barraX]);
+  }, [reduced, salir, L, izq, der, motas, arribaX, abajoX]);
 
-  const imagen = (recorte, extra = {}) => (
-    <img
-      src={L.src}
-      alt=""
-      draggable="false"
-      style={{ clipPath: recorte, ...extra }}
-      className="absolute inset-0 block h-full w-full select-none"
-    />
+  // Una letra: su tramo del logo, recortado a su lado del slash.
+  const letra = (l, parte) => (
+    <div
+      className="absolute inset-0"
+      style={{
+        clipPath: `inset(-30% ${pct(L.w - l.b, L.w)} -30% ${pct(l.a, L.w)})`,
+      }}
+    >
+      <img
+        src={L.src}
+        alt=""
+        draggable="false"
+        style={{ clipPath: parte }}
+        className="absolute inset-0 block h-full w-full select-none"
+      />
+    </div>
   );
+  const capa = "absolute inset-0 opacity-0 will-change-[transform,opacity]";
+  const contorno = { filter: "url(#intro-contorno)" };
 
   return (
     <div
@@ -405,6 +363,25 @@ export default function Preloader({ onDone }) {
       aria-label={UI[lang].introCargando}
       className="fixed inset-0 z-preloader grid place-items-center overflow-hidden bg-void"
     >
+      {/* Deja solo el borde de cada letra: la letra menos ella misma encogida. */}
+      <svg aria-hidden="true" width="0" height="0" className="absolute">
+        <filter id="intro-contorno" colorInterpolationFilters="sRGB">
+          <feMorphology in="SourceAlpha" operator="erode" radius={grosor} result="adentro" />
+          <feComposite in="SourceGraphic" in2="adentro" operator="out" />
+        </filter>
+      </svg>
+
+      {/* Polvo de luz */}
+      {motas.map((m, i) => (
+        <span
+          key={i}
+          data-intro="mota"
+          aria-hidden="true"
+          className="pointer-events-none absolute rounded-full bg-white opacity-0"
+          style={{ left: `${m.x}%`, top: `${m.y}%`, width: m.tam, height: m.tam }}
+        />
+      ))}
+
       <div
         ref={logo}
         aria-hidden="true"
@@ -414,7 +391,7 @@ export default function Preloader({ onDone }) {
           transformOrigin: `${barraX * 100}% 50%`,
         }}
       >
-        {/* Luz de fondo que deja el punto al abrirse */}
+        {/* Luz de fondo que deja el trazo */}
         <span
           data-intro="halo"
           className="pointer-events-none absolute opacity-0"
@@ -425,87 +402,52 @@ export default function Preloader({ onDone }) {
             height: "260%",
             transform: "translate(-50%, -50%)",
             background:
-              "radial-gradient(closest-side, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.05) 45%, transparent 100%)",
+              "radial-gradient(closest-side, rgba(255,255,255,0.2) 0%, rgba(255,255,255,0.05) 45%, transparent 100%)",
           }}
         />
-
-        {/* Destello horizontal fino, como el de un lente anamorfico */}
-        <span
-          data-intro="destello"
-          className="pointer-events-none absolute opacity-0"
-          style={{
-            left: pct(BX, L.w),
-            top: "50%",
-            width: "260%",
-            height: "6px",
-            background:
-              "radial-gradient(closest-side, rgba(255,255,255,0.9) 0%, rgba(255,255,255,0.25) 50%, transparent 100%)",
-            filter: "blur(1px)",
-          }}
-        />
-
-        {/* Polvo de luz */}
-        {motas.map((m, i) => (
-          <span
-            key={i}
-            data-intro="mota"
-            className="pointer-events-none absolute rounded-full bg-white opacity-0"
-            style={{
-              left: pct(BX, L.w),
-              top: "50%",
-              width: m.tam,
-              height: m.tam,
-              boxShadow: `0 0 ${m.tam * 3}px rgba(255,255,255,0.8)`,
-            }}
-          />
-        ))}
 
         <div data-intro="piezas" className="absolute inset-0">
-          {/* Las letras: cada una en su tramo, recortada a su lado del slash */}
-          {letras.map((l) => (
-            <div
-              key={`${l.lado}${l.a}`}
-              data-intro="letra"
-              className="absolute inset-0 opacity-0"
-            >
-              <div
-                className="absolute inset-0"
-                style={{
-                  clipPath: `inset(-30% ${pct(L.w - l.b, L.w)} -30% ${pct(l.a, L.w)})`,
-                }}
-              >
-                {imagen(l.lado === "izq" ? partes.contr : partes.luz)}
+          {/* CONTR: dos ecos, el contorno y la letra llena */}
+          {izq.map((l) => (
+            <div key={l.a} className="absolute inset-0">
+              <div data-intro="eco-a" className={capa} style={contorno}>
+                {letra(l, partes.contr)}
+              </div>
+              <div data-intro="eco-b" className={capa} style={contorno}>
+                {letra(l, partes.contr)}
+              </div>
+              <div data-intro="trazo" className={capa} style={contorno}>
+                {letra(l, partes.contr)}
+              </div>
+              <div data-intro="lleno" className={capa}>
+                {letra(l, partes.contr)}
               </div>
             </div>
           ))}
 
-          {/* Los filos del frente de luz, que recorren las letras */}
-          {[0, 1].map((i) => (
-            <div
-              key={i}
-              data-intro="filo"
-              className="absolute inset-0 opacity-0"
-              style={{
-                filter:
-                  "brightness(1.2) drop-shadow(0 0 6px rgba(255,255,255,0.95)) drop-shadow(0 0 18px rgba(255,255,255,0.5))",
-              }}
-            >
-              <div data-intro="filo-mascara" className="absolute inset-0">
-                {imagen("none")}
-              </div>
+          {/* ALUZ */}
+          {der.map((l) => (
+            <div key={l.a} data-intro="fina" className="absolute inset-0 opacity-0">
+              {letra(l, partes.luz)}
             </div>
           ))}
 
-          {/* El slash: el punto estirado en un rayo, desde el centro */}
-          {/* El brillo va por fuera del recorte: si no, el recorte lo corta en
-              bordes rectos y se ve un recuadro alrededor de la linea. */}
+          {/* El slash: se dibuja de arriba a abajo. El brillo va por fuera del
+              recorte: si no, el recorte lo corta en bordes rectos y se ve un
+              recuadro alrededor de la linea. */}
           <div data-intro="palo" className="absolute inset-0">
             <div
               data-intro="palo-recorte"
               className="absolute inset-0"
-              style={{ clipPath: "inset(50% 0 50% 0)" }}
+              style={{ clipPath: "inset(0 0 100% 0)" }}
             >
-              {imagen(partes.palo)}
+              <img
+                src={L.src}
+                alt=""
+                draggable="false"
+                style={{ clipPath: partes.palo }}
+                className="absolute inset-0 block h-full w-full select-none"
+              />
             </div>
           </div>
         </div>
@@ -518,15 +460,13 @@ export default function Preloader({ onDone }) {
           className="invisible absolute inset-0 block h-full w-full select-none"
         />
 
-        {/* El punto de luz */}
+        {/* El punto de luz: la punta del trazo */}
         <span
           data-intro="punto"
-          className="pointer-events-none absolute aspect-square w-[16%] rounded-full opacity-0 will-change-transform"
+          className="pointer-events-none absolute left-0 top-0 aspect-square w-[14%] rounded-full opacity-0 will-change-transform"
           style={{
-            left: pct(BX, L.w),
-            top: "50%",
             background:
-              "radial-gradient(circle, #fff 0%, #fff 3.5%, rgba(255,255,255,0.55) 7%, rgba(255,255,255,0.14) 22%, transparent 60%)",
+              "radial-gradient(circle, #fff 0%, #fff 5%, rgba(255,255,255,0.55) 10%, rgba(255,255,255,0.14) 26%, transparent 62%)",
           }}
         />
       </div>

@@ -71,7 +71,7 @@ export default function Studio() {
   }, [reduced, coarse]);
 
   return (
-    <section ref={root} id="estudio" className="relative scroll-mt-24 py-24 md:py-36">
+    <section ref={root} id="estudio" className="relative">
       <div className="rule-grid eclipse-guias" aria-hidden="true">
         {[0, 1, 2, 3, 4].map((i) => (
           <span key={i} style={{ left: `${(i / 4) * 100}%` }} />
@@ -79,75 +79,81 @@ export default function Studio() {
       </div>
 
       <div className="shell relative z-10">
-        <div className="grid grid-cols-1 gap-x-16 gap-y-14 lg:grid-cols-12">
-          <TituloEclipse title={t.studioTitle} className="lg:col-span-5" />
+        {/* Vista 1: quienes son. */}
+        <div className="vista pb-12 pt-[var(--aire)]">
+          <div className="grid grid-cols-1 gap-x-16 gap-y-14 lg:grid-cols-12">
+            <TituloEclipse title={t.studioTitle} className="lg:col-span-5" />
 
-          <div className="lg:col-span-7">
-            <div className="space-y-7">
-              {BIO.map((paragraph, i) => (
-                <p
-                  key={`${lang}-${i}`}
-                  data-bio
-                  className={
-                    i === 0
-                      ? 'font-serif text-xl leading-relaxed text-bone md:text-2xl'
-                      : 'max-w-lg text-base leading-relaxed text-bone/70'
-                  }
-                >
-                  {paragraph}
+            <div className="lg:col-span-7">
+              <div className="space-y-7 lg:space-y-5">
+                {BIO.map((paragraph, i) => (
+                  <p
+                    key={`${lang}-${i}`}
+                    data-bio
+                    className={
+                      i === 0
+                        ? 'font-serif text-xl leading-relaxed text-bone md:text-2xl'
+                        : 'max-w-lg text-base leading-relaxed text-bone/70'
+                    }
+                  >
+                    {paragraph}
+                  </p>
+                ))}
+              </div>
+
+              {/* La cita que guia el nombre de la firma. */}
+              <blockquote data-firma className="mt-16 max-w-xl border-l lg:mt-10 border-ember/40 pl-6">
+                <p className="font-serif text-2xl leading-snug text-bone/90 md:text-3xl">
+                  “{t.citaTexto}”
                 </p>
-              ))}
-            </div>
+                <footer className="label mt-5 text-ember">— {t.citaAutor}</footer>
+              </blockquote>
 
-            {/* La cita que guia el nombre de la firma. */}
-            <blockquote data-firma className="mt-16 max-w-xl border-l border-ember/40 pl-6">
-              <p className="font-serif text-2xl leading-snug text-bone/90 md:text-3xl">
-                “{t.citaTexto}”
-              </p>
-              <footer className="label mt-5 text-ember">— {t.citaAutor}</footer>
-            </blockquote>
-
-            <div data-firma className="mt-14">
-              <span className="label">{t.signLabel}</span>
-              <p className="mt-3 font-serif text-2xl text-bone/80">
-                Santiago Quintero Ospina
-                <span className="mt-1 block font-sans text-sm tracking-wide text-ember">{t.signRole}</span>
-              </p>
+              <div data-firma className="mt-14 lg:mt-9">
+                <span className="label">{t.signLabel}</span>
+                <p className="mt-3 font-serif text-2xl text-bone/80">
+                  Santiago Quintero Ospina
+                  <span className="mt-1 block font-sans text-sm tracking-wide text-ember">{t.signRole}</span>
+                </p>
+              </div>
             </div>
           </div>
         </div>
 
-        <div data-filosofia className="mt-28 border-t border-white/10 pt-16 md:mt-36">
-          <div className="mb-12 flex items-center gap-5">
-            <span className="label text-ember">{t.filoTitle}</span>
-            <span className="h-px flex-1 bg-white/10" />
-            <span className="label hidden sm:block">{t.filoSub}</span>
+        {/* Vista 2: la filosofia y los datos del estudio. */}
+        <div className="vista pb-14 pt-24">
+          <div data-filosofia className="my-auto">
+            <div className="mb-12 flex items-center gap-5">
+              <span className="label text-ember">{t.filoTitle}</span>
+              <span className="h-px flex-1 bg-white/10" />
+              <span className="label hidden sm:block">{t.filoSub}</span>
+            </div>
+
+            <div className="grid grid-cols-1 gap-x-12 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
+              {FILOSOFIA.map((f) => (
+                <div key={f.title} data-principio className="group">
+                  <h3 className="display text-[7vw] leading-none text-bone sm:text-[3.4vw] lg:text-[1.75rem]">
+                    {f.title}
+                  </h3>
+                  <div className="mt-4 h-px w-full bg-white/10 transition-colors duration-500 group-hover:bg-ember/50" />
+                  <p className="mt-4 text-sm leading-relaxed text-bone/75">{f.text}</p>
+                </div>
+              ))}
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-x-12 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
-            {FILOSOFIA.map((f) => (
-              <div key={f.title} data-principio className="group">
-                <h3 className="display text-[7vw] leading-none text-bone sm:text-[3.4vw] lg:text-[1.75rem]">
-                  {f.title}
-                </h3>
-                <div className="mt-4 h-px w-full bg-white/10 transition-colors duration-500 group-hover:bg-ember/50" />
-                <p className="mt-4 text-sm leading-relaxed text-bone/75">{f.text}</p>
+          <div
+            data-datos
+            className="mt-16 grid grid-cols-2 gap-x-8 gap-y-10 border-t border-white/10 pt-12 md:grid-cols-3"
+          >
+            {CONTACTO.map((d) => (
+              // El correo no cabe en media columna en movil: ocupa la fila.
+              <div key={d.label} data-dato className={d.value === EMAIL ? 'col-span-2 md:col-span-1' : undefined}>
+                <span className="label">{d.label}</span>
+                <p className="mt-2 font-serif text-lg text-bone/80">{d.value}</p>
               </div>
             ))}
           </div>
-        </div>
-
-        <div
-          data-datos
-          className="mt-20 grid grid-cols-2 gap-x-8 gap-y-10 border-t border-white/10 pt-14 md:grid-cols-3"
-        >
-          {CONTACTO.map((d) => (
-            // El correo no cabe en media columna en movil: ocupa la fila.
-            <div key={d.label} data-dato className={d.value === EMAIL ? 'col-span-2 md:col-span-1' : undefined}>
-              <span className="label">{d.label}</span>
-              <p className="mt-2 font-serif text-lg text-bone/80">{d.value}</p>
-            </div>
-          ))}
         </div>
       </div>
     </section>
