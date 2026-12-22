@@ -18,6 +18,6 @@ export const WHATSAPP = {
   numero: '+57 312 612 2976',
 };
 
-// Sin enlace todavia: con la `url` puesta, el simbolo pasa a abrirla.
+// Sin enlace todavia: con la `url` puesta, el icono aparece solo.
 export const YOUTUBE = { url: '' };
 export const FACEBOOK = { url: '' };

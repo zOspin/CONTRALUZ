@@ -15,6 +15,25 @@ import { LanguageProvider } from './context/LanguageContext';
 import Home from './pages/Home';
 import ProjectDetail from './pages/ProjectDetail';
 import NotFound from './pages/NotFound';
+import Legal from './pages/Legal';
+import BotonWhatsApp from './components/BotonWhatsApp';
+
+// La intro sale una vez por visita y solo al entrar por el inicio: quien abre el
+// enlace de un proyecto lo ve de una. Sin ella, la portada arranca encendida.
+const VISTA = 'contraluz:intro';
+function tocaIntro() {
+  if (typeof window === 'undefined') return false;
+  let vista = false;
+  try {
+    vista = window.sessionStorage.getItem(VISTA) === '1';
+    window.sessionStorage.setItem(VISTA, '1');
+  } catch {
+    // Navegador sin almacenamiento: la intro sale normal.
+  }
+  const toca = window.location.pathname === '/' && !vista;
+  if (!toca) window.__introFin = true;
+  return toca;
+}
 
 /**
  * App: envuelve todo en las capas globales (preloader, cursor, smooth scroll,
@@ -23,7 +42,7 @@ import NotFound from './pages/NotFound';
 export default function App() {
   const location = useLocation();
   const { scrollTo, lenisRef } = useLenis();
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(tocaIntro);
   const fine = useFinePointer();
   const reduced = useReducedMotion();
 
@@ -59,6 +78,8 @@ export default function App() {
       {/* Lux (el asistente) esta en pausa: su codigo sigue en components/lux.
           Para volver a mostrarlo, montar <Lux /> aqui. */}
 
+      <BotonWhatsApp />
+
       <PageTransition locationKey={location.pathname} />
 
       {/* pr-12 = ancho de la barra lateral fija (solo movil): el contenido
@@ -69,6 +90,8 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Home lenisRef={lenisRef} scrollTo={scrollTo} />} />
           <Route path="/proyecto/:id" element={<ProjectDetail />} />
+          <Route path="/terminos" element={<Legal doc="terminos" />} />
+          <Route path="/privacidad" element={<Legal doc="privacidad" />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>

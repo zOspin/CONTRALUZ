@@ -39,15 +39,9 @@ function FacebookIcon({ className }) {
 
 const CAJA = 'inline-flex min-h-[44px] min-w-[44px] items-center justify-center';
 
-/** Sin `url` todavia es solo el simbolo; con ella, un enlace en pestana nueva. */
+/** Enlace en pestana nueva. Sin `url` no se muestra: un icono que no abre nada confunde. */
 function Red({ nombre, url, Icono, iconClassName, className }) {
-  if (!url) {
-    return (
-      <span className={`${CAJA} ${className}`} aria-hidden="true">
-        <Icono className={iconClassName} />
-      </span>
-    );
-  }
+  if (!url) return null;
   return (
     <a
       href={url}

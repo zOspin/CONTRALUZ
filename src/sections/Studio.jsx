@@ -121,7 +121,7 @@ export default function Studio() {
         </div>
 
         {/* Vista 2: la filosofia y los datos del estudio. */}
-        <div className="vista pb-14 pt-24">
+        <div className="vista pb-14 pt-16 lg:pt-20">
           <div data-filosofia className="my-auto">
             <div className="mb-12 flex items-center gap-5">
               <span className="label text-ember">{t.filoTitle}</span>

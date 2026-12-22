@@ -107,7 +107,7 @@ export default function ProjectImage({
           className="pointer-events-none absolute left-0 top-0 -ml-[340px] -mt-[340px] h-[680px] w-[680px] opacity-0 transition-opacity duration-700 group-hover:opacity-100"
           style={{
             background:
-              'radial-gradient(340px circle at center, rgba(217,161,91,0.22), rgba(217,161,91,0.06) 40%, transparent 70%)',
+              'radial-gradient(340px circle at center, rgba(236,236,236,0.22), rgba(236,236,236,0.06) 40%, transparent 70%)',
             mixBlendMode: 'screen',
           }}
         />

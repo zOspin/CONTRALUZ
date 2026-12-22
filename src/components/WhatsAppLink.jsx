@@ -1,7 +1,7 @@
 import { WHATSAPP } from '../data/contacto';
 
 /** Icono de WhatsApp (trazo, hereda el color del texto). */
-function WhatsAppIcon({ className = 'h-5 w-5' }) {
+export function WhatsAppIcon({ className = 'h-5 w-5' }) {
   return (
     <svg
       viewBox="0 0 24 24"

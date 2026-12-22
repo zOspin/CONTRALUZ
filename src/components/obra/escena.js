@@ -12,23 +12,6 @@
 // y luz.
 export const ETAPAS = [0, 0.09, 0.19, 0.31, 0.4, 0.62, 0.71, 0.79, 0.91];
 
-// Cuanto scroll ocupa cada etapa: todas igual, y mas la de los cuatro pisos.
-const PESOS = [1, 1, 1, 1, 1.7, 1, 1, 1, 1];
-const TOTAL = PESOS.reduce((a, b) => a + b, 0);
-// Parte de la etapa en que se construye; el resto es una pausa para mirarla.
-const CONSTRUYE = 0.68;
-
-/** Del scroll de la obra (0..1) a la etapa en curso y su avance `q`. */
-export function etapaEn(u) {
-  if (u < 0) return { etapa: -1, q: 0, fin: 0 };
-  let resto = Math.min(1, u) * TOTAL;
-  let i = 0;
-  while (i < PESOS.length - 1 && resto >= PESOS[i]) resto -= PESOS[i++];
-  const fin = ETAPAS[i + 1] ?? 1;
-  const k = Math.min(1, resto / PESOS[i] / CONSTRUYE);
-  return { etapa: i, q: ETAPAS[i] + (fin - ETAPAS[i]) * k, fin };
-}
-
 export const SOLIDO = 0;
 export const SUELO = 1;
 export const CELOSIA = 2; // cerchas de la grua: solo lineas

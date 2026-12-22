@@ -1,21 +1,26 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import usePageMeta from '../hooks/usePageMeta';
+import { useLang, UI } from '../context/LanguageContext';
 import Eclipse from '../components/Eclipse';
 import Portada from '../sections/Portada';
 import Destacados from '../sections/Destacados';
 import Projects from '../sections/Projects';
+import ComoSeConstruye from '../sections/ComoSeConstruye';
 import Services from '../sections/Services';
 import Studio from '../sections/Studio';
 import Contact from '../sections/Contact';
 
 /**
- * Home: portada (eclipse + logo) + destacados + proyectos (galeria) + servicios
- * + nosotros + contacto.
+ * Home: portada (eclipse + logo) + destacados + proyectos (galeria) + como se
+ * construye + servicios + nosotros + contacto.
  * El scroll a hashes usa Lenis cuando esta disponible.
  */
 export default function Home({ lenisRef, scrollTo }) {
   const location = useLocation();
+  const { lang } = useLang();
+  usePageMeta({ title: `CONTRA/LUZ — ${UI[lang].tagline.replace(/[.。]$/, '')}`, path: '/' });
 
   useEffect(() => {
     if (document.fonts?.ready) {
@@ -77,6 +82,7 @@ export default function Home({ lenisRef, scrollTo }) {
         <Portada />
         <Destacados />
         <Projects />
+        <ComoSeConstruye />
         <Services />
         <Studio />
         <Contact />

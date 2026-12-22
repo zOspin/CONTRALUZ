@@ -59,7 +59,7 @@ export default function Cursor() {
       if (target) {
         gsap.to(ring, {
           scale: 2.6,
-          borderColor: 'rgba(217,161,91,0.9)',
+          borderColor: 'rgba(236,236,236,0.9)',
           duration: 0.35,
           ease: 'power3',
         });

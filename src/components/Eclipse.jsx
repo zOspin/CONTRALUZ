@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { useReducedMotion } from '../hooks/useMedia';
-import { poseObra } from './obra/escena';
 
 /**
  * El eclipse: un disco negro a contraluz, dibujado en vivo con un shader (WebGL
@@ -268,9 +267,6 @@ function hornearRelieve(gl) {
 // Radio en la portada (px de CSS). El logo va adentro y mide 1.5 radios de
 // ancho: si cambias estos numeros, cambia tambien los de Portada.jsx.
 const radioPortada = (w, h) => Math.min(h * 0.36, w * 0.42);
-// Avance del scroll (en altos de pantalla) en que el disco pasa del logo a su
-// lugar detras del edificio.
-const PASO_OBRA = 0.45;
 // A que altura de la pantalla llega el disco a cada titulo.
 const ALTURA_LLEGADA = 0.5;
 
@@ -326,8 +322,6 @@ export default function Eclipse({ className = '' }) {
     let w = 1;
     let h = 1;
     let paradas = []; // ver medir()
-    let pin = 0; // scroll que la portada queda fija (la obra)
-    let atras = null; // lugar del disco detras del edificio
     let sv = null; // scroll dentro del bloque, suavizado
     let p = 0; // avance del tramo en curso
     let yLienzo = 0;
@@ -361,24 +355,27 @@ export default function Eclipse({ className = '' }) {
       // viaja hasta ahi desde `de`.
       const caja = bloque.getBoundingClientRect();
       const izq = canvas.getBoundingClientRect().left;
-      pin = Math.max(0, (document.getElementById('inicio')?.offsetHeight ?? h) - h);
-      atras = pin ? poseObra(w, h).disco : { x: w / 2, y: h / 2, r: radioPortada(w, h) };
-      let previa = { ...atras, y: pin + atras.y, b: pin, menu: pin };
+      let previa = { x: w / 2, y: h / 2, r: radioPortada(w, h), b: 0, menu: 0 };
       paradas = destinos.map((el, i) => {
         const d = el.getBoundingClientRect();
         const seccion = el.closest('section');
-        const q = { x: d.left + d.width / 2 - izq, y: d.top + d.height / 2 - caja.top, r: d.width / 2 };
+        // Una pantalla fija (sticky): se mide como si estuviera arriba de su
+        // seccion, y el disco la acompana los `fijo` px que dura.
+        const quieta = el.closest('[data-eclipse-fijo]');
+        const corrida = quieta ? quieta.getBoundingClientRect().top - seccion.getBoundingClientRect().top : 0;
+        const fijo = quieta ? Math.max(0, seccion.offsetHeight - quieta.offsetHeight) : 0;
+        const q = { x: d.left + d.width / 2 - izq, y: d.top + d.height / 2 - caja.top - corrida, r: d.width / 2, fijo };
         // Llega antes de donde para el menu, para que nunca quede a medias.
         const menu = seccion.getBoundingClientRect().top - caja.top - parseFloat(getComputedStyle(seccion).scrollMarginTop || 0);
         const b = Math.max(previa.b + 1, Math.min(q.y - h * ALTURA_LLEGADA, menu - 14));
         // Y no se va de una parada mientras el menu la deja en pantalla.
-        const a = i === 0 ? pin : Math.min(b - 1, Math.max(previa.b, previa.menu + 40, b - h));
+        const a = i === 0 ? 0 : Math.min(b - 1, Math.max(previa.b, previa.menu + 40, b - h));
         // Si la parada anterior ya salio por arriba, entra desde fuera de la
         // pantalla: el salto no se ve.
         const lejos = previa.y < a - h / 2;
         const de = lejos ? { x: previa.x, y: a - h / 2, r: q.r * 1.35 } : previa;
-        previa = { ...q, a, b, de, menu };
-        return previa;
+        previa = { ...q, y: q.y + fijo, b: b + fijo, menu: menu + fijo };
+        return { ...q, a, b, de, menu };
       });
     };
 
@@ -388,15 +385,7 @@ export default function Eclipse({ className = '' }) {
       sv = sv === null || dt === 0 || Math.abs(s - sv) > h * 1.5 ? s : sv + (s - sv) * (1 - Math.exp(-dt * 14));
       if (Math.abs(s - sv) < 0.3) sv = s;
 
-      // En la portada: del centro, con el logo, a detras del edificio. Va fijo a la
-      // pantalla, asi que sigue al scroll real y no al suavizado.
-      const v0 = pin ? tramo(sv, 0, Math.min(pin, h * PASO_OBRA)) : 0;
-      const r0 = radioPortada(w, h);
-      let en = {
-        x: w / 2 + (atras.x - w / 2) * v0,
-        y: h / 2 + (atras.y - h / 2) * v0 + Math.max(0, Math.min(pin, s)),
-        r: r0 + (atras.r - r0) * v0,
-      };
+      let en = { x: w / 2, y: h / 2, r: radioPortada(w, h) }; // la portada
       p = 0;
       brillo = 1;
       paradas.forEach((q, i) => {
@@ -410,6 +399,8 @@ export default function Eclipse({ className = '' }) {
             y: q.de.y + (q.y - q.de.y) * (v * 0.45 + tramo(v, 0, 1) * 0.55),
             r: q.de.r + (q.r - q.de.r) * paso,
           };
+          // Fijo a la pantalla sigue al scroll real y no al suavizado.
+          if (q.fijo) en.y += Math.max(0, Math.min(q.fijo, s - q.menu));
           p = k;
           rumbo = Math.abs(q.x - q.de.x) < w * 0.05 ? 0 : q.x < q.de.x ? -1 : 1;
           // Entre secciones pasa por detras de los textos: baja la luz para

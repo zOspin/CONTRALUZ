@@ -340,10 +340,9 @@
 :root {
   --aire: clamp(6rem, 16svh, 9rem);
 }
-/* Un tramo de cielo entre una vista y la siguiente: cada una se queda un momento
-   sola en pantalla antes de que asome la otra. */
-.secciones > section + section,
-.vista + .vista {
+/* Un tramo de cielo entre una seccion y la siguiente: cada una se queda un
+   momento sola en pantalla antes de que asome la otra. */
+.secciones > section + section {
   margin-top: clamp(9rem, 45svh, 30rem);
 }
 .vista {
@@ -351,6 +350,12 @@
   flex-direction: column;
   min-height: 100vh;
   min-height: 100svh;
+}
+/* Dos vistas de la misma seccion (Nosotros, Cotizar) van seguidas, cada una con
+   su alto natural: sin pantallas en negro entre ellas. */
+.vista + .vista,
+.vista:has(+ .vista) {
+  min-height: 0;
 }
 /* Con el teclado se puede llegar antes que el disco: que se vean. */
 .eclipse-filtros:focus-within {
