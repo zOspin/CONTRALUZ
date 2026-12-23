@@ -8,7 +8,7 @@ const tope = (x) => Math.max(0, Math.min(1, x));
 /**
  * Portada: el logo en el centro de la pantalla, adentro del eclipse. El
  * eclipse (Eclipse.jsx) lo pone Home detras de esta seccion, porque al bajar
- * viaja hasta Destacados; el logo se queda en su sitio y se apaga.
+ * viaja hasta Proyectos; el logo se queda en su sitio y se apaga.
  *
  * El logo llega deslizandose desde la intro (`contraluz:intro-salida`); el
  * eclipse se enciende cuando la intro termina (`contraluz:intro-fin`).

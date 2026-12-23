@@ -5,7 +5,6 @@ import usePageMeta from '../hooks/usePageMeta';
 import { useLang, UI } from '../context/LanguageContext';
 import Eclipse from '../components/Eclipse';
 import Portada from '../sections/Portada';
-import Destacados from '../sections/Destacados';
 import Projects from '../sections/Projects';
 import ComoSeConstruye from '../sections/ComoSeConstruye';
 import Services from '../sections/Services';
@@ -13,7 +12,7 @@ import Studio from '../sections/Studio';
 import Contact from '../sections/Contact';
 
 /**
- * Home: portada (eclipse + logo) + destacados + proyectos (galeria) + como se
+ * Home: portada (eclipse + logo) + proyectos (galeria) + como se
  * construye + servicios + nosotros + contacto.
  * El scroll a hashes usa Lenis cuando esta disponible.
  */
@@ -80,7 +79,6 @@ export default function Home({ lenisRef, scrollTo }) {
       <div className="secciones relative">
         <Eclipse className="pointer-events-none absolute left-0 top-0 h-[100svh] w-full will-change-transform" />
         <Portada />
-        <Destacados />
         <Projects />
         <ComoSeConstruye />
         <Services />
