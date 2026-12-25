@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
-import { usePideMenosMovimiento, useFinePointer } from '../hooks/useMedia';
+import { useReducedMotion, useFinePointer } from '../hooks/useMedia';
 
 /**
  * Cursor personalizado (solo escritorio con puntero fino).
@@ -8,7 +8,7 @@ import { usePideMenosMovimiento, useFinePointer } from '../hooks/useMedia';
  * Dos elementos: un punto que sigue al mouse con precision (gsap.quickTo) y un
  * anillo con inercia. El anillo se expande sobre elementos [data-cursor="hover"].
  *
- * Con reduced-motion o en tactil no se monta nada: el cursor del SO es la
+ * Con useReducedMotion en true o en tactil no se monta nada: el cursor del SO es la
  * interfaz real y debe seguir siendo visible.
  */
 export default function Cursor() {
@@ -16,7 +16,7 @@ export default function Cursor() {
   const ringRef = useRef(null);
   const [enabled, setEnabled] = useState(false);
 
-  const reduced = usePideMenosMovimiento();
+  const reduced = useReducedMotion();
   const fine = useFinePointer();
 
   useEffect(() => {

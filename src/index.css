@@ -288,24 +288,6 @@
    sobre un gradiente lineal al 45% de ancho. */
 
 /* ==========================================================================
-   PREFERS-REDUCED-MOTION
-   Solo se detienen los adornos: el grano y el cursor (Cursor.jsx). El resto
-   del sitio se anima siempre: ver SIEMPRE_ANIMADO en hooks/useMedia.js.
-   ========================================================================== */
-@media (prefers-reduced-motion: reduce) {
-  .film-grain::before {
-    animation: none;
-    opacity: 0.03;
-  }
-
-  /* El cursor del SO vuelve a ser visible: el personalizado es un adorno. */
-  .cursor-none-fine,
-  .cursor-none-fine * {
-    cursor: auto !important;
-  }
-}
-
-/* ==========================================================================
    TITULOS DENTRO DEL ECLIPSE (TituloEclipse.jsx + Eclipse.jsx)
    El titulo y los filtros aparecen cuando llega el disco. Sin el eclipse,
    --llegada no existe y se ven normales.

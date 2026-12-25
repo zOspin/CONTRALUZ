@@ -18,8 +18,9 @@ Si agregas un color, pregúntate si pertenece al concepto
 
 - Anima `transform` y `opacity` siempre que puedas. Nada de animar `width`,
   `height` o `top` en loop: provoca layout thrash.
-- El grano de película, la viñeta y el cursor son adornos: respetan
-  `prefers-reduced-motion` globalmente en `index.css`.
+- El sitio se anima completo siempre, también con `prefers-reduced-motion`
+  (muchos PC con Windows lo traen activo y la web se veía quieta). Se controla
+  con `SIEMPRE_ANIMADO` en `src/hooks/useMedia.js`.
 - Las imágenes reveladas con `clip-path` usan `once: true` en ScrollTrigger;
   no re-animen en cada pasada.
 

@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
  * El recorrido del sitio es la obra: se ve completo aunque el sistema pida menos
  * movimiento. Muchos PC con Windows traen los efectos de animacion apagados y la
  * web se veia quieta e incompleta. Con `false`, todo vuelve a respetar esa
- * preferencia (falta entonces la regla global de transiciones en index.css).
+ * preferencia (falta entonces la regla @media de index.css: transiciones y grano).
  */
 const SIEMPRE_ANIMADO = true;
 
@@ -15,11 +15,10 @@ export function useReducedMotion() {
 }
 
 /**
- * Detecta la preferencia del sistema por movimiento reducido. Uso directo solo
- * en los adornos (cursor), que siempre la respetan.
+ * Detecta la preferencia del sistema por movimiento reducido.
  * Se sincroniza con cambios en vivo de la preferencia (raro, pero posible).
  */
-export function usePideMenosMovimiento() {
+function usePideMenosMovimiento() {
   const [reduced, setReduced] = useState(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return false;
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
