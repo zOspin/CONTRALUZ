@@ -40,6 +40,14 @@ export function proyectar([x, y, z], vista, pose) {
 // cierra antes de encender la casa: se ve hasta esta z.
 export const corteEn = (q) => 13 - 33 * (paso(0.63, 0.685, q) - paso(0.8, 0.85, q));
 
+// El sol cruza el lote con la obra, de oriente (-z) al sur (+x): de donde viene la luz.
+export const solEn = (q) => {
+  const a = -1.05 + 0.75 * tope(q);
+  const d = [Math.cos(a), 0.72 + 0.2 * Math.sin(tope(q) * Math.PI), Math.sin(a)];
+  const n = Math.hypot(...d);
+  return d.map((c) => c / n);
+};
+
 // La grua se para en el jardin interior y apunta a cada pieza que baja.
 export const GRUA = { x: 0.65, z: -6.5, alto: 14.2 };
 const PIEZAS = {
@@ -89,15 +97,16 @@ function armar() {
   };
   const entre = (a, b) => a + (b - a) * azar();
   const caras = [];
+  // Las caras que la camara no ve: solo hacen sombra.
+  const ocultas = [];
   const vertices = [];
   const indices = [];
 
   // --- Herramientas ---------------------------------------------------------
   // `crece` es la altura desde la que sube cada vertice; `dy`, desde donde cae.
-  const cara = (ps, n, { t0, t1, dy = 0, crece, tono = 0.05, tipo = 0, luz = 9, clase = 0 }) => {
-    const alto = tipo ? [0, 0, 1, 1] : [0, 0, 0, 0];
+  const cara = (ps, n, { t0, t1, dy = 0, crece, tono = 0.05, tipo = 0, luz = 9, clase = 0, alto = tipo ? [0, 0, 1, 1] : [0, 0, 0, 0] }, destino = caras) => {
     [0, 1, 2, 0, 2, 3].forEach((i) =>
-      caras.push(...ps[i], ...n, t0, t1, crece === undefined ? dy : crece - ps[i][1], tipo, tipo ? luz : tono, alto[i], clase)
+      destino.push(...ps[i], ...n, t0, t1, crece === undefined ? dy : crece - ps[i][1], tipo, tipo ? luz : tono, alto[i], clase)
     );
   };
 
@@ -139,11 +148,15 @@ function armar() {
       cara(A, [0, 1, 0], { ...f, tono: tono * 2 });
       cara([B[2], B[1], A[1], A[2]], [1, 0, 0], { ...f, tono: tono * 1.25 });
       cara([B[3], B[2], A[2], A[3]], [0, 0, 1], { ...f, tono: tono * 0.8 });
+      cara([B[1], B[0], A[0], A[1]], [0, 0, -1], f, ocultas);
+      cara([B[0], B[3], A[3], A[0]], [-1, 0, 0], f, ocultas);
     }
-    const e = (a, b) => arista(a, b, clase ? { ...o, clase: 3 } : o);
+    // El filo de arriba manda; los verticales y los de abajo van mas suaves.
+    const { l = 0.9 } = o;
+    const e = (a, b, peso = 1) => arista(a, b, { ...o, l: l * peso, clase: clase ? 3 : 0 });
     e(A[0], A[1]); e(A[1], A[2]); e(A[2], A[3]); e(A[3], A[0]);
-    if (y1 - y0 > 0.35) { e(A[1], B[1]); e(A[2], B[2]); e(A[3], B[3]); }
-    e(B[1], B[2]); e(B[2], B[3]);
+    if (y1 - y0 > 0.35) { e(A[1], B[1], 0.7); e(A[2], B[2], 0.85); e(A[3], B[3], 0.7); }
+    e(B[1], B[2], 0.6); e(B[2], B[3], 0.6);
   };
 
   // Punto de una pared: `eje` 'x' (mira a la via, corre en z) o 'z' (al frente).
@@ -202,7 +215,10 @@ function armar() {
       const a = (i / n) * Math.PI * 2 - Math.PI / 2;
       return P(Math.cos(a) * rx, cy + Math.sin(a) * ry);
     });
-    for (let i = 0; i < n; i += 2) cara([P(0, cy), borde[i], borde[i + 1], borde[i + 2]], NORMAL, { ...o, tono: 0.035 });
+    for (let i = 0; i < n; i += 2) {
+      const alto = [0.5, ...[i, i + 1, i + 2].map((k) => 0.5 - 0.5 * Math.cos((k / n) * Math.PI * 2))];
+      cara([P(0, cy), borde[i], borde[i + 1], borde[i + 2]], NORMAL, { ...o, tono: 0.07, alto });
+    }
     linea(borde, { ...o, g: 1, l });
     // Dos hojas de contorno por dentro, del lado de la sombra.
     [0.78, 0.55].forEach((e, i) =>
@@ -225,15 +241,16 @@ function armar() {
   // --- 1. Suelo -------------------------------------------------------------
   // El bloque empieza a dibujarse mientras la seccion llega (avance negativo).
   const { x0: X0, x1: X1, z0: Z0, z1: Z1, y0: Y0 } = LOTE;
-  const N = 26;
+  const N = 52;
   const rejilla = (i, a, b) => a + ((b - a) * i) / N;
   const tierra = { t0: -0.09, t1: -0.05 };
   for (let i = 0; i < N; i++) {
     for (let j = 0; j < N; j++) {
       const [xa, xb, za, zb] = [rejilla(i, X0, X1), rejilla(i + 1, X0, X1), rejilla(j, Z0, Z1), rejilla(j + 1, Z0, Z1)];
       const p = [[xa, za], [xb, za], [xb, zb], [xa, zb]].map(([x, z]) => [x, suelo(x, z), z]);
-      const pend = (p[0][1] - p[3][1]) / (zb - za);
-      cara(p, [0, 1, 0], { ...tierra, tono: 0.05 - 0.035 * tope(Math.abs(pend)) });
+      const n = [(p[0][1] - p[1][1]) / (xb - xa), 1, (p[0][1] - p[3][1]) / (zb - za)];
+      const m = Math.hypot(...n);
+      cara(p, n.map((c) => c / m), { ...tierra, tono: 0.1 });
     }
     const [za, zb] = [rejilla(i, Z0, Z1), rejilla(i + 1, Z0, Z1)];
     cara([[X1, Y0, zb], [X1, Y0, za], [X1, suelo(X1, za), za], [X1, suelo(X1, zb), zb]], [1, 0, 0], { ...tierra, tono: 0.045 });
@@ -515,7 +532,8 @@ function armar() {
   arbol(10, -13.5, 4.6, 'copa', 0.875, 0.7);
 
   return {
-    caras: new Float32Array(caras),
+    caras: new Float32Array(caras.concat(ocultas)),
+    visibles: caras.length / 13,
     trazos: new Float32Array(vertices),
     indices: new Uint32Array(indices),
   };

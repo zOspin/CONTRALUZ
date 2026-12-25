@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { corteEn, DIBUJO, ELEVA, GRUA, gruaEn, poseObra, vistaEn } from './casaL';
+import { corteEn, DIBUJO, ELEVA, GRUA, gruaEn, poseObra, solEn, vistaEn } from './casaL';
 
 // Camara ortogonal comun a caras y trazos: px de pantalla y profundidad.
 const CAMARA = `
@@ -16,26 +16,55 @@ vec2 px(vec3 q){
 float hondo(vec3 q){ return -((uCam.y*q.x + uCam.x*q.z)*uCam.z + q.y*uCam.w)/60.0; }
 vec4 lugar(vec2 p, float z){ return vec4(p.x/uTam.x*2.0 - 1.0, 1.0 - p.y/uTam.y*2.0, z, 1.0); }`;
 
+// Lo que ve el sol, en metros alrededor del origen; `uSx` y `uSy` son sus ejes.
+const SOL = `
+uniform vec3 uSol; uniform vec3 uSx; uniform vec3 uSy;
+vec3 desdeSol(vec3 q){ return vec3(dot(q, uSx), dot(q, uSy), -dot(q, uSol))/27.0; }`;
+
+// El mapa de sombras: la profundidad de las caras vistas desde el sol.
+const SOMBRA_V = `#version 300 es
+in vec3 p; in vec3 n; in vec4 t; in vec3 e;
+${CAMARA}${SOL}
+out float vZ; flat out float vClase;
+void main(){
+  vec3 q = p; q.y += cae(vec3(t.z, t.x, t.y));
+  vZ = p.z; vClase = e.z;
+  gl_Position = uQ > t.x && t.w < 1.5 ? vec4(desdeSol(q), 1.0) : vec4(2.0, 2.0, 2.0, 1.0);
+}`;
+const SOMBRA_F = `#version 300 es
+precision highp float;
+in float vZ; flat in float vClase;
+uniform float uCorte;
+void main(){ if (vClase > 0.5 && vClase < 1.5 && vZ > uCorte) discard; }`;
+
 const CARA_V = `#version 300 es
 in vec3 p; in vec3 n; in vec4 t; in vec3 e; // t: t0, t1, caida, tipo; e: tono o luz, degradado, clase
-${CAMARA}
-out float vA; flat out vec3 vN; flat out float vTipo; flat out float vE; out float vV; out float vZ; flat out float vClase;
+${CAMARA}${SOL}
+out vec3 vP; out float vA; flat out vec3 vN; flat out float vTipo; flat out float vE; out float vV; out float vZ; flat out float vClase;
 void main(){
   vec3 q = p; q.y += cae(vec3(t.z, t.x, t.y));
   if (e.z > 4.5) q = mece(q);
   vA = clamp((uQ - t.x)/(t.y - t.x)*5.0, 0.0, 1.0);
+  // Un poco afuera de la cara, para que no se haga sombra a si misma.
+  vP = desdeSol(q + n*0.07 + uSol*0.05)*0.5 + 0.5;
   vN = n; vTipo = t.w; vE = e.x; vV = e.y; vZ = p.z; vClase = e.z;
   gl_Position = uQ > t.x ? lugar(px(q), hondo(q)) : vec4(2.0, 2.0, 2.0, 1.0);
 }`;
 const CARA_F = `#version 300 es
-precision highp float;
-in float vA; flat in vec3 vN; flat in float vTipo; flat in float vE; in float vV; in float vZ; flat in float vClase;
-uniform float uQ; uniform float uCorte;
+precision highp float; precision highp sampler2DShadow;
+in vec3 vP; in float vA; flat in vec3 vN; flat in float vTipo; flat in float vE; in float vV; in float vZ; flat in float vClase;
+uniform float uQ; uniform float uCorte; uniform vec3 uSol; uniform sampler2DShadow uSombra; uniform float uPaso;
 out vec4 color;
+// 1 al sol, 0 en sombra, con el borde suave.
+float asoma(){
+  float s = 0.0;
+  for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) s += texture(uSombra, vP + vec3(float(i), float(j), 0.0)*uPaso*1.4);
+  return s/9.0;
+}
 void main(){
   if (vClase > 0.5 && vClase < 1.5 && vZ > uCorte) discard; // la cubierta abierta
   if (vTipo > 1.5) { // la luz que cae en el piso
-    float a = vE * vV * vV * smoothstep(0.93, 0.985, uQ);
+    float a = 1.35 * vE * vV * vV * smoothstep(0.93, 0.985, uQ);
     color = vec4(a);
     return;
   }
@@ -43,8 +72,13 @@ void main(){
   // El vidrio es oscuro de dia y al final se enciende, mas claro hacia el techo.
   float luz = smoothstep(vE, vE + 0.025, uQ);
   float v = mix(vE, mix(0.05, 0.6 + 0.36*vV, luz), vidrio);
-  // El sol esta atras: lo que mira hacia arriba se aclara hacia el.
-  if (vTipo < 0.5 && vN.y > 0.5) v *= 0.85 + 1.1*exp(-(vZ + 18.0)/8.0);
+  // El sol: lo que mira hacia el se aclara, y baja cuando la casa se enciende.
+  if (vClase > 4.5) v *= 0.35 + 2.0*vV*vV; // las copas, claras arriba
+  else if (vTipo < 0.5) {
+    float sol = max(dot(vN, uSol), 0.0) * asoma() * mix(1.0, 0.55, smoothstep(0.9, 0.98, uQ));
+    // Mas claro hacia el fondo, de donde viene la luz.
+    v = v*(0.3 + 3.3*sol*(0.72 + 0.6*exp(-(vZ + 18.0)/14.0)));
+  }
   color = vec4(vec3(v)*vA, vA);
 }`;
 
@@ -55,7 +89,7 @@ ${CAMARA}
 uniform float uDpr; uniform vec4 uGrua; // cos y sen del giro, x y z del mastil
 vec2 gira(vec2 v){ return vec2(uGrua.x*v.x - uGrua.y*v.y, uGrua.y*v.x + uGrua.x*v.y); }
 out float vZ; flat out float vClase;
-out float vLado; out float vS; flat out vec3 vT; out float vG;
+out float vLejos; out float vLado; out float vS; flat out vec3 vT; out float vG;
 void main(){
   vec3 q = p; q.y += cae(c);
   vec3 r = d;
@@ -69,19 +103,21 @@ void main(){
   float ancho = vG + 0.9/uDpr;
   vLado = u.x*ancho; vS = u.y;
   vT = vec3((uQ - t.x)/max(t.y - t.x, 0.0001), t.w * (1.0 - smoothstep(s.x, s.x + 0.015, uQ)), 0.0);
+  // Lo de adelante manda: las lineas se apagan hacia el fondo.
+  vLejos = smoothstep(-0.12, 0.3, hondo(q));
   vZ = p.z; vClase = s.y;
   gl_Position = uQ > t.x && uQ < s.x + 0.015 ? lugar(a + n*u.x*ancho, hondo(q) - 0.0035) : vec4(2.0, 2.0, 2.0, 1.0);
 }`;
 const TRAZO_F = `#version 300 es
 precision highp float;
-in float vLado; in float vS; flat in vec3 vT; in float vG;
+in float vLejos; in float vLado; in float vS; flat in vec3 vT; in float vG;
 in float vZ; flat in float vClase;
 uniform float uDpr; uniform float uCorte;
 out vec4 color;
 void main(){
   if (vS > vT.x) discard;
   float a = clamp((vG - abs(vLado))*uDpr + 0.5, 0.0, 1.0);
-  a *= vT.y;
+  a *= vT.y * mix(1.0, 0.5, vLejos);
   if (vZ > uCorte) {
     if (vClase > 0.5 && vClase < 1.5) discard;
     if (vClase > 2.5 && vClase < 3.5) a *= 0.38;
@@ -92,7 +128,7 @@ void main(){
 const CARAS = [['p', 3], ['n', 3], ['t', 4], ['e', 3]];
 const TRAZOS = [['p', 3], ['d', 3], ['u', 2], ['t', 4], ['c', 3], ['s', 2]];
 
-function programa(gl, vert, frag, campos, datos, indices) {
+function enlazar(gl, vert, frag, campos) {
   const pr = gl.createProgram();
   [[gl.VERTEX_SHADER, vert], [gl.FRAGMENT_SHADER, frag]].forEach(([tipo, codigo]) => {
     const s = gl.createShader(tipo);
@@ -104,6 +140,14 @@ function programa(gl, vert, frag, campos, datos, indices) {
   campos.forEach(([nombre], i) => gl.bindAttribLocation(pr, i, nombre));
   gl.linkProgram(pr);
   if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr) || 'link');
+  const u = Object.fromEntries(
+    ['uCam', 'uPose', 'uTam', 'uQ', 'uDpr', 'uCorte', 'uGrua', 'uT', 'uSol', 'uSx', 'uSy', 'uSombra', 'uPaso'].map((k) => [k, gl.getUniformLocation(pr, k)])
+  );
+  return { pr, u };
+}
+
+function programa(gl, vert, frag, campos, datos, indices) {
+  const { pr, u } = enlazar(gl, vert, frag, campos);
   const vao = gl.createVertexArray();
   gl.bindVertexArray(vao);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -119,8 +163,23 @@ function programa(gl, vert, frag, campos, datos, indices) {
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
   }
-  const u = Object.fromEntries(['uCam', 'uPose', 'uTam', 'uQ', 'uDpr', 'uCorte', 'uGrua', 'uT'].map((k) => [k, gl.getUniformLocation(pr, k)]));
   return { pr, vao, u, n: indices ? indices.length : datos.length / total };
+}
+
+// Textura de profundidad donde el sol pinta lo que alcanza a ver.
+function mapaSombra(gl, lado) {
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, lado, lado);
+  [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
+    [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL]].forEach(([k, x]) => gl.texParameteri(gl.TEXTURE_2D, k, x));
+  const fbo = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, tex, 0);
+  gl.drawBuffers([gl.NONE]);
+  gl.readBuffer(gl.NONE);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  return { fbo, lado, hecha: '' };
 }
 
 let dibujo; // la geometria se arma una sola vez
@@ -131,6 +190,9 @@ function preparar(gl) {
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   return {
     caras: programa(gl, CARA_V, CARA_F, CARAS, dibujo.caras),
+    sombra: enlazar(gl, SOMBRA_V, SOMBRA_F, CARAS),
+    mapa: mapaSombra(gl, window.innerWidth < 768 ? 1024 : 2048),
+    visibles: dibujo.visibles,
     trazos: programa(gl, TRAZO_V, TRAZO_F, TRAZOS, dibujo.trazos, dibujo.indices),
   };
 }
@@ -176,6 +238,29 @@ export default function Obra({ avance, quieto = false, className = '' }) {
       if (perdido || !tinta || clave === pintado) return;
       pintado = clave;
       gl.depthMask(true);
+      const [a, b, c] = solEn(q);
+      const plano = Math.hypot(a, c);
+      const sol = (u) => {
+        gl.uniform3f(u.uSol, a, b, c);
+        gl.uniform3f(u.uSx, -c / plano, 0, a / plano);
+        gl.uniform3f(u.uSy, (-a * b) / plano, plano, (-c * b) / plano);
+        gl.uniform1f(u.uQ, q);
+        gl.uniform1f(u.uCorte, corteEn(q));
+      };
+      // La sombra solo cambia cuando la obra avanza.
+      const { mapa, sombra } = tinta;
+      if (mapa.hecha !== q.toFixed(4)) {
+        mapa.hecha = q.toFixed(4);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, mapa.fbo);
+        gl.viewport(0, 0, mapa.lado, mapa.lado);
+        gl.clear(gl.DEPTH_BUFFER_BIT);
+        gl.useProgram(sombra.pr);
+        gl.bindVertexArray(tinta.caras.vao);
+        sol(sombra.u);
+        gl.drawArrays(gl.TRIANGLES, 0, tinta.caras.n);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.viewport(0, 0, canvas.width, canvas.height);
+      }
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       const vista = quieto ? 0.7 : vistaEn(q) + giro + Math.sin(tiempo * 0.32) * 0.014;
@@ -187,14 +272,15 @@ export default function Obra({ avance, quieto = false, className = '' }) {
         gl.uniform4f(u.uCam, Math.cos(vista), Math.sin(vista), Math.cos(ELEVA), Math.sin(ELEVA));
         gl.uniform3f(u.uPose, pose.x, pose.y, pose.k);
         gl.uniform2f(u.uTam, w, h);
-        gl.uniform1f(u.uQ, q);
+        sol(u);
+        gl.uniform1i(u.uSombra, 0);
+        gl.uniform1f(u.uPaso, 1 / mapa.lado);
         gl.uniform1f(u.uDpr, dpr);
         gl.uniform1f(u.uT, tiempo);
-        gl.uniform1f(u.uCorte, corteEn(q));
         gl.uniform4f(u.uGrua, Math.cos(grua), Math.sin(grua), GRUA.x, GRUA.z);
         gl.depthMask(!i);
         if (i) gl.drawElements(gl.TRIANGLES, n, gl.UNSIGNED_INT, 0);
-        else gl.drawArrays(gl.TRIANGLES, 0, n);
+        else gl.drawArrays(gl.TRIANGLES, 0, tinta.visibles);
       });
       gl.bindVertexArray(null);
     };
