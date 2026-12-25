@@ -16,7 +16,7 @@ export default function VideoProyecto({ src, poster, etiqueta }) {
   };
 
   return (
-    <div className="relative">
+    <div className="relative isolate overflow-hidden rounded-2xl">
       <video
         ref={video}
         src={src}

@@ -114,14 +114,14 @@ export default function Studio() {
               <span className="label hidden sm:block">{t.filoSub}</span>
             </div>
 
-            <div className="grid grid-cols-1 gap-x-12 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-1 gap-x-16 gap-y-12 sm:grid-cols-2 lg:gap-x-24 lg:gap-y-20">
               {FILOSOFIA.map((f) => (
                 <div key={f.title} data-principio className="group">
-                  <h3 className="display text-[7vw] leading-none text-bone sm:text-[3.4vw] lg:text-[1.75rem]">
+                  <h3 className="display text-[7vw] leading-none text-bone sm:text-[3.4vw] lg:text-[clamp(2.25rem,3vw,4rem)]">
                     {f.title}
                   </h3>
                   <div className="mt-4 h-px w-full bg-white/10 transition-colors duration-500 group-hover:bg-ember/50" />
-                  <p className="mt-4 text-sm leading-relaxed text-bone/75">{f.text}</p>
+                  <p className="mt-4 max-w-xl text-base leading-relaxed text-bone/75 lg:mt-6 lg:text-lg">{f.text}</p>
                 </div>
               ))}
             </div>

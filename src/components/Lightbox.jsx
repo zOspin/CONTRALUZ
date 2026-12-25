@@ -114,7 +114,7 @@ export default function Lightbox({ images, index, onIndex, onClose, altFor }) {
           </div>
 
           <div
-            className="relative flex min-h-0 flex-1 items-center justify-center px-4 md:px-20"
+            className="relative flex min-h-0 flex-1 items-center justify-center px-4 pb-4 md:px-20 md:pb-6"
             onClick={(e) => e.target === e.currentTarget && onClose()}
             onPointerDown={onPointerDown}
             onPointerUp={onPointerUp}
@@ -136,7 +136,7 @@ export default function Lightbox({ images, index, onIndex, onClose, altFor }) {
                   eager
                   sizes="100vw"
                   draggable={false}
-                  className="max-h-full max-w-full select-none object-contain"
+                  className="max-h-full max-w-full select-none rounded-xl object-contain md:rounded-2xl"
                   style={{ touchAction: 'pinch-zoom' }}
                 />
               </motion.div>

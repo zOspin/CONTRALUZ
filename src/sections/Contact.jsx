@@ -8,6 +8,8 @@ import { useLang, UI } from '../context/LanguageContext';
 import { EMAIL, FORMULARIO, chatWhatsApp } from '../data/contacto';
 import { COTIZAR, mensajeWhatsApp } from '../data/cotizar';
 import { VIGENCIA } from '../data/legal';
+import { luzCursor } from '../components/luzCursor';
+import Versiculo from '../components/Versiculo';
 import InstagramLink from '../components/InstagramLink';
 import WhatsAppLink, { WhatsAppMarca } from '../components/WhatsAppLink';
 
@@ -195,19 +197,6 @@ export default function Contact() {
     return () => window.removeEventListener('contraluz:lux-cotizar', alPedir);
   }, []);
 
-  // El borde del panel se enciende cerca del cursor; sin el, del lado del eclipse.
-  const alumbrar = (e) => {
-    if (e.pointerType !== 'mouse') return;
-    const el = e.currentTarget;
-    const c = el.getBoundingClientRect();
-    el.style.setProperty('--luz-x', `${Math.round(e.clientX - c.left)}px`);
-    el.style.setProperty('--luz-y', `${Math.round(e.clientY - c.top)}px`);
-  };
-  const apagar = (e) => {
-    e.currentTarget.style.removeProperty('--luz-x');
-    e.currentTarget.style.removeProperty('--luz-y');
-  };
-
   const avisar = (campo, texto) => {
     setError({ campo, texto });
     panel.current.querySelector(`[name=${campo}]`)?.focus();
@@ -296,16 +285,15 @@ export default function Contact() {
       <div className="shell relative z-10">
         {/* Vista 1: en pantallas grandes el formulario va al lado del eclipse. */}
         <div className="vista pb-10 pt-24 lg:pb-8">
-          <div className="my-auto grid grid-cols-1 gap-x-16 gap-y-12 lg:grid-cols-12 lg:grid-rows-[1fr_auto]">
+          <div className="my-auto grid grid-cols-1 gap-x-16 gap-y-12 lg:grid-cols-12">
             <TituloEclipse title={t.contactTitle} lado="derecha" className="lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:self-center" />
 
             <form
               ref={panel}
               data-contact-reveal
               onSubmit={onSubmit}
-              onPointerMove={alumbrar}
-              onPointerLeave={apagar}
-              className="panel-luz flex flex-col rounded-3xl px-5 py-7 sm:p-9 lg:col-span-7 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:min-h-[39rem]"
+              {...luzCursor}
+              className="panel-luz flex flex-col rounded-3xl px-5 py-7 sm:p-9 lg:col-span-7 lg:col-start-1 lg:row-start-1 lg:min-h-[39rem]"
               noValidate
             >
               {sent ? (
@@ -565,23 +553,11 @@ export default function Contact() {
                 </>
               )}
             </form>
-
-            <div data-contact-reveal className="lg:col-span-5 lg:col-start-8 lg:row-start-2 lg:justify-self-end">
-              <h3 className="label">{c.despues}</h3>
-              <ol className="mt-4 space-y-2.5 text-base text-bone/85">
-                {c.pasosDespues.map((p, i) => (
-                  <li key={i} className="flex gap-4">
-                    <span aria-hidden="true" className="w-3 text-bone/50">{i + 1}</span>
-                    {p}
-                  </li>
-                ))}
-              </ol>
-            </div>
           </div>
         </div>
 
-        {/* Vista 2: los datos directos, la foto del arquitecto y el pie. */}
-        <div className="vista pt-24">
+        {/* Vista 2: los datos directos y la foto del arquitecto. */}
+        <div className="vista py-24">
           <aside
             data-directo
             className="my-auto grid grid-cols-1 items-center gap-x-16 gap-y-24 lg:grid-cols-12"
@@ -629,8 +605,15 @@ export default function Contact() {
               className="mx-auto w-[min(27rem,72vw)] lg:col-span-6 lg:mr-6"
             />
           </aside>
+        </div>
 
-          <div className="mt-24 flex flex-col gap-2 border-t border-white/10 py-6 text-center md:flex-row md:items-center md:justify-between md:text-left lg:mt-16">
+        {/* Vista 3: el cierre, un versiculo sobre la luz, y el pie. */}
+        <div className="vista pt-24">
+          <div className="my-auto py-10">
+            <Versiculo />
+          </div>
+
+          <div className="flex flex-col gap-2 border-t border-white/10 py-6 text-center md:flex-row md:items-center md:justify-between md:text-left">
             <p className="label">© {new Date().getFullYear()} CONTRA/LUZ</p>
             <nav className="flex flex-wrap justify-center gap-x-6">
               <Link to="/terminos" data-cursor="hover" className="label py-1.5 transition-colors hover:text-ember">

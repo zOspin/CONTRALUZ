@@ -92,7 +92,7 @@ export default function ProjectDetail() {
     onClick: () => setVisor(i),
     'aria-label': t.lbOpen(i + 1, fotos.length),
     'data-cursor': 'hover',
-    className: 'block w-full cursor-zoom-in text-left focus-visible:outline-ember',
+    className: 'block w-full cursor-zoom-in rounded-2xl text-left focus-visible:outline-ember',
   });
 
   const spec = [
@@ -241,14 +241,14 @@ export default function ProjectDetail() {
             target="_blank"
             rel="noopener"
             data-cursor="hover"
-            className="group grid items-center gap-10 border border-white/10 p-6 transition-colors duration-500 hover:border-ember/50 sm:grid-cols-[auto_1fr] md:gap-16 md:p-10"
+            className="group grid items-center gap-10 rounded-3xl border border-white/10 p-6 transition-colors duration-500 hover:border-ember/50 sm:grid-cols-[auto_1fr] md:gap-16 md:p-10"
           >
             <img
               src={project.brochure.replace('.pdf', '.webp')}
               alt=""
               loading="lazy"
               decoding="async"
-              className="mx-auto w-44 transition-transform duration-700 ease-cine group-hover:-translate-y-1 md:w-56"
+              className="mx-auto w-44 rounded-xl transition-transform duration-700 ease-cine group-hover:-translate-y-1 md:w-56"
             />
             <div>
               <h2 className="display text-[10vw] leading-none sm:text-[3.2rem]">{t.proyBrochure}</h2>
@@ -265,7 +265,7 @@ export default function ProjectDetail() {
       <section className="shell mt-24 md:mt-36">
         <Link
           to="/#contacto"
-          className="group block border border-white/10 px-6 py-12 transition-colors duration-500 hover:border-ember/50 md:px-14 md:py-16"
+          className="group block rounded-3xl border border-white/10 px-6 py-12 transition-colors duration-500 hover:border-ember/50 md:px-14 md:py-16"
           data-cursor="hover"
         >
           <span className="label text-ember">{t.ctaKicker}</span>

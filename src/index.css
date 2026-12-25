@@ -324,12 +324,6 @@
   min-height: 100vh;
   min-height: 100svh;
 }
-/* Dos vistas de la misma seccion (Nosotros, Cotizar) van seguidas, cada una con
-   su alto natural: sin pantallas en negro entre ellas. */
-.vista + .vista,
-.vista:has(+ .vista) {
-  min-height: 0;
-}
 /* Con el teclado se puede llegar antes que el disco: que se vean. */
 .eclipse-filtros:focus-within {
   opacity: 1;
@@ -483,6 +477,36 @@
 .campo-crece {
   field-sizing: content;
   max-height: 8.5rem;
+}
+
+/* ==========================================================================
+   VERSICULO (Versiculo.jsx)
+   La luz sale por detras de la tarjeta: un resplandor arriba y el filo encendido.
+   ========================================================================== */
+.versiculo-tarjeta {
+  --luz-x: 50%;
+  --luz-y: 0%;
+  background: #0b0b0b;
+}
+.versiculo-halo {
+  position: absolute;
+  inset: -34% -12% 30%;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.2) 40%, rgba(255, 255, 255, 0.05) 72%, transparent);
+  opacity: 0;
+  transform: translateY(35%) scale(0.7);
+  transition: opacity 2.4s ease-out, transform 2.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.versiculo-claridad {
+  opacity: 0.2;
+  text-shadow: 0 0 42px rgba(255, 255, 255, 0.45);
+  transition: opacity 2s 0.7s ease-out;
+}
+.versiculo[data-luz='true'] .versiculo-halo {
+  opacity: 1;
+  transform: none;
+}
+.versiculo[data-luz='true'] .versiculo-claridad {
+  opacity: 1;
 }
 
 /* ==========================================================================

@@ -36,7 +36,7 @@ export default function Services() {
 
   return (
     // Sin scroll-mt: al llegar desde el menu, la seccion de arriba ya no asoma.
-    <section ref={root} id="servicios" className="vista relative pb-10 pt-[var(--aire)]">
+    <section ref={root} id="servicios" className="vista relative pb-10 pt-[var(--aire)] lg:pb-4 lg:[--aire:6.25rem]">
       <div className="rule-grid eclipse-guias" aria-hidden="true">
         {[0, 1, 2, 3].map((i) => (
           <span key={i} style={{ left: `${(i / 3) * 100}%` }} />
@@ -44,7 +44,7 @@ export default function Services() {
       </div>
 
       <div className="shell relative z-10 flex flex-1 flex-col">
-        <TituloEclipse title={t.services} lado="derecha" className="mb-10" />
+        <TituloEclipse title={t.services} lado="derecha" className="mb-10 lg:mb-4" />
 
         <ul className="my-auto grid grid-cols-1 gap-x-12 gap-y-14 lg:grid-cols-3">
           {t.servicios.map((s, n) => (
@@ -92,10 +92,9 @@ export default function Services() {
                                 grande
                                   ? 'aspect-[21/9] lg:aspect-auto lg:min-h-[10.5rem] lg:flex-1 lg:[&_img]:absolute lg:[&_img]:inset-0'
                                   : pie === undefined
-                                    ? 'aspect-[4/3]'
-                                    : 'aspect-[3/4]'
+                                    ? 'aspect-[4/3] lg:aspect-[16/10]'
+                                    : 'aspect-[3/4] lg:aspect-square'
                               }
-                              className="rounded-xl"
                               viva
                               sizes={grande ? '(min-width: 1024px) 30vw, 92vw' : '(min-width: 1024px) 15vw, 46vw'}
                             />

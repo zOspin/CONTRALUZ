@@ -70,7 +70,7 @@ export default function ProjectImage({
   return (
     <figure
       ref={root}
-      className={`group relative overflow-hidden bg-coal ${aspect} ${className}`}
+      className={`group relative isolate overflow-hidden rounded-2xl bg-coal ${aspect} ${className}`}
       onMouseEnter={() => setHovering(true)}
       onMouseLeave={() => setHovering(false)}
       onMouseMove={onMove}
