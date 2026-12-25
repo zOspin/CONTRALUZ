@@ -51,9 +51,9 @@ export const TEXTOS = {
       alt: 'Maison dans la forêt au crépuscule avec un éclairage chaud et une cheminée extérieure',
       excerpt: 'L’heure où la forêt cesse d’être un décor.',
       description: [
-        "Spa a été conçu pour l'heure bleue. Le jour, la maison se cache parmi les arbres ; au crépuscule, quand l'enveloppe sombre disparaît, il ne reste que les points de lumière. Le projet se dessine à l'envers : d'abord l'éclairage, ensuite l'architecture.",
-        "La toiture végétalisée de l'aile principale n'est pas décorative : elle stabilise la température intérieure et réduit la demande estimée de climatisation par rapport à une toiture classique.",
-        "Le feu — un foyer extérieur en pierre — organise la vie au dehors. Tout le programme de convivialité se déploie autour de lui.",
+        "Une série d'images pensée pour l'heure bleue. Le jour, la maison se cache parmi les arbres ; au crépuscule, quand l'enveloppe sombre disparaît, il ne reste que les points de lumière. Chaque scène se compose à l'envers : d'abord l'éclairage, ensuite l'architecture.",
+        'Les vues parcourent les volumes en bois, la toiture végétalisée, la terrasse et la piscine, avec la brume de la forêt toujours proche.',
+        'Le feu apparaît dans plusieurs scènes et réunit autour de lui la vie au dehors.',
       ],
     },
     preescolar: {
@@ -111,9 +111,9 @@ export const TEXTOS = {
       alt: 'Haus im Wald in der Dämmerung mit warmem Kunstlicht und Außenkamin',
       excerpt: 'Die Stunde, in der der Wald aufhört, Kulisse zu sein.',
       description: [
-        'Spa wurde für die blaue Stunde entworfen. Tagsüber verbirgt sich das Haus zwischen den Bäumen; in der Dämmerung, wenn die dunkle Hülle verschwindet, bleiben nur die Lichtpunkte. Das Projekt wird rückwärts gezeichnet: erst das Licht, dann die Architektur.',
-        'Das Gründach des Hauptflügels ist keine Dekoration: Es stabilisiert die Innentemperatur und senkt den geschätzten Kühlbedarf gegenüber einem herkömmlichen Dach.',
-        'Das Feuer – eine steinerne Außenfeuerstelle – ordnet das Leben im Freien. Das gesamte gemeinschaftliche Programm entfaltet sich um sie herum.',
+        'Eine Bildserie für die blaue Stunde. Tagsüber verbirgt sich das Haus zwischen den Bäumen; in der Dämmerung, wenn die dunkle Hülle verschwindet, bleiben nur die Lichtpunkte. Jede Szene entsteht rückwärts: erst das Licht, dann die Architektur.',
+        'Die Ansichten führen durch die Holzbaukörper, das Gründach, die Terrasse und den Pool, immer mit dem Nebel des Waldes in der Nähe.',
+        'Das Feuer erscheint in mehreren Szenen und versammelt das Leben im Freien um sich.',
       ],
     },
     preescolar: {
@@ -171,9 +171,9 @@ export const TEXTOS = {
       alt: 'Casa na floresta ao entardecer com iluminação artificial quente e lareira externa',
       excerpt: 'A hora em que a floresta deixa de ser pano de fundo.',
       description: [
-        'Spa foi projetado para a hora azul. De dia, a casa se esconde entre as árvores; ao entardecer, quando a envoltória escura desaparece, restam apenas os pontos de luz. O projeto é desenhado ao contrário: primeiro a iluminação, depois a arquitetura.',
-        'A cobertura verde da ala principal não é decorativa: estabiliza a temperatura interna e reduz a demanda estimada de climatização em relação a uma cobertura convencional.',
-        'O fogo — uma lareira externa de pedra — organiza a vida ao ar livre. Todo o programa de convivência se desenvolve ao redor dele.',
+        'Uma série de imagens pensada para a hora azul. De dia, a casa se esconde entre as árvores; ao entardecer, quando a envoltória escura desaparece, restam apenas os pontos de luz. Cada cena é composta ao contrário: primeiro a iluminação, depois a arquitetura.',
+        'As vistas percorrem os volumes de madeira, a cobertura verde, o terraço e a piscina, sempre com a névoa da floresta por perto.',
+        'O fogo aparece em várias cenas e reúne ao seu redor a vida ao ar livre.',
       ],
     },
     preescolar: {
@@ -231,9 +231,9 @@ export const TEXTOS = {
       alt: 'Casa nel bosco al tramonto con illuminazione artificiale calda e camino esterno',
       excerpt: 'L’ora in cui il bosco smette di essere sfondo.',
       description: [
-        "Spa è stato progettato per l'ora blu. Di giorno la casa si nasconde tra gli alberi; al tramonto, quando l'involucro scuro scompare, restano solo i punti di luce. Il progetto si disegna al contrario: prima l'illuminazione, poi l'architettura.",
-        "Il tetto verde dell'ala principale non è decorativo: stabilizza la temperatura interna e riduce il fabbisogno stimato di climatizzazione rispetto a una copertura convenzionale.",
-        "Il fuoco — un focolare esterno in pietra — organizza la vita all'aperto. Tutto il programma di convivialità si sviluppa intorno a esso.",
+        "Una serie di immagini pensata per l'ora blu. Di giorno la casa si nasconde tra gli alberi; al tramonto, quando l'involucro scuro scompare, restano solo i punti di luce. Ogni scena si compone al contrario: prima l'illuminazione, poi l'architettura.",
+        'Le viste attraversano i volumi in legno, il tetto verde, la terrazza e la piscina, sempre con la nebbia del bosco vicina.',
+        "Il fuoco compare in diverse scene e raccoglie intorno a sé la vita all'aperto.",
       ],
     },
     preescolar: {
@@ -291,9 +291,9 @@ export const TEXTOS = {
       alt: '黄昏时分森林中的住宅，温暖的人工照明与室外壁炉',
       excerpt: '森林不再只是背景的那一刻。',
       description: [
-        'Spa 为“蓝调时刻”而设计。白天，房子隐身于树林之间；黄昏时，深色外壳消失，只剩下点点灯光。这个项目是倒过来画的：先有照明，后有建筑。',
-        '主翼的绿色屋顶并非装饰：它稳定室内温度，与普通屋顶相比降低了预计的制冷需求。',
-        '火——一座室外石砌火塘——组织着户外生活。所有共处的功能都围绕它展开。',
+        '一组为“蓝调时刻”而作的图像。白天，房子隐身于树林之间；黄昏时，深色外壳消失，只剩下点点灯光。每个场景都是倒过来构成的：先有照明，后有建筑。',
+        '画面依次呈现木质体量、绿色屋顶、露台与泳池，林间的雾气始终相伴。',
+        '火出现在多个场景中，把户外生活聚拢在它周围。',
       ],
     },
     preescolar: {
@@ -351,9 +351,9 @@ export const TEXTOS = {
       alt: '夕暮れの森の住宅。温かな照明と屋外の暖炉',
       excerpt: '森が背景であることをやめる時間。',
       description: [
-        'Spa はブルーアワーのために設計されました。昼間、家は木々のあいだに隠れ、夕暮れに暗い外皮が消えると、光の点だけが残ります。このプロジェクトは逆から描かれました。まず照明、それから建築です。',
-        '主棟の屋上緑化は装飾ではありません。室内温度を安定させ、一般的な屋根に比べて想定される冷房負荷を下げます。',
-        '火、つまり石づくりの屋外の炉が、外での暮らしを組み立てます。人が集まるためのすべてのプログラムがその周りに広がります。',
+        'ブルーアワーのために構想した画像シリーズです。昼間、家は木々のあいだに隠れ、夕暮れに暗い外皮が消えると、光の点だけが残ります。どの場面も逆から組み立てました。まず照明、それから建築です。',
+        '木のボリューム、屋上緑化、テラス、プールを巡る構図には、いつも森の霧が寄り添います。',
+        '火はいくつもの場面に現れ、屋外での暮らしをその周りに集めます。',
       ],
     },
     preescolar: {

@@ -3,7 +3,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { projects, localizeProject } from '../data/projects';
 import { TABLERO } from '../data/tablero';
-import { FILTROS } from '../data/filtros';
+import { FILTROS, grupoDe } from '../data/filtros';
 import ProjectCard from '../components/ProjectCard';
 import TituloEclipse from '../components/TituloEclipse';
 import { useReducedMotion, useCoarse } from '../hooks/useMedia';
@@ -49,10 +49,7 @@ export default function Projects() {
 
   // `filtro` es el id de un grupo de data/filtros.js; null muestra todos.
   const [filtro, setFiltro] = useState(null);
-  const enGrupo = (id) => {
-    const { categorias } = FILTROS.find((f) => f.id === id);
-    return withIndex.filter((p, i) => categorias.includes(projects[i].category));
-  };
+  const enGrupo = (id) => withIndex.filter((p, i) => grupoDe(projects[i]) === id);
   const visibles = filtro ? enGrupo(filtro) : withIndex;
   const pines = TABLERO.map((pin) => ({ ...pin, project: visibles.find((p) => p.id === pin.id) })).filter(
     (pin) => pin.project
