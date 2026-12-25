@@ -74,7 +74,15 @@ export default function ProjectDetail() {
   const nextRaw = projects[(currentIndex + 1) % projects.length];
   const next = localizeProject(nextRaw, lang);
 
-  const vista = (i) => `${project.name} — ${t.vista} ${i + 1}`;
+  // El visor recorre los renders y, a continuacion, las fotos de obra.
+  const obra = project.obra ?? [];
+  const renders = project.gallery.length;
+  const fotos = [...project.gallery, ...obra];
+  const enObra = t.servicios[2].fotos;
+  const vista = (i) =>
+    i < renders
+      ? `${project.name} — ${t.vista} ${i + 1}`
+      : `${project.name} — ${enObra} ${i - renders + 1}`;
   const portadaEnGaleria = project.gallery.indexOf(project.cover);
   // Los videos narrados abren la pagina, antes que las fotos.
   const videoPrimero = Boolean(project.video && project.videoPrimero);
@@ -82,7 +90,7 @@ export default function ProjectDetail() {
   const ampliar = (i) => ({
     type: 'button',
     onClick: () => setVisor(i),
-    'aria-label': t.lbOpen(i + 1, project.gallery.length),
+    'aria-label': t.lbOpen(i + 1, fotos.length),
     'data-cursor': 'hover',
     className: 'block w-full cursor-zoom-in text-left focus-visible:outline-ember',
   });
@@ -183,6 +191,33 @@ export default function ProjectDetail() {
         </div>
       </section>
 
+      {obra.length > 0 && (
+        <section className="shell mt-24 md:mt-36" aria-label={`${enObra} — ${project.name}`}>
+          <div className="mb-10 flex items-center gap-5">
+            <span className="label text-ember">{enObra}</span>
+            <span className="h-px flex-1 bg-white/10" />
+          </div>
+
+          {/* La primera, a lo ancho; las demas son verticales, de celular. */}
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-6">
+            {obra.map((src, i) => (
+              <div key={src} className={i === 0 ? 'col-span-full' : ''}>
+                <button {...ampliar(renders + i)}>
+                  <ProjectImage
+                    src={src}
+                    alt={vista(renders + i)}
+                    aspect={i === 0 ? 'aspect-[16/9]' : 'aspect-[3/4]'}
+                    sizes={i === 0 ? '100vw' : '(min-width: 768px) 32vw, 48vw'}
+                    parallax
+                    color
+                  />
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       {project.video && !videoPrimero && (
         <section className="shell mt-24 md:mt-36" aria-label={`${t.proyVideo} — ${project.name}`}>
           <div className="mb-10 flex items-center gap-5">
@@ -248,7 +283,7 @@ export default function ProjectDetail() {
       </section>
 
       <Lightbox
-        images={project.gallery}
+        images={fotos}
         index={visor}
         onIndex={setVisor}
         onClose={() => setVisor(null)}

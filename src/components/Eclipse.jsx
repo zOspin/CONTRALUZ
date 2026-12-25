@@ -95,20 +95,22 @@ float azar(vec2 p){
   p += dot(p, p + 45.32);
   return fract(p.x * p.y);
 }
-float ruido(vec3 x){
-  vec3 i = floor(x), f = fract(x);
-  f = f * f * (3.0 - 2.0 * f);
-  vec2 a = i.xy + i.z * 37.0, b = a + 37.0;
-  float n0 = mix(mix(azar(a), azar(a + vec2(1.,0.)), f.x), mix(azar(a + vec2(0.,1.)), azar(a + vec2(1.,1.)), f.x), f.y);
-  float n1 = mix(mix(azar(b), azar(b + vec2(1.,0.)), f.x), mix(azar(b + vec2(0.,1.)), azar(b + vec2(1.,1.)), f.x), f.y);
-  return mix(n0, n1, f.z);
-}
-
 // Tres azares sin parentesco entre celdas vecinas (azar() deja filas a la vista).
 vec3 azar3(vec2 p){
   vec3 q = fract(p.xyx * vec3(0.1031, 0.1030, 0.0973));
   q += dot(q, q.yxz + 33.33);
   return fract((q.xxy + q.yzz) * q.zyx);
+}
+// Al entero mas cercano: con azar() dos celdas vecinas no siempre coincidian en
+// su esquina y la corona, en grande, mostraba bloques.
+float esquina(vec2 p){ return azar3(floor(p + 0.5)).x; }
+float ruido(vec3 x){
+  vec3 i = floor(x), f = fract(x);
+  f = f * f * (3.0 - 2.0 * f);
+  vec2 a = i.xy + i.z * 37.0, b = a + 37.0;
+  float n0 = mix(mix(esquina(a), esquina(a + vec2(1.,0.)), f.x), mix(esquina(a + vec2(0.,1.)), esquina(a + vec2(1.,1.)), f.x), f.y);
+  float n1 = mix(mix(esquina(b), esquina(b + vec2(1.,0.)), f.x), mix(esquina(b + vec2(0.,1.)), esquina(b + vec2(1.,1.)), f.x), f.y);
+  return mix(n0, n1, f.z);
 }
 
 // Estrellas: una por celda, en px de CSS. 'celda' es el tamano de la celda,

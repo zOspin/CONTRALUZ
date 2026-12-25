@@ -3,6 +3,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { projects, localizeProject } from '../data/projects';
 import { TABLERO } from '../data/tablero';
+import { FILTROS } from '../data/filtros';
 import ProjectCard from '../components/ProjectCard';
 import TituloEclipse from '../components/TituloEclipse';
 import { useReducedMotion, useCoarse } from '../hooks/useMedia';
@@ -46,11 +47,13 @@ export default function Projects() {
 
   const withIndex = projects.map((p, i) => ({ ...localizeProject(p, lang), index: i + 1, id: p.id, span: p.span }));
 
-  // Filtro por la categoria en espanol (estable entre idiomas); la etiqueta
-  // visible sale del proyecto ya localizado.
+  // `filtro` es el id de un grupo de data/filtros.js; null muestra todos.
   const [filtro, setFiltro] = useState(null);
-  const categorias = [...new Map(projects.map((p, i) => [p.category, withIndex[i].category]))];
-  const visibles = filtro ? withIndex.filter((p, i) => projects[i].category === filtro) : withIndex;
+  const enGrupo = (id) => {
+    const { categorias } = FILTROS.find((f) => f.id === id);
+    return withIndex.filter((p, i) => categorias.includes(projects[i].category));
+  };
+  const visibles = filtro ? enGrupo(filtro) : withIndex;
   const pines = TABLERO.map((pin) => ({ ...pin, project: visibles.find((p) => p.id === pin.id) })).filter(
     (pin) => pin.project
   );
@@ -130,9 +133,9 @@ export default function Projects() {
             role="group"
             aria-label={t.filterLabel}
           >
-          {[[null, t.filterAll], ...categorias].map(([valor, etiqueta]) => {
+          {[[null, t.filterAll], ...FILTROS.map((f) => [f.id, f.nombre[lang]])].map(([valor, etiqueta]) => {
             const activo = filtro === valor;
-            const n = valor ? projects.filter((p) => p.category === valor).length : projects.length;
+            const n = valor ? enGrupo(valor).length : projects.length;
             return (
               <button
                 key={valor ?? 'todos'}

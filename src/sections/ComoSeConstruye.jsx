@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Obra from '../components/obra/Obra';
-import { poseObra } from '../components/obra/escena';
+import { poseObra } from '../components/obra/casaL';
 import { useReducedMotion } from '../hooks/useMedia';
 import { useLang, UI } from '../context/LanguageContext';
 
-// Avance de la obra (0..1, ver ETAPAS en obra/escena.js) al terminar cada fase:
+// Avance de la obra (0..1, ver los tiempos en obra/casaL.js) al terminar cada fase:
 // suelo, estructura, espacios, fachada y luz.
 const FASES = [0.31, 0.62, 0.79, 1];
 // Parte de la fase en que se construye; el resto es una pausa para mirarla.
@@ -20,11 +20,11 @@ function estadoEn(f) {
 }
 
 /**
- * Como se construye un edificio: despues de los proyectos. La pantalla queda
- * fija dos pantallas de scroll y el edificio (components/obra) se levanta en
- * cuatro fases. Los nombres de las fases son botones que llevan a cada una.
+ * Como se construye Casa L: despues de los proyectos. La pantalla queda fija
+ * tres pantallas de scroll y la casa (components/obra) se levanta en
+ * cuatro fases, sobre su ladera. Los nombres de las fases son botones que llevan a cada una.
  *
- * El eclipse llega detras del edificio: el circulo vacio `data-eclipse-destino`
+ * El eclipse enmarca toda la obra: el circulo vacio `data-eclipse-destino`
  * marca su lugar, y `data-eclipse-fijo` le dice que lo acompane mientras la
  * pantalla este quieta (ver Eclipse.jsx).
  */
@@ -43,13 +43,23 @@ export default function ComoSeConstruye() {
     return tope(-r.top / Math.max(1, r.height - window.innerHeight));
   }, []);
   const avance = useCallback(() => {
+    // Mientras la seccion llega se dibuja el lote (avance negativo).
+    const falta = (root.current?.getBoundingClientRect().top ?? 0) / window.innerHeight;
+    if (falta > 0 && !reduced) return -0.1 * tope(falta);
     const { q, fin } = estadoEn(recorrido());
     // Movimiento reducido: cada fase aparece ya terminada.
     return reduced ? fin : q;
   }, [recorrido, reduced]);
 
   useEffect(() => {
-    const alBajar = () => setFase(estadoEn(recorrido()).fase);
+    const pasos = root.current.querySelectorAll('[data-paso]');
+    const alBajar = () => {
+      const f = recorrido();
+      setFase(estadoEn(f).fase);
+      pasos.forEach((el, i) => {
+        el.style.transform = `scaleX(${tope((f * FASES.length - i) / CONSTRUYE).toFixed(3)})`;
+      });
+    };
     alBajar();
     window.addEventListener('scroll', alBajar, { passive: true });
     window.addEventListener('resize', alBajar);
@@ -59,12 +69,12 @@ export default function ComoSeConstruye() {
     };
   }, [recorrido]);
 
-  // El disco va justo detras del edificio, donde lo pone la escena.
+  // El disco va donde lo pone la escena.
   useEffect(() => {
     const el = disco.current;
     const caja = el.parentElement;
     const medir = () => {
-      const { x, y, r } = poseObra(caja.clientWidth, caja.clientHeight).disco;
+      const { disco: { x, y, r } } = poseObra(caja.clientWidth, caja.clientHeight);
       Object.assign(el.style, { left: `${x - r}px`, top: `${y - r}px`, width: `${r * 2}px`, height: `${r * 2}px` });
     };
     medir();
@@ -83,29 +93,26 @@ export default function ComoSeConstruye() {
   };
 
   return (
-    <section ref={root} id="obra" aria-labelledby="obra-titulo" className="relative h-[300svh]">
+    <section ref={root} id="obra" aria-labelledby="obra-titulo" className="relative h-[400svh]">
       <div data-eclipse-fijo className="sticky top-0 h-[100svh] overflow-hidden">
         <div ref={disco} data-eclipse-destino aria-hidden="true" className="absolute rounded-full" />
-        <Obra avance={avance} quieto={reduced} className="pointer-events-none absolute inset-0 h-full w-full" />
+        <Obra avance={avance} quieto={reduced} className="pointer-events-none absolute inset-0" />
 
         {/* En celular el texto va debajo del edificio; desde lg, a la izquierda. */}
         <div className="shell pointer-events-none absolute inset-x-0 bottom-0 top-[58%] lg:top-[4.5rem] lg:flex lg:flex-col lg:justify-center">
           <div className="lg:max-w-[25rem]">
             <h2
               id="obra-titulo"
-              className="display text-balance text-2xl leading-[1.1] text-bone max-lg:[@media(max-height:700px)]:text-xl md:text-3xl lg:text-[2.6rem]"
+              className="display text-balance text-[2.15rem] leading-[1.02] !tracking-[-0.03em] text-ember max-lg:[@media(max-height:700px)]:text-[1.35rem] md:text-5xl lg:w-[30rem] lg:text-[3.3rem]"
             >
               {t.obraTitle}
             </h2>
-            <p className="mt-2 text-sm leading-relaxed text-bone/70 max-lg:[@media(max-height:700px)]:hidden lg:mt-4 lg:text-base">
-              {t.obraIntro}
-            </p>
 
             <ol className="mt-4 flex gap-x-4 gap-y-1 max-sm:justify-between lg:mt-10 lg:flex-col lg:gap-0">
               {t.obraFases.map((f, i) => {
                 const activa = i === fase;
                 return (
-                  <li key={i} className="lg:border-t lg:border-white/10 lg:last:border-b">
+                  <li key={i} className="relative lg:border-t lg:border-white/10 lg:last:border-b">
                     <button
                       type="button"
                       onClick={() => irA(i)}
@@ -117,12 +124,10 @@ export default function ComoSeConstruye() {
                     >
                       <span className="label tabular-nums !text-inherit">{i + 1}</span>
                       <span className="max-lg:sr-only lg:text-xl">{f.title}</span>
-                      <span
-                        aria-hidden="true"
-                        className={`h-px w-8 origin-left bg-current transition-transform duration-500 lg:ml-auto lg:w-10 lg:origin-right ${
-                          activa ? '' : 'scale-x-50 opacity-40 lg:scale-x-0'
-                        }`}
-                      />
+                      {/* La linea del paso se llena mientras se construye. */}
+                      <span aria-hidden="true" className="relative h-px w-8 bg-white/20 lg:absolute lg:inset-x-0 lg:-bottom-px lg:w-auto lg:bg-transparent">
+                        <span data-paso className="absolute inset-0 origin-left scale-x-0 bg-ember" />
+                      </span>
                     </button>
                   </li>
                 );
@@ -141,7 +146,7 @@ export default function ComoSeConstruye() {
                 >
                   <h3 className="display text-xl text-bone lg:sr-only">{f.title}</h3>
                   <p className="mt-1.5 max-w-[36ch] text-[0.95rem] leading-relaxed text-bone/85 lg:mt-0 lg:text-base">{f.text}</p>
-                  <p className="mt-2 text-sm leading-relaxed text-smoke max-lg:[@media(max-height:700px)]:pr-14 lg:mt-4">
+                  <p className="mt-2 text-sm leading-relaxed text-smoke max-lg:pr-16 lg:mt-4">
                     <span className="sr-only">{t.obraNecesita}: </span>
                     {f.pide.join(' · ')}
                   </p>

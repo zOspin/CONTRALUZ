@@ -173,6 +173,16 @@ export const projects = [
       '/proyectos/casa-l-11.jpg',
       '/proyectos/casa-l-12.jpg',
     ],
+    // Fotos reales de la construccion, en el orden en que avanzo.
+    obra: [
+      '/proyectos/obra-casa-l-01.jpg',
+      '/proyectos/obra-casa-l-02.jpg',
+      '/proyectos/obra-casa-l-03.jpg',
+      '/proyectos/obra-casa-l-04.jpg',
+      '/proyectos/obra-casa-l-05.jpg',
+      '/proyectos/obra-casa-l-06.jpg',
+      '/proyectos/obra-casa-l-07.jpg',
+    ],
   },
   {
     id: 'area-r',

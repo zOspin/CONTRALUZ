@@ -34,14 +34,22 @@ export function LanguageProvider({ children }) {
     // ?lang=en: la direccion de cada idioma, para compartir y para Google.
     const pedido = new URLSearchParams(window.location.search).get('lang');
     if (CODIGOS.includes(pedido)) return pedido;
-    const saved = window.localStorage.getItem(STORAGE_KEY);
-    if (CODIGOS.includes(saved)) return saved;
+    try {
+      const saved = window.localStorage.getItem(STORAGE_KEY);
+      if (CODIGOS.includes(saved)) return saved;
+    } catch {
+      // Navegador sin almacenamiento: decide el idioma del navegador.
+    }
     const nav = (window.navigator?.language || 'es').toLowerCase().slice(0, 2);
     return CODIGOS.includes(nav) ? nav : 'es';
   });
 
   useEffect(() => {
-    window.localStorage.setItem(STORAGE_KEY, lang);
+    try {
+      window.localStorage.setItem(STORAGE_KEY, lang);
+    } catch {
+      // Navegador sin almacenamiento: el idioma dura solo esta visita.
+    }
     document.documentElement.lang = lang;
     // Si la direccion trae ?lang, que siga diciendo el idioma que se ve.
     const url = new URL(window.location.href);
@@ -98,7 +106,7 @@ export const UI = {
     viewProjects: 'Ver proyectos',
     contactCta: 'Contacto',
     // Proyectos
-    obraTitle: 'Cómo se construye un edificio',
+    obraTitle: 'Cómo se construye',
     obraNecesita: 'Se necesita',
     projectsTitle: 'Proyectos',
     projectsSubtitle: 'Selección 2020—2024',
@@ -128,28 +136,26 @@ export const UI = {
       {
         title: 'Diseño arquitectónico',
         text: 'Diseñamos desde:',
-        items: ['Comercial', 'Casa unifamiliar', 'Interiorismo', 'Oficinas', 'Restaurantes', 'Zonas comerciales', 'Edificio residencial'],
+        items: ['Casa unifamiliar', 'Interiorismo', 'Oficinas', 'Restaurantes', 'Zonas comerciales', 'Edificio residencial'],
+        fotos: 'Planos y bocetos',
       },
       {
         title: 'Visualización arquitectónica',
         text: 'Mostramos el proyecto antes de construirlo:',
-        items: ['Renders realistas', 'Recorridos virtuales', 'Videos interactivos', 'Presentación de proyectos', 'Entre otros'],
+        items: ['Renders realistas', 'Recorridos virtuales', 'Videos interactivos', 'Presentaciones'],
+        fotos: 'Renders destacados',
       },
       {
         title: 'Supervisión de obra',
         text: 'Acompañamiento durante la obra, para que lo construido sea fiel a lo diseñado.',
-        obras: 'Obras destacadas',
+        fotos: 'En obra',
+        pies: ['Estructura', 'Claraboya', 'Piscina'],
       },
     ],
     signLabel: 'Firma',
     signRole: 'Arquitecto — CONTRA/LUZ',
-    dataStudio: 'Enfoque',
-    dataStudioV: 'Vivienda en altura y unifamiliar',
     dataFounded: 'Fundación',
     dataFoundedV: '2014',
-    dataOffice: 'Oficina',
-    dataOfficeV: 'Urbanización Los Cabos',
-    dataEmail: 'Correo',
     // Contacto
     contactTitle: 'Cotizar',
     nameLabel: 'Tu nombre',
@@ -176,8 +182,6 @@ export const UI = {
     sentMsg: 'Recibimos tu mensaje. Te responderemos pronto.',
     mailSubject: 'Cotización',
     directEmail: 'Email',
-    officeLabel: 'Estudio',
-    officeCity: 'Medellín, Colombia',
     // Cierre
     rights: 'Arquitectura al descubierto',
     directContact: 'Contacto directo',
@@ -269,7 +273,7 @@ export const UI = {
     line32: 'The light does not.',
     viewProjects: 'View projects',
     contactCta: 'Contact',
-    obraTitle: 'How a building is made',
+    obraTitle: 'How it’s built',
     obraNecesita: 'What it takes',
     projectsTitle: 'Projects',
     projectsSubtitle: 'Selection 2020—2024',
@@ -298,28 +302,26 @@ export const UI = {
       {
         title: 'Architectural design',
         text: 'We design:',
-        items: ['Commercial', 'Single-family homes', 'Interiors', 'Offices', 'Restaurants', 'Commercial areas', 'Residential buildings'],
+        items: ['Single-family homes', 'Interiors', 'Offices', 'Restaurants', 'Commercial areas', 'Residential buildings'],
+        fotos: 'Drawings and sketches',
       },
       {
         title: 'Architectural visualization',
         text: 'We show the project before it is built:',
-        items: ['Realistic renders', 'Virtual tours', 'Interactive videos', 'Project presentations', 'And more'],
+        items: ['Realistic renders', 'Virtual tours', 'Interactive videos', 'Presentations'],
+        fotos: 'Featured renders',
       },
       {
         title: 'Construction supervision',
         text: 'Support throughout construction, so that what is built stays true to the design.',
-        obras: 'Featured works',
+        fotos: 'On site',
+        pies: ['Structure', 'Skylight', 'Pool'],
       },
     ],
     signLabel: 'Signature',
     signRole: 'Architect — CONTRA/LUZ',
-    dataStudio: 'Focus',
-    dataStudioV: 'High-rise and single-family housing',
     dataFounded: 'Founded',
     dataFoundedV: '2014',
-    dataOffice: 'Office',
-    dataOfficeV: 'Urbanización Los Cabos',
-    dataEmail: 'Email',
     contactTitle: 'Get a quote',
     nameLabel: 'Your name',
     namePh: 'Full name',
@@ -343,8 +345,6 @@ export const UI = {
     sentMsg: "We got your message. We'll reply soon.",
     mailSubject: 'Cotización',
     directEmail: 'Email',
-    officeLabel: 'Studio',
-    officeCity: 'Medellín, Colombia',
     rights: 'Architecture uncovered',
     directContact: 'Direct contact',
     backTo: '← Projects',

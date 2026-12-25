@@ -9,9 +9,10 @@ import Redes from './Redes';
 import SelectorIdioma from './SelectorIdioma';
 import { EMAIL } from '../data/contacto';
 
+// En el orden en que aparecen las secciones en la pagina.
 const LINKS = [
-  { key: 'services', href: '#servicios', id: 'servicios' },
   { key: 'projects', href: '#proyectos', id: 'proyectos' },
+  { key: 'services', href: '#servicios', id: 'servicios' },
   { key: 'studio', href: '#estudio', id: 'estudio' },
   { key: 'contact', href: '#contacto', id: 'contacto' },
 ];

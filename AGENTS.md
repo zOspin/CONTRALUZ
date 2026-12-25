@@ -10,7 +10,8 @@ cursivas.
 
 ## Un solo color
 
-El único color del sitio es `rojo` (#d9102b) y va solo en los pines del mapa.
+El único color permitido es `rojo` (#d9102b). Era el de los pines del mapa, que ya
+no está en la web; hoy solo lo lleva la antena de Lux, el asistente en pausa.
 Si agregas un color, pregúntate si pertenece al concepto
 (luz y sombra) o si es decoración. Este sitio no admite colores decorativos.
 
@@ -26,10 +27,13 @@ Si agregas un color, pregúntate si pertenece al concepto
 
 ## Imágenes
 
-Placeholders de Unsplash en blanco y negro (`img-bw`), con `filter` que se
-desvanece a color al hover. Las fotos reales deben conservar alto contraste.
+Renders y fotos reales del estudio en `public/proyectos/`, exportados con
+`scripts/imagenes/optimize-images.mjs`. En la galería van en blanco y negro
+(`img-bw-viva`), con `filter` que se desvanece a color al hover; en la página de
+cada proyecto van a color. Deben conservar alto contraste.
 
 ## Responsive
 
-Movil primero. La grilla de proyectos es 1 columna en movil; el campo `span`
-de cada proyecto en `src/data/projects.js` controla el ancho solo en md+.
+Movil primero. La galería de proyectos tiene 2 columnas en movil, 3 en md, 4 en
+lg y 5 en xl (`columnasPara` en `src/sections/Projects.jsx`). El orden y la forma
+de cada portada están en `src/data/tablero.js`.

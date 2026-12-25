@@ -3,7 +3,6 @@ import gsap from 'gsap';
 import TituloEclipse from '../components/TituloEclipse';
 import { useReducedMotion, useCoarse } from '../hooks/useMedia';
 import { useLang, UI } from '../context/LanguageContext';
-import { EMAIL } from '../data/contacto';
 
 export default function Studio() {
   const root = useRef(null);
@@ -18,11 +17,6 @@ export default function Studio() {
     { title: t.filo2t, text: t.filo2x },
     { title: t.filo3t, text: t.filo3x },
     { title: t.filo4t, text: t.filo4x },
-  ];
-  const CONTACTO = [
-    { label: t.dataStudio, value: t.dataStudioV },
-    { label: t.dataOffice, value: t.dataOfficeV },
-    { label: t.dataEmail, value: EMAIL },
   ];
 
   useEffect(() => {
@@ -55,15 +49,6 @@ export default function Studio() {
         duration: 2.2,
         ease: 'expo.out',
         scrollTrigger: { trigger: '[data-firma]', start: 'top 92%', once: true },
-      });
-
-      gsap.from('[data-dato]', {
-        x: 24,
-        opacity: 0,
-        duration: 1.8,
-        stagger: 0.1,
-        ease: 'expo.out',
-        scrollTrigger: { trigger: '[data-datos]', start: 'top 88%', once: true },
       });
     }, root);
 
@@ -120,7 +105,7 @@ export default function Studio() {
           </div>
         </div>
 
-        {/* Vista 2: la filosofia y los datos del estudio. */}
+        {/* Vista 2: la filosofia. */}
         <div className="vista pb-14 pt-16 lg:pt-20">
           <div data-filosofia className="my-auto">
             <div className="mb-12 flex items-center gap-5">
@@ -140,19 +125,6 @@ export default function Studio() {
                 </div>
               ))}
             </div>
-          </div>
-
-          <div
-            data-datos
-            className="mt-16 grid grid-cols-2 gap-x-8 gap-y-10 border-t border-white/10 pt-12 md:grid-cols-3"
-          >
-            {CONTACTO.map((d) => (
-              // El correo no cabe en media columna en movil: ocupa la fila.
-              <div key={d.label} data-dato className={d.value === EMAIL ? 'col-span-2 md:col-span-1' : undefined}>
-                <span className="label">{d.label}</span>
-                <p className="mt-2 font-serif text-lg text-bone/80">{d.value}</p>
-              </div>
-            ))}
           </div>
         </div>
       </div>

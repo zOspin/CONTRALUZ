@@ -543,18 +543,6 @@ export default function Contact() {
                   />
                 </div>
               </div>
-
-              <div>
-                <span className="label">{t.officeLabel}</span>
-                <p className="mt-3 font-mono text-xs leading-relaxed text-smoke">
-                  Urbanización Los Cabos
-                  <br />
-                  {t.officeCity}
-                  <br />
-                  <span className="text-bone/70">6.2442° N, 75.5812° W</span>
-                </p>
-              </div>
-
             </div>
 
             <FotoEsfera
