@@ -72,7 +72,7 @@ function Despliegue({ abierto, opciones, name, etiqueta, reduced, tipo = 'checkb
   const extra = titulo ? 1 : 0;
   const n = opciones.length + extra;
   const paso = visible ? 'translate-x-0 opacity-100' : '-translate-x-4 opacity-0';
-  const anima = 'transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none';
+  const anima = 'transition-[opacity,transform] duration-300 ease-out';
   // Al abrir salen de izquierda a derecha; al cerrar se recogen al reves.
   const retraso = (k) => ({ transitionDelay: `${visible ? k * 60 : (n - 1 - k) * 35}ms` });
 

@@ -289,19 +289,10 @@
 
 /* ==========================================================================
    PREFERS-REDUCED-MOTION
-   Paramos animaciones looping (grano, cursor) y dejamos el contenido
-   siempre visible y legible. La información nunca depende de la animación.
+   Solo se detienen los adornos: el grano y el cursor (Cursor.jsx). El resto
+   del sitio se anima siempre: ver SIEMPRE_ANIMADO en hooks/useMedia.js.
    ========================================================================== */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-
   .film-grain::before {
     animation: none;
     opacity: 0.03;

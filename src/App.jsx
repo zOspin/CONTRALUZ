@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { Routes, Route, useLocation } from 'react-router-dom';
 
 import { useLenis } from './hooks/useLenis';
-import { useFinePointer, useReducedMotion } from './hooks/useMedia';
+import { useFinePointer, usePideMenosMovimiento } from './hooks/useMedia';
 
 import Preloader from './components/Preloader';
 import Cursor from './components/Cursor';
@@ -44,7 +44,7 @@ export default function App() {
   const { scrollTo, lenisRef } = useLenis();
   const [loading, setLoading] = useState(tocaIntro);
   const fine = useFinePointer();
-  const reduced = useReducedMotion();
+  const reduced = usePideMenosMovimiento();
 
   // Al cambiar de ruta, arriba del todo respetando Lenis.
   useEffect(() => {

@@ -121,7 +121,7 @@ export default function SelectorIdioma({ vertical = false, className = '' }) {
         <svg
           aria-hidden="true"
           viewBox="0 0 10 6"
-          className={`h-[5px] w-2 transition-transform duration-300 motion-reduce:transition-none ${
+          className={`h-[5px] w-2 transition-transform duration-300 ${
             vertical ? (abierto ? 'rotate-90' : '-rotate-90') : abierto ? 'rotate-180' : ''
           }`}
         >
@@ -133,7 +133,7 @@ export default function SelectorIdioma({ vertical = false, className = '' }) {
       <div
         className={`absolute z-[80] ${
           vertical ? 'bottom-0 right-full mr-2' : 'right-0 top-full pt-1'
-        } transition-[opacity,transform] duration-300 ease-cine motion-reduce:transition-none ${
+        } transition-[opacity,transform] duration-300 ease-cine ${
           abierto
             ? 'translate-x-0 translate-y-0 opacity-100'
             : `pointer-events-none opacity-0 ${vertical ? 'translate-x-2' : '-translate-y-1'}`

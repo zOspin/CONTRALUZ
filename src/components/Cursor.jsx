@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
-import { useReducedMotion, useFinePointer } from '../hooks/useMedia';
+import { usePideMenosMovimiento, useFinePointer } from '../hooks/useMedia';
 
 /**
  * Cursor personalizado (solo escritorio con puntero fino).
@@ -16,7 +16,7 @@ export default function Cursor() {
   const ringRef = useRef(null);
   const [enabled, setEnabled] = useState(false);
 
-  const reduced = useReducedMotion();
+  const reduced = usePideMenosMovimiento();
   const fine = useFinePointer();
 
   useEffect(() => {

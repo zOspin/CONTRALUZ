@@ -32,9 +32,8 @@ import { useReducedMotion } from '../hooks/useMedia';
  * parada, lo desplaza el navegador y no tiembla en el celular.
  *
  * `--llegada` (0..1) queda en el destino para que el titulo aparezca con la luz.
- * Con prefers-reduced-motion no hay viaje: el disco esta en un lugar o en el
- * otro, pero la luz sigue viva y responde al cursor. Muchos PC traen los efectos
- * de animacion de Windows apagados y ahi la portada parecia congelada.
+ * Si useReducedMotion da true no hay viaje: el disco esta en un lugar o en el
+ * otro, pero la luz sigue viva y responde al cursor.
  * Sin WebGL quedan aros hechos con CSS.
  */
 

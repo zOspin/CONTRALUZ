@@ -285,7 +285,7 @@ export default function ProjectDetail() {
                 alt=""
                 loading="lazy"
                 decoding="async"
-                className="img-bw h-full w-full object-cover opacity-80 transition-[transform,opacity] duration-700 ease-cine group-hover:scale-105 group-hover:opacity-100 motion-reduce:transition-none"
+                className="img-bw h-full w-full object-cover opacity-80 transition-[transform,opacity] duration-700 ease-cine group-hover:scale-105 group-hover:opacity-100"
               />
             </div>
           </div>
