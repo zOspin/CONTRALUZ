@@ -1,25 +1,42 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { WHATSAPP } from '../data/contacto';
-import { useLang, UI } from '../context/LanguageContext';
+import { chatWhatsApp } from '../data/contacto';
+import { COTIZAR } from '../data/cotizar';
+import { getProject } from '../data/projects';
+import { useLang } from '../context/LanguageContext';
+import { WhatsAppMarca } from './WhatsAppLink';
 
 /**
- * Simbolo de WhatsApp en 3D (scripts/whatsapp/render.py), fijo abajo a la derecha (en celular, junto a la barra
- * lateral). En el inicio no sale sobre la portada, solo al pasarla, y se guarda
- * donde ya esta el numero (Cotizar).
+ * Boton fijo de WhatsApp, abajo a la derecha: una capsula blanca que dice para
+ * que sirve. Al bajar se recoge al icono y se abre al pasar el mouse o con el
+ * teclado; en celular es siempre el icono, junto a la barra lateral. El chat se
+ * abre con el saludo escrito y, en la pagina de un proyecto, con su nombre.
+ * En el inicio no sale sobre la portada, y se guarda en Cotizar, que ya lo ofrece.
  */
 export default function BotonWhatsApp() {
   const { lang } = useLang();
   const { pathname } = useLocation();
   const [ver, setVer] = useState(false);
+  const [abierta, setAbierta] = useState(true);
+  // Donde aparecio: se recoge despues de bajar un poco desde ahi.
+  const desde = useRef(null);
+  const c = COTIZAR[lang];
+  const proyecto = getProject(pathname.match(/^\/proyecto\/([^/]+)/)?.[1]);
 
   useEffect(() => {
+    desde.current = null;
     let raf = 0;
     const medir = () => {
       raf = 0;
       const pasada = pathname !== '/' || window.scrollY > window.innerHeight * 0.7;
       const c = document.getElementById('contacto')?.getBoundingClientRect();
-      setVer(pasada && !(c && c.top < window.innerHeight * 0.6));
+      const sale = pasada && !(c && c.top < window.innerHeight * 0.6);
+      setVer(sale);
+      if (!sale) desde.current = null;
+      else {
+        desde.current ??= window.scrollY;
+        setAbierta(window.scrollY < desde.current + window.innerHeight * 0.6);
+      }
     };
     const pedir = () => (raf ||= requestAnimationFrame(medir));
     medir();
@@ -34,25 +51,24 @@ export default function BotonWhatsApp() {
 
   return (
     <a
-      href={WHATSAPP.url}
+      href={chatWhatsApp(proyecto ? c.visto(proyecto.name) : c.saludo)}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label={UI[lang].whatsappAria}
+      aria-label={c.boton}
       data-cursor="hover"
       data-whatsapp-fijo
-      className={`group fixed bottom-4 right-[3.75rem] z-[60] grid h-12 w-12 place-items-center rounded-full transition-[opacity,transform,visibility] duration-500 ease-cine md:bottom-6 md:right-6 md:h-14 md:w-14 ${
+      data-abierta={abierta}
+      // El enlace no se toca: solo la parte visible de la capsula.
+      className={`pointer-events-none fixed bottom-4 right-[3.75rem] z-[60] rounded-full drop-shadow-[0_4px_14px_rgba(0,0,0,0.6)] transition-[opacity,transform,visibility] duration-500 ease-cine md:bottom-6 md:right-6 ${
         ver ? 'visible opacity-100' : 'invisible translate-y-4 opacity-0'
       }`}
     >
-      {/* La sombra lo separa de las fotos claras; sobre el negro no se nota. */}
-      <img
-        src="/logo/whatsapp.png"
-        alt=""
-        width="256"
-        height="256"
-        draggable="false"
-        className="h-10 w-10 drop-shadow-[0_2px_8px_rgba(0,0,0,0.75)] transition-transform duration-500 ease-cine group-hover:-rotate-6 group-hover:scale-110 md:h-12 md:w-12"
-      />
+      <span className={`capsula flex h-14 items-center rounded-full bg-ember text-void md:h-[3.75rem] ${ver ? 'pointer-events-auto' : ''}`}>
+        <span className="capsula-texto hidden whitespace-nowrap pl-6 text-base font-medium md:block">{c.boton}</span>
+        <span className="grid h-14 w-14 shrink-0 place-items-center md:h-[3.75rem] md:w-[3.75rem]">
+          <WhatsAppMarca className="h-7 w-7" />
+        </span>
+      </span>
     </a>
   );
 }

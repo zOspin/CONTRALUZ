@@ -469,6 +469,44 @@
   transform: none;
 }
 
+/* Cada paso de Cotizar entra desde la derecha. */
+.paso-entra {
+  animation: paso-entra 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes paso-entra {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+}
+/* "Algo mas" crece con lo que se escribe, hasta cuatro lineas. */
+.campo-crece {
+  field-sizing: content;
+  max-height: 8.5rem;
+}
+
+/* ==========================================================================
+   BOTON DE WHATSAPP (BotonWhatsApp.jsx)
+   Una capsula blanca que se recoge hasta dejar solo el icono, a la derecha. Se
+   recorta en vez de cambiar de ancho: no mueve nada y lo recortado no se toca.
+   ========================================================================== */
+.capsula {
+  clip-path: inset(0 0 0 0 round 999px);
+  transition: clip-path 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.capsula-texto {
+  transition: opacity 0.35s, transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@media (min-width: 768px) {
+  [data-whatsapp-fijo][data-abierta='false']:not(:hover, :focus-visible) .capsula {
+    clip-path: inset(0 0 0 calc(100% - 3.75rem) round 999px);
+  }
+  [data-whatsapp-fijo][data-abierta='false']:not(:hover, :focus-visible) .capsula-texto {
+    opacity: 0;
+    transform: translateX(1.25rem);
+  }
+}
+
 .boton-luz {
   transition: box-shadow 0.5s, background-color 0.4s;
 }

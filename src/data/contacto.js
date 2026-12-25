@@ -17,6 +17,8 @@ export const WHATSAPP = {
   url: 'https://wa.me/573126122976',
   numero: '+57 312 612 2976',
 };
+/** Abre el chat con `texto` ya escrito; la persona lo revisa y lo envia. */
+export const chatWhatsApp = (texto) => `${WHATSAPP.url}?text=${encodeURIComponent(texto)}`;
 
 // Sin enlace todavia: con la `url` puesta, el icono aparece solo.
 export const YOUTUBE = { url: '' };

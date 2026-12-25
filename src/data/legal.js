@@ -16,7 +16,7 @@ export const RESPONSABLE = {
   matricula: '', // matricula profesional (CPNAA)
   direccion: 'Urbanización Los Cabos, Medellín, Colombia',
 };
-export const VIGENCIA = '2026-12-22';
+export const VIGENCIA = '2026-12-25';
 
 const R = RESPONSABLE;
 const ficha = (es) =>
@@ -37,7 +37,7 @@ export const LEGAL = {
       {
         h: 'Qué datos recogemos',
         p: ['Solo los que tú escribes en el formulario de Cotizar:'],
-        l: ['Nombre y correo electrónico.', 'Teléfono o WhatsApp, si decides darlo.', 'El servicio que te interesa y tu mensaje.', 'El idioma en que ves la página y la fecha de tu autorización.'],
+        l: ['Tu nombre y un medio para responderte: WhatsApp o correo electrónico, el que prefieras.', 'El servicio que te interesa y lo que decidas contar de tu proyecto: tipo, área, ciudad, plazo y mensaje.', 'El idioma en que ves la página y la fecha de tu autorización.'],
       },
       { p: ['No pedimos datos sensibles ni datos de menores de edad. Por favor no los incluyas en el mensaje.'] },
       {
@@ -79,7 +79,7 @@ export const LEGAL = {
       {
         h: 'What we collect',
         p: ['Only what you write in the quote form:'],
-        l: ['Name and email address.', 'Phone or WhatsApp number, if you choose to give it.', 'The service you are interested in and your message.', 'The language you view the site in and the date of your authorization.'],
+        l: ['Your name and a way to reply to you: WhatsApp or email, whichever you prefer.', 'The service you are interested in and whatever you choose to share about your project: type, area, city, timing and message.', 'The language you view the site in and the date of your authorization.'],
       },
       { p: ['We do not ask for sensitive data or data about minors. Please do not include them in your message.'] },
       { h: 'What we use it for', l: ['To answer your request and prepare a quote.', 'To follow up on that conversation and, if we reach an agreement, on the project.', 'To meet legal obligations.'] },
