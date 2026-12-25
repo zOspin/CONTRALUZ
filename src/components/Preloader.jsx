@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { gsap } from "../hooks/useAnimations";
-import { useReducedMotion } from "../hooks/useMedia";
 import { useLang, UI } from "../context/LanguageContext";
 
 /**
@@ -13,6 +12,9 @@ import { useLang, UI } from "../context/LanguageContext";
  *             contorno, con sus ecos, y despues se rellena
  *   2.3-3.4s  ALUZ aparece de izquierda a derecha, a media luz
  *   3.4-4.0s  ALUZ se enciende y queda el logo limpio
+ *
+ * Sale tambien con prefers-reduced-motion: el logo se dibuja en su sitio, sin
+ * recorridos por la pantalla, y se puede saltar.
  *
  * Todo se pinta desde una sola funcion `pintar(t)` que mueve un tween de GSAP;
  * asi "Saltar" es ir al final. Las piezas son recortes del logo original y el
@@ -103,7 +105,6 @@ export default function Preloader({ onDone }) {
   const logo = useRef(null);
   const saliendo = useRef(false);
   const saltar = useRef(null);
-  const reduced = useReducedMotion();
   const { lang } = useLang();
   // Se decide una vez al abrir: el mismo PNG que usara la portada.
   const [L] = useState(() =>
@@ -214,13 +215,6 @@ export default function Preloader({ onDone }) {
         const piezas = q('[data-intro="piezas"]')[0];
         const entero = q('[data-intro="entero"]')[0];
         gsap.set(caja, { autoAlpha: 1 });
-
-        if (reduced) {
-          gsap.set(piezas, { autoAlpha: 0 });
-          gsap.set(entero, { autoAlpha: 1 });
-          gsap.delayedCall(0.9, fuera);
-          return;
-        }
 
         const punto = q('[data-intro="punto"]')[0];
         const palo = q('[data-intro="palo"]')[0];
@@ -334,7 +328,7 @@ export default function Preloader({ onDone }) {
       vivo = false;
       ctx?.revert();
     };
-  }, [reduced, salir, L, izq, der, motas, arribaX, abajoX]);
+  }, [salir, L, izq, der, motas, arribaX, abajoX]);
 
   // Una letra: su tramo del logo, recortado a su lado del slash.
   const letra = (l, parte) => (

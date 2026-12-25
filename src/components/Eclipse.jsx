@@ -33,7 +33,9 @@ import { useReducedMotion } from '../hooks/useMedia';
  *
  * `--llegada` (0..1) queda en el destino para que el titulo aparezca con la luz.
  * Con prefers-reduced-motion no hay viaje: el disco esta en un lugar o en el
- * otro. Sin WebGL quedan aros hechos con CSS.
+ * otro, pero la luz sigue viva y responde al cursor. Muchos PC traen los efectos
+ * de animacion de Windows apagados y ahi la portada parecia congelada.
+ * Sin WebGL quedan aros hechos con CSS.
  */
 
 const VERT = 'attribute vec2 p; void main(){ gl_Position = vec4(p, 0.0, 1.0); }';
@@ -382,7 +384,7 @@ export default function Eclipse({ className = '' }) {
     // Lleva el disco (y el lienzo) al punto que toca segun el scroll.
     const viajar = (dt) => {
       const s = -bloque.getBoundingClientRect().top;
-      sv = sv === null || dt === 0 || Math.abs(s - sv) > h * 1.5 ? s : sv + (s - sv) * (1 - Math.exp(-dt * 14));
+      sv = reducido || sv === null || dt === 0 || Math.abs(s - sv) > h * 1.5 ? s : sv + (s - sv) * (1 - Math.exp(-dt * 14));
       if (Math.abs(s - sv) < 0.3) sv = s;
 
       let en = { x: w / 2, y: h / 2, r: radioPortada(w, h) }; // la portada
@@ -494,20 +496,6 @@ export default function Eclipse({ className = '' }) {
       canvas.removeEventListener('webglcontextlost', alPerder);
       canvas.removeEventListener('webglcontextrestored', alVolver);
     };
-
-    if (reducido) {
-      encendido.v = 1;
-      pintar();
-      const alBajar = () => {
-        viajar(0);
-        pintar();
-      };
-      window.addEventListener('scroll', alBajar, { passive: true });
-      return () => {
-        limpiarBase();
-        window.removeEventListener('scroll', alBajar);
-      };
-    }
 
     // Se enciende cuando termina la intro.
     let encender;
