@@ -613,25 +613,30 @@
   }
 }
 
-/* En pantallas grandes, el carrete de mision y vision: una tarjeta y media. */
-@media (min-width: 768px) {
-  .carrete-siempre {
-    display: flex;
-    gap: 1rem;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scroll-snap-type: x mandatory;
-    scrollbar-width: none;
-    border-radius: 1.5rem;
-  }
-  .carrete-siempre::-webkit-scrollbar {
-    display: none;
-  }
-  .carrete-siempre > * {
-    flex: 0 0 min(76%, 27rem);
-    scroll-snap-align: start;
-    border-radius: 1.5rem;
-    padding: 1.5rem;
+/* Un solo recuadro (mision y vision): el marco no se mueve, adentro pasa el texto. */
+.marco {
+  display: flex;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  border-radius: 1.5rem;
+}
+.marco::-webkit-scrollbar {
+  display: none;
+}
+.marco > * {
+  flex: 0 0 100%;
+  min-width: 0;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  padding: 1.75rem 1.5rem;
+  /* El texto que entra se enciende y el que sale se apaga. */
+  opacity: calc(0.1 + 0.9 * var(--c, 1));
+}
+@media (min-width: 1024px) {
+  .marco > * {
+    padding: 2rem 2.25rem;
   }
 }
 

@@ -7,7 +7,7 @@ import { useReducedMotion, useCoarse } from '../hooks/useMedia';
 import { useLang, UI } from '../context/LanguageContext';
 import { ESENCIA } from '../data/esencia';
 
-/** Mision o vision: el nombre y sus puntos en tarjetas de vidrio que se deslizan. */
+/** Mision o vision: el nombre y sus puntos en un recuadro de vidrio, uno a la vez. */
 function Proposito({ titulo, puntos }) {
   return (
     <div data-bloque className="halo relative flex min-w-0 flex-col">
@@ -15,12 +15,12 @@ function Proposito({ titulo, puntos }) {
         {titulo}
       </h3>
       <div data-principio className="mt-6 flex flex-1 flex-col lg:mt-5">
-        <Carrete siempre className="flex-1" aria-label={titulo} tabIndex={0}>
+        <Carrete marco className="flex-1" aria-label={titulo} tabIndex={0}>
           {puntos.map(([nombre, resumen, texto]) => (
-            <li key={nombre} className="vidrio">
-              <h4 className="font-serif text-xl leading-tight text-bone">{nombre}</h4>
-              <p className="mt-2 text-sm font-medium leading-snug text-bone/90">{resumen}</p>
-              <p className="mt-3 text-sm leading-relaxed text-bone/70">{texto}</p>
+            <li key={nombre}>
+              <h4 className="font-serif text-2xl leading-tight text-bone">{nombre}</h4>
+              <p className="mt-2.5 text-base font-medium leading-snug text-bone/90">{resumen}</p>
+              <p className="mt-4 text-[0.9375rem] leading-relaxed text-bone/75">{texto}</p>
             </li>
           ))}
         </Carrete>

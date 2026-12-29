@@ -15,10 +15,11 @@ const PASAR = {
 /**
  * Lista que en celular se desliza con el dedo, una tarjeta a la vez: la del centro
  * se enciende y las lineas de abajo dicen cual es. Desde md es la grilla que
- * traiga `className`; con `siempre` tambien alli se desliza, con flechas.
- * El estilo esta en index.css (.carrete).
+ * traiga `className`. Con `marco` es un solo recuadro de vidrio, en cualquier
+ * pantalla: el marco queda quieto y adentro pasa el texto, con flechas o el dedo.
+ * El estilo esta en index.css (.carrete y .marco).
  */
-export default function Carrete({ className = '', siempre = false, children, ...resto }) {
+export default function Carrete({ className = '', marco = false, children, ...resto }) {
   const lista = useRef(null);
   const [activa, setActiva] = useState(0);
   const { lang } = useLang();
@@ -63,10 +64,10 @@ export default function Carrete({ className = '', siempre = false, children, ...
 
   return (
     <>
-      <ul ref={lista} className={`carrete ${siempre ? 'carrete-siempre' : ''} ${className}`} {...resto}>
+      <ul ref={lista} className={`${marco ? 'marco vidrio' : 'carrete'} ${className}`} {...resto}>
         {children}
       </ul>
-      <div className={`mt-6 flex items-center justify-between ${siempre ? 'md:mt-4' : 'md:hidden'}`}>
+      <div className={`flex items-center justify-between ${marco ? 'mt-4' : 'mt-6 md:hidden'}`}>
         <div aria-hidden="true" className="flex gap-2">
           {Array.from({ length: n }, (_, i) => (
             <span
@@ -77,8 +78,8 @@ export default function Carrete({ className = '', siempre = false, children, ...
             />
           ))}
         </div>
-        {siempre && (
-          <div className="hidden gap-2 md:flex">
+        {marco && (
+          <div className="flex gap-2">
             {[-1, 1].map((d, k) => (
               <button
                 key={d}
