@@ -3,7 +3,6 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import gsap from 'gsap';
 import { useReducedMotion } from '../hooks/useMedia';
 import { useLang, UI } from '../context/LanguageContext';
-import { scrollToSection } from '../hooks/useLenis';
 import InstagramLink from './InstagramLink';
 import Redes from './Redes';
 import SelectorIdioma from './SelectorIdioma';
@@ -20,10 +19,10 @@ const LINKS = [
 
 /**
  * Navbar fijo con overlay movil a pantalla completa.
- * En home: scroll suave via Lenis. Desde detalle: navigate('/#id')
- * y Home hace el scroll al resolver el hash (sin reload).
+ * En home: scroll suave via Lenis. Desde otra pagina: navigate('/')
+ * con la seccion en el state, y Home llega a ella (sin reload).
  */
-export default function Navbar({ scrollTo, lenisRef }) {
+export default function Navbar({ lenisRef }) {
   const { lang } = useLang();
   const t = UI[lang];
   const [open, setOpen] = useState(false);
@@ -114,14 +113,9 @@ export default function Navbar({ scrollTo, lenisRef }) {
     // sin esperar al efecto que lo hace al cerrar.
     (lenisRef?.current ?? window.__lenis)?.start();
 
-    if (isHome) {
-      const target = document.getElementById(id);
-      if (target && scrollTo) scrollTo(target, { offset: 0 });
-      else scrollToSection(id);
-      window.history.replaceState(null, '', `#${id}`);
-    } else {
-      navigate(`/#${id}`);
-    }
+    // Cada seccion queda en el historial: "atras" devuelve a donde se estaba. El
+    // scroll lo hace Home al ver `state.a`.
+    navigate('/', { state: { a: id }, replace: isHome && location.state?.a === id });
   };
 
   return (

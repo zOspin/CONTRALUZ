@@ -22,6 +22,7 @@ export default function ProjectImage({
   aspect = 'aspect-[4/3]',
   color = false,
   viva = false, // blanco y negro luminoso y sin velo oscuro (galeria)
+  revelar = true, // false: aparece puesta, sin la cortina
   sizes,
 }) {
   const root = useRef(null);
@@ -38,12 +39,12 @@ export default function ProjectImage({
     if (!el || reduced) return;
 
     const ctx = gsap.context(() => {
-      revealImage(el, { trigger: el, start: 'top 92%' });
+      if (revelar) revealImage(el, { trigger: el, start: 'top 92%' });
       if (doParallax) parallax('[data-parallax]', { amount: 7, trigger: el });
     }, root);
 
     return () => ctx.revert();
-  }, [reduced, doParallax]);
+  }, [reduced, doParallax, revelar]);
 
   // Zoom lento al hover. Solo si hay puntero fino.
   useEffect(() => {

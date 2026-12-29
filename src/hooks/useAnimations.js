@@ -155,7 +155,7 @@ export function parallax(el, { amount = 8, trigger } = {}) {
 
 /**
  * Transicion de pagina pesada: entra desde arriba, tapa, sale hacia abajo.
- * Deja de ser el sitio visible. No gestiona Lenis — ver PageTransition.jsx.
+ * Deja de ser el sitio visible. No gestiona Lenis.
  */
 export function pageWipe(panel, { onDone } = {}) {
   return gsap

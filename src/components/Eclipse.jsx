@@ -1,3 +1,4 @@
+import { viaje } from '../utils/regreso';
 import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { useReducedMotion } from '../hooks/useMedia';
@@ -525,7 +526,7 @@ export default function Eclipse({ className = '' }) {
     // Se enciende cuando termina la intro.
     let encender;
     const alEntrar = () => {
-      encender = gsap.to(encendido, { v: 1, duration: 2.6, ease: 'power2.inOut' });
+      encender = gsap.to(encendido, { v: 1, duration: viaje.primera ? 2.6 : 0.6, ease: 'power2.inOut' });
     };
     if (window.__introFin) alEntrar();
     else window.addEventListener('contraluz:intro-fin', alEntrar, { once: true });

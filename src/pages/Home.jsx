@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import usePageMeta from '../hooks/usePageMeta';
+import { viaje } from '../utils/regreso';
 import { useLang, UI } from '../context/LanguageContext';
 import Eclipse from '../components/Eclipse';
 import Portada from '../sections/Portada';
@@ -29,10 +30,10 @@ export default function Home({ lenisRef, scrollTo }) {
     }
   }, []);
 
-  // Sin #seccion, la portada arranca arriba y ahi la deja la intro: el
-  // eclipse con el logo adentro.
+  // Al abrir la web sin #seccion, la intro deja la portada arriba: el eclipse con
+  // el logo adentro. (Al volver de otra pagina manda useRegreso.)
   useEffect(() => {
-    if (location.hash) return;
+    if (!viaje.primera || location.hash) return;
     const arriba = () => {
       const lenis = lenisRef?.current ?? window.__lenis;
       if (lenis) lenis.scrollTo(0, { immediate: true });
@@ -46,28 +47,25 @@ export default function Home({ lenisRef, scrollTo }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Ir a una seccion: por #seccion en la direccion o desde el menu (state.a).
+  // Dentro del inicio se desliza; llegando de otra pagina aparece ya en ella.
   useEffect(() => {
-    if (!location.hash) return;
-    const id = location.hash.slice(1);
+    const id = location.hash.slice(1) || (!viaje.primera && location.state?.a);
+    if (!id || viaje.vuelve) return;
+    const llega = viaje.primera || viaje.cambia;
     const ir = () => {
       const target = document.getElementById(id);
-      if (!target) return;
-      if (scrollTo) scrollTo(target, { offset: 0 });
-      else {
-        const lenis = lenisRef?.current ?? window.__lenis;
-        if (lenis) lenis.scrollTo(target, { duration: 1.6, offset: 0 });
-        else target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
+      if (target) scrollTo(target, llega ? { immediate: true, force: true } : {});
     };
-    // Segundo intento: al llegar desde otra pagina el layout sigue creciendo
-    // (pines de ScrollTrigger, imagenes) y la seccion queda mas abajo.
-    const t = setTimeout(ir, 150);
-    const t2 = setTimeout(ir, 1000);
-    return () => {
-      clearTimeout(t);
-      clearTimeout(t2);
-    };
-  }, [location.hash, lenisRef, scrollTo]);
+    if (!llega) {
+      ir();
+      return;
+    }
+    // Se repite: el layout sigue creciendo un momento (fuentes, imagenes).
+    const relojes = [0, 150, 500].map((ms) => setTimeout(ir, ms));
+    return () => relojes.forEach(clearTimeout);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.key]);
 
   return (
     <>

@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import Volver from '../components/Volver';
 import usePageMeta from '../hooks/usePageMeta';
 import { useLang, UI } from '../context/LanguageContext';
 import { LEGAL, VIGENCIA } from '../data/legal';
@@ -45,9 +46,9 @@ export default function Legal({ doc }) {
         <Link to={otro[0]} data-cursor="hover" className="inline-flex min-h-[44px] items-center text-bone underline underline-offset-4">
           {otro[1]}
         </Link>
-        <Link to="/" data-cursor="hover" className="inline-flex min-h-[44px] items-center text-bone underline underline-offset-4">
+        <Volver to="/" data-cursor="hover" className="inline-flex min-h-[44px] items-center text-bone underline underline-offset-4">
           {t.home}
-        </Link>
+        </Volver>
       </nav>
     </article>
   );

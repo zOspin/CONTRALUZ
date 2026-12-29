@@ -6,6 +6,7 @@ import { TABLERO } from '../data/tablero';
 import { FILTROS, grupoDe } from '../data/filtros';
 import ProjectCard from '../components/ProjectCard';
 import TituloEclipse from '../components/TituloEclipse';
+import { anotarPaso, leerPaso, pasoActual, viaje } from '../utils/regreso';
 import { useReducedMotion, useCoarse } from '../hooks/useMedia';
 import { useLang, UI } from '../context/LanguageContext';
 
@@ -48,7 +49,7 @@ export default function Projects() {
   const withIndex = projects.map((p, i) => ({ ...localizeProject(p, lang), index: i + 1, id: p.id, span: p.span }));
 
   // `filtro` es el id de un grupo de data/filtros.js; null muestra todos.
-  const [filtro, setFiltro] = useState(null);
+  const [filtro, setFiltro] = useState(() => (viaje.primera ? null : leerPaso()?.filtro ?? null));
   const enGrupo = (id) => withIndex.filter((p, i) => grupoDe(projects[i]) === id);
   const visibles = filtro ? enGrupo(filtro) : withIndex;
   const pines = TABLERO.map((pin) => ({ ...pin, project: visibles.find((p) => p.id === pin.id) })).filter(
@@ -82,6 +83,9 @@ export default function Projects() {
       { opacity: 1, y: 0, duration: 0.7, stagger: 0.06, ease: 'expo.out', overwrite: true }
     );
   }, [filtro, reduced]);
+
+  // Al volver de un proyecto, la galeria sigue con el mismo filtro.
+  useEffect(() => anotarPaso(pasoActual(), { filtro }), [filtro]);
 
   useEffect(() => {
     const el = root.current;

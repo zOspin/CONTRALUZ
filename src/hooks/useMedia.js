@@ -35,9 +35,13 @@ function usePideMenosMovimiento() {
   return reduced;
 }
 
+// Desde el primer dibujo, no despues: si cambia al montar, las animaciones se crean
+// dos veces, y al volver a media pagina ScrollTrigger falla y la deja en blanco.
+const coincide = (query) => typeof window !== 'undefined' && Boolean(window.matchMedia?.(query).matches);
+
 /** Puntero fino (desktop con mouse). Los efectos de cursor se desactivan en táctil. */
 export function useFinePointer() {
-  const [fine, setFine] = useState(false);
+  const [fine, setFine] = useState(() => coincide('(pointer: fine)'));
 
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return;
@@ -53,7 +57,7 @@ export function useFinePointer() {
 
 /** Ancho de viewport para decisiones de layout que CSS no resuelve solo. */
 export function useMediaQuery(query) {
-  const [matches, setMatches] = useState(false);
+  const [matches, setMatches] = useState(() => coincide(query));
 
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return;

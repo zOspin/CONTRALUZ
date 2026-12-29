@@ -1,14 +1,12 @@
 import VideoProyecto from '../components/VideoProyecto';
 import Particulas from '../components/Particulas';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import gsap from 'gsap';
 import { getProject, projects, localizeProject } from '../data/projects';
+import Volver from '../components/Volver';
 import ProjectImage from '../components/ProjectImage';
 import Lightbox from '../components/Lightbox';
-import { useReducedMotion } from '../hooks/useMedia';
 import { useLang, UI } from '../context/LanguageContext';
-import { scrollToTop } from '../hooks/useLenis';
 import usePageMeta from '../hooks/usePageMeta';
 
 /**
@@ -17,8 +15,6 @@ import usePageMeta from '../hooks/usePageMeta';
  */
 export default function ProjectDetail() {
   const { id } = useParams();
-  const root = useRef(null);
-  const reduced = useReducedMotion();
   const { lang } = useLang();
   const t = UI[lang];
   const raw = getProject(id);
@@ -33,39 +29,20 @@ export default function ProjectDetail() {
   });
 
   useEffect(() => {
-    scrollToTop(true);
     setVisor(null);
   }, [id]);
-
-  useEffect(() => {
-    const el = root.current;
-    if (!el || reduced || !project) return;
-
-    const ctx = gsap.context(() => {
-      gsap.from('[data-detail-reveal]', {
-        y: 40,
-        opacity: 0,
-        duration: 1,
-        stagger: 0.1,
-        ease: 'power3.out',
-        delay: 0.15,
-      });
-    }, root);
-
-    return () => ctx.revert();
-  }, [reduced, id, lang]);
 
   if (!project) {
     return (
       <section className="flex min-h-[80vh] flex-col items-center justify-center gap-6 px-6 pt-[4.5rem] text-center">
         <span className="label">{t.notFoundKicker}</span>
         <h1 className="display text-4xl">{t.notFoundTitle}</h1>
-        <Link
+        <Volver
           to="/#proyectos"
           className="font-mono text-sm text-ember underline underline-offset-4"
         >
           {t.notFoundBack}
-        </Link>
+        </Volver>
       </section>
     );
   }
@@ -104,26 +81,26 @@ export default function ProjectDetail() {
   ].filter((s) => s.value); // campos sin confirmar no se muestran
 
   return (
-    <article ref={root} className="pt-[4.5rem]">
+    <article className="pt-[4.5rem]">
       <header className="shell pb-12 pt-16 md:pb-20 md:pt-24">
-        <div data-detail-reveal className="mb-8 flex items-center gap-5">
-          <Link to="/#proyectos" className="label inline-flex min-h-[44px] items-center transition-colors hover:text-ember">
+        <div className="mb-8 flex items-center gap-5">
+          <Volver to="/#proyectos" className="label inline-flex min-h-[44px] items-center transition-colors hover:text-ember">
             {t.backTo}
-          </Link>
+          </Volver>
           <span className="h-px flex-1 bg-white/10" />
           <span className="label tabular-nums">{project.year}</span>
         </div>
 
-        <h1 data-detail-reveal className="display text-[15vw] leading-[0.85] sm:text-[12vw] md:text-[9vw] lg:text-[7rem]">
+        <h1 className="display text-[15vw] leading-[0.85] sm:text-[12vw] md:text-[9vw] lg:text-[7rem]">
           {project.name}
         </h1>
 
-        <p data-detail-reveal className="mt-6 max-w-xl font-serif text-lg text-bone/75 md:text-2xl">
+        <p className="mt-6 max-w-xl font-serif text-lg text-bone/75 md:text-2xl">
           {project.excerpt}
         </p>
       </header>
 
-      <div data-detail-reveal className="shell">
+      <div className="shell">
         {videoPrimero ? (
           <VideoProyecto
             key={project.video}
@@ -133,16 +110,16 @@ export default function ProjectDetail() {
           />
         ) : portadaEnGaleria >= 0 ? (
           <button {...ampliar(portadaEnGaleria)}>
-            <ProjectImage src={project.cover} alt={project.alt} aspect="aspect-[16/9]" priority parallax hoverZoom={false} color />
+            <ProjectImage revelar={false} src={project.cover} alt={project.alt} aspect="aspect-[16/9]" priority parallax hoverZoom={false} color />
           </button>
         ) : (
-          <ProjectImage src={project.cover} alt={project.alt} aspect="aspect-[16/9]" priority parallax hoverZoom={false} color />
+          <ProjectImage revelar={false} src={project.cover} alt={project.alt} aspect="aspect-[16/9]" priority parallax hoverZoom={false} color />
         )}
       </div>
 
       <div className="shell mt-16 md:mt-24">
         <div className="grid grid-cols-1 gap-x-16 gap-y-16 lg:grid-cols-2">
-          <div data-detail-reveal className="space-y-6">
+          <div className="space-y-6">
             {project.description.map((para, i) => (
               <p key={`${lang}-${i}`} className="max-w-lg text-base leading-relaxed text-bone/75">
                 {para}
@@ -150,7 +127,7 @@ export default function ProjectDetail() {
             ))}
           </div>
 
-          <div data-detail-reveal className="border-t border-white/10 pt-10 lg:border-l lg:border-t-0 lg:pl-16 lg:pt-0">
+          <div className="border-t border-white/10 pt-10 lg:border-l lg:border-t-0 lg:pl-16 lg:pt-0">
             <span className="label">{t.techSheet}</span>
             <dl className="mt-8 divide-y divide-white/10">
               {spec.map((s) => (
@@ -174,11 +151,11 @@ export default function ProjectDetail() {
           {project.gallery.map((src, i) => (
             <div
               key={i}
-              data-detail-reveal
+             
               className={i === 0 ? 'md:col-span-2' : ''}
             >
               <button {...ampliar(i)}>
-                <ProjectImage
+                <ProjectImage revelar={false}
                   src={src}
                   alt={vista(i)}
                   aspect={i === 0 ? 'aspect-[16/9]' : 'aspect-[4/3]'}
@@ -203,7 +180,7 @@ export default function ProjectDetail() {
             {obra.map((src, i) => (
               <div key={src} className={i === 0 ? 'col-span-full' : ''}>
                 <button {...ampliar(renders + i)}>
-                  <ProjectImage
+                  <ProjectImage revelar={false}
                     src={src}
                     alt={vista(renders + i)}
                     aspect={i === 0 ? 'aspect-[16/9]' : 'aspect-[3/4]'}
