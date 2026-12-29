@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import gsap from 'gsap';
+import Carrete from '../components/Carrete';
 import TituloEclipse from '../components/TituloEclipse';
 import ProjectImage from '../components/ProjectImage';
 import { useReducedMotion, useCoarse } from '../hooks/useMedia';
@@ -36,7 +37,7 @@ export default function Services() {
 
   return (
     // Sin scroll-mt: al llegar desde el menu, la seccion de arriba ya no asoma.
-    <section ref={root} id="servicios" className="vista relative pb-10 pt-[var(--aire)] lg:pb-4 lg:[--aire:6.25rem]">
+    <section ref={root} id="servicios" className="vista relative pb-10 pt-[var(--aire)] lg:pb-4 lg:[--aire:5.5rem]">
       <div className="rule-grid eclipse-guias" aria-hidden="true">
         {[0, 1, 2, 3].map((i) => (
           <span key={i} style={{ left: `${(i / 3) * 100}%` }} />
@@ -44,13 +45,13 @@ export default function Services() {
       </div>
 
       <div className="shell relative z-10 flex flex-1 flex-col">
-        <TituloEclipse title={t.services} lado="derecha" className="mb-10 lg:mb-4" />
+        <TituloEclipse title={t.services} lado="derecha" className="mb-10 lg:mb-0" />
 
-        <ul className="my-auto grid grid-cols-1 gap-x-12 gap-y-14 lg:grid-cols-3">
+        <Carrete className="my-auto gap-x-12 gap-y-14 md:grid md:grid-cols-1 lg:grid-cols-3">
           {t.servicios.map((s, n) => (
-            <li key={s.title} data-servicio className="flex flex-col">
-              <span aria-hidden="true" className="block h-px w-full bg-white/15" />
-              <h3 className="display mt-5 text-[7vw] leading-none text-bone sm:text-[2rem] lg:text-[1.75rem]">
+            <li key={s.title} data-servicio className={`flex flex-col ${n < 2 ? 'lg:-mt-32' : ''}`}>
+              <span aria-hidden="true" className="hidden h-px w-full bg-white/15 md:block" />
+              <h3 className="display text-[1.6rem] leading-none text-bone md:mt-5 md:text-[2rem] lg:text-[1.75rem]">
                 {s.title}
               </h3>
               <p className="mt-4 text-sm leading-relaxed text-bone/75">{s.text}</p>
@@ -67,7 +68,7 @@ export default function Services() {
               )}
 
               {FOTOS_SERVICIOS[n]?.length > 0 && (
-                <div className="mt-7 flex flex-1 flex-col">
+                <div className="mt-7 flex flex-1 flex-col lg:mt-5">
                   <span className="label">{s.fotos}</span>
                   <ul
                     className={`mt-3 grid flex-1 gap-3 lg:grid-rows-[1fr_auto] ${
@@ -88,13 +89,13 @@ export default function Services() {
                             <ProjectImage
                               src={foto}
                               alt={`${s.fotos}: ${name}${texto === name ? '' : `, ${texto}`}`}
-                              aspect={
+                              aspect={`${n === 0 ? 'lg:bg-[#fafafa] lg:transition-colors lg:duration-700 lg:group-hover:bg-[#efefef] lg:[&_img]:!object-contain ' : ''}${
                                 grande
-                                  ? 'aspect-[21/9] lg:aspect-auto lg:min-h-[10.5rem] lg:flex-1 lg:[&_img]:absolute lg:[&_img]:inset-0'
+                                  ? 'aspect-[21/9] lg:aspect-auto lg:min-h-[7rem] lg:flex-1 lg:[&_img]:absolute lg:[&_img]:inset-0'
                                   : pie === undefined
-                                    ? 'aspect-[4/3] lg:aspect-[16/10]'
-                                    : 'aspect-[3/4] lg:aspect-square'
-                              }
+                                    ? 'aspect-[4/3] lg:aspect-[2/1]'
+                                    : 'aspect-[3/4] lg:aspect-[21/9]'
+                              }`}
                               viva
                               sizes={grande ? '(min-width: 1024px) 30vw, 92vw' : '(min-width: 1024px) 15vw, 46vw'}
                             />
@@ -110,7 +111,7 @@ export default function Services() {
               )}
             </li>
           ))}
-        </ul>
+        </Carrete>
       </div>
     </section>
   );

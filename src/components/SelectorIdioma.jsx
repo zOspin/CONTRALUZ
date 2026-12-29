@@ -113,15 +113,15 @@ export default function SelectorIdioma({ vertical = false, className = '' }) {
         data-cursor="hover"
         className={`inline-flex items-center uppercase transition-colors duration-400 ${
           vertical
-            ? 'h-11 w-11 flex-col justify-center gap-1 font-mono text-[11px] text-ember'
-            : 'min-h-[44px] gap-1.5 text-[13px] text-bone'
+            ? 'h-11 w-11 flex-col justify-center gap-1 font-mono text-[0.6875rem] text-ember'
+            : 'min-h-[2.75rem] gap-1.5 text-[0.8125rem] text-bone'
         }`}
       >
         {lang}
         <svg
           aria-hidden="true"
           viewBox="0 0 10 6"
-          className={`h-[5px] w-2 transition-transform duration-300 ${
+          className={`h-[0.3125rem] w-2 transition-transform duration-300 ${
             vertical ? (abierto ? 'rotate-90' : '-rotate-90') : abierto ? 'rotate-180' : ''
           }`}
         >
@@ -160,12 +160,12 @@ export default function SelectorIdioma({ vertical = false, className = '' }) {
                   onClick={() => elegir(o.code)}
                   onKeyDown={(e) => teclaLista(e, i)}
                   data-cursor="hover"
-                  className={`flex min-h-[40px] w-full items-center justify-between gap-6 px-4 text-left text-[13px] transition-colors duration-300 focus-visible:bg-white/5 focus-visible:outline-none ${
+                  className={`flex min-h-[2.5rem] w-full items-center justify-between gap-6 px-4 text-left text-[0.8125rem] transition-colors duration-300 focus-visible:bg-white/5 focus-visible:outline-none ${
                     activo ? 'text-bone' : 'text-smoke hover:text-bone'
                   }`}
                 >
                   <span>{o.label}</span>
-                  <span aria-hidden="true" className="font-mono text-[10px] uppercase tracking-wide text-smoke">
+                  <span aria-hidden="true" className="font-mono text-[0.625rem] uppercase tracking-wide text-smoke">
                     {o.code}
                   </span>
                 </button>

@@ -138,14 +138,14 @@ export default function Navbar({ scrollTo, lenisRef }) {
         }`}
       >
         <nav
-          className="shell relative flex h-[72px] items-center justify-between pr-[4.5rem] md:pr-10 lg:pr-16"
+          className="shell relative flex h-[4.5rem] items-center justify-between pr-[4.5rem] md:pr-10 lg:pr-16"
           aria-label={t.nav}
         >
           {/* En la portada manda el logo grande; fuera de ella, este lleva al inicio. */}
           {!isHome && (
             <Link
               to="/"
-              className="block py-2 font-display text-[13px] font-semibold tracking-[0.02em] text-bone"
+              className="block py-2 font-display text-[0.8125rem] font-semibold tracking-[0.02em] text-bone"
               aria-label="CONTRA/LUZ — inicio"
               data-cursor="hover"
             >
@@ -163,7 +163,7 @@ export default function Navbar({ scrollTo, lenisRef }) {
                     href={l.href}
                     onClick={(e) => handleLink(e, l.id)}
                     aria-current={actual ? 'location' : undefined}
-                    className={`group relative inline-flex min-h-[44px] items-center text-[13px] transition-colors duration-400 hover:text-bone ${
+                    className={`group relative inline-flex min-h-[44px] items-center text-[0.8125rem] transition-colors duration-400 hover:text-bone ${
                       actual ? 'text-bone' : 'text-bone/70'
                     }`}
                     data-cursor="hover"
@@ -181,7 +181,7 @@ export default function Navbar({ scrollTo, lenisRef }) {
             })}
           </ul>
           <div className="ml-auto hidden items-center gap-4 md:flex">
-            <Redes iconClassName="h-[18px] w-[18px]" colorClassName="text-bone/70" />
+            <Redes iconClassName="h-[1.125rem] w-[1.125rem]" colorClassName="text-bone/70" />
             <SelectorIdioma />
           </div>
 

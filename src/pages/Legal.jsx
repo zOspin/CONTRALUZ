@@ -15,7 +15,7 @@ export default function Legal({ doc }) {
   usePageMeta({ title: `${titulo} — CONTRA/LUZ`, description: `${titulo} · CONTRA/LUZ`, path: `/${doc}` });
 
   return (
-    <article className="shell pb-28 pt-[calc(72px+3.5rem)] md:pb-36">
+    <article className="shell pb-28 pt-[calc(4.5rem+3.5rem)] md:pb-36">
       <h1 className="display max-w-[16ch] text-4xl leading-[1.05] text-bone md:text-6xl">{titulo}</h1>
       <p className="mt-5 text-sm text-smoke">
         {t.legalUpdated} {fecha}

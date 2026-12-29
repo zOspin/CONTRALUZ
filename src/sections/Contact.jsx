@@ -20,7 +20,7 @@ const CAMPO =
   'mt-2 block w-full border-b border-white/15 bg-transparent pb-3 pt-1 text-lg text-bone placeholder:text-smoke/80 focus:outline-none';
 
 const FICHA =
-  'inline-flex min-h-[44px] items-center rounded-full border border-bone/20 px-4 text-sm text-bone/75 transition-colors duration-300 hover:border-bone/60 hover:text-bone peer-checked:border-bone peer-checked:bg-bone peer-checked:text-void peer-focus-visible:outline peer-focus-visible:outline-1 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ember lg:min-h-[40px] lg:px-3';
+  'inline-flex min-h-[2.75rem] items-center rounded-full border border-bone/20 px-4 text-sm text-bone/75 transition-colors duration-300 hover:border-bone/60 hover:text-bone peer-checked:border-bone peer-checked:bg-bone peer-checked:text-void peer-focus-visible:outline peer-focus-visible:outline-1 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ember lg:min-h-[2.5rem] lg:px-3';
 
 const AREAS = ['1–10 m²', '11–20 m²', '21–60 m²', '61–100 m²', '101–250 m²', '250+ m²'];
 
@@ -272,7 +272,7 @@ export default function Contact() {
     <button
       type="button"
       onClick={() => ir(paso - 1)}
-      className="min-h-[44px] px-1 text-sm text-bone/75 underline-offset-4 transition-colors hover:text-ember hover:underline"
+      className="min-h-[2.75rem] px-1 text-sm text-bone/75 underline-offset-4 transition-colors hover:text-ember hover:underline"
       data-cursor="hover"
     >
       <span aria-hidden="true">← </span>
@@ -301,7 +301,7 @@ export default function Contact() {
                   <p ref={titulo} tabIndex={-1} role="status" className="display text-3xl leading-tight text-bone focus:outline-none">
                     {t.sentMsg}
                   </p>
-                  <a {...chat} className="inline-flex min-h-[44px] items-center gap-3 text-bone/80 transition-colors hover:text-ember">
+                  <a {...chat} className="inline-flex min-h-[2.75rem] items-center gap-3 text-bone/80 transition-colors hover:text-ember">
                     <WhatsAppMarca className="h-5 w-5" />
                     {t.whatsappAria}
                   </a>
@@ -338,7 +338,7 @@ export default function Contact() {
                         {cotizables(t).map((s, i) => (
                           <label
                             key={i}
-                            className="servicio group flex min-h-[64px] cursor-pointer items-center gap-4 rounded-2xl border border-white/10 px-5 py-3 text-bone/80 hover:text-bone"
+                            className="servicio group flex min-h-[4rem] cursor-pointer items-center gap-4 rounded-2xl border border-white/10 px-5 py-3 text-bone/80 hover:text-bone"
                             data-cursor="hover"
                           >
                             <input
@@ -444,7 +444,7 @@ export default function Contact() {
 
                         <a
                           {...chat}
-                          className="boton-luz inline-flex min-h-[56px] w-full items-center justify-center gap-2.5 rounded-full bg-bone px-3 text-base font-medium text-void hover:bg-ember"
+                          className="boton-luz inline-flex min-h-[3.5rem] w-full items-center justify-center gap-2.5 rounded-full bg-bone px-3 text-base font-medium text-void hover:bg-ember"
                         >
                           <WhatsAppMarca className="h-6 w-6 shrink-0" />
                           {c.porWhatsApp}
@@ -518,7 +518,7 @@ export default function Contact() {
                       {paso === 0 ? (
                         <a
                           {...chat}
-                          className="order-2 inline-flex min-h-[44px] items-center gap-2.5 text-sm text-bone/75 transition-colors hover:text-ember sm:order-none"
+                          className="order-2 inline-flex min-h-[2.75rem] items-center gap-2.5 text-sm text-bone/75 transition-colors hover:text-ember sm:order-none"
                         >
                           <WhatsAppMarca className="h-4 w-4 shrink-0" />
                           {c.directo}
@@ -542,7 +542,7 @@ export default function Contact() {
                           type="submit"
                           disabled={enviando}
                           aria-busy={enviando}
-                          className="inline-flex min-h-[48px] items-center rounded-full border border-bone/40 px-6 text-sm text-bone transition-colors duration-400 hover:border-ember hover:bg-ember hover:text-void disabled:cursor-wait disabled:opacity-60"
+                          className="inline-flex min-h-[3rem] items-center rounded-full border border-bone/40 px-6 text-sm text-bone transition-colors duration-400 hover:border-ember hover:bg-ember hover:text-void disabled:cursor-wait disabled:opacity-60"
                           data-cursor="hover"
                         >
                           {enviando ? t.sendingBtn : c.porCorreo}

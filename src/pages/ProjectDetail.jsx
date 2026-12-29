@@ -57,7 +57,7 @@ export default function ProjectDetail() {
 
   if (!project) {
     return (
-      <section className="flex min-h-[80vh] flex-col items-center justify-center gap-6 px-6 pt-[72px] text-center">
+      <section className="flex min-h-[80vh] flex-col items-center justify-center gap-6 px-6 pt-[4.5rem] text-center">
         <span className="label">{t.notFoundKicker}</span>
         <h1 className="display text-4xl">{t.notFoundTitle}</h1>
         <Link
@@ -104,7 +104,7 @@ export default function ProjectDetail() {
   ].filter((s) => s.value); // campos sin confirmar no se muestran
 
   return (
-    <article ref={root} className="pt-[72px]">
+    <article ref={root} className="pt-[4.5rem]">
       <header className="shell pb-12 pt-16 md:pb-20 md:pt-24">
         <div data-detail-reveal className="mb-8 flex items-center gap-5">
           <Link to="/#proyectos" className="label inline-flex min-h-[44px] items-center transition-colors hover:text-ember">

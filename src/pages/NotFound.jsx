@@ -7,7 +7,7 @@ export default function NotFound() {
   const location = useLocation();
 
   return (
-    <section className="flex min-h-[80vh] flex-col items-center justify-center gap-6 px-6 pt-[72px] text-center">
+    <section className="flex min-h-[80vh] flex-col items-center justify-center gap-6 px-6 pt-[4.5rem] text-center">
       <span className="label">{t.page404kicker}</span>
       <h1 className="display text-5xl md:text-7xl">{t.page404title}</h1>
       <p className="max-w-md text-base leading-relaxed text-bone/70">
