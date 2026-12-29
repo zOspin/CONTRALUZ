@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { seguirDedo } from '../utils/dedo';
 import { useReducedMotion } from '../hooks/useMedia';
 
 /**
@@ -199,7 +200,9 @@ export default function Particulas({ forma = 'anillo', className = '', cantidad 
       luz.y += (y - luz.y) * 0.05;
       luz.f += ((puntero ? 1 : 0) - luz.f) * 0.05;
     };
-    const mover = (e) => (puntero = e.pointerType === 'mouse' ? { x: e.clientX, y: e.clientY } : null);
+    const mover = (e) => {
+      if (e.pointerType === 'mouse') puntero = { x: e.clientX, y: e.clientY };
+    };
     const salir = () => (puntero = null);
 
     const cuadro = (ahora) => {
@@ -238,7 +241,14 @@ export default function Particulas({ forma = 'anillo', className = '', cantidad 
     );
     tPausa = performance.now();
     io.observe(canvas);
+    let sinDedo;
+    let soltar = 0;
     if (esfera) {
+      sinDedo = seguirDedo((d, fase) => {
+        clearTimeout(soltar);
+        puntero = d;
+        if (fase === 'suelta') soltar = setTimeout(salir, 1200);
+      });
       window.addEventListener('pointermove', mover, { passive: true });
       document.documentElement.addEventListener('mouseleave', salir);
     }
@@ -248,6 +258,8 @@ export default function Particulas({ forma = 'anillo', className = '', cantidad 
       ro.disconnect();
       io.disconnect();
       window.removeEventListener('pointermove', mover);
+      clearTimeout(soltar);
+      sinDedo?.();
       document.documentElement.removeEventListener('mouseleave', salir);
     };
   }, [forma, cantidad, reducido]);

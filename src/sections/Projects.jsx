@@ -102,18 +102,18 @@ export default function Projects() {
   }, [reduced, coarse]);
 
   // Cada columna sube a su propio ritmo: el mosaico se siente vivo sin que
-  // nada se mueva solo. Solo con mouse; en celular el scroll va limpio.
+  // nada se mueva solo. En celular, con menos recorrido.
   useEffect(() => {
-    if (reduced || coarse || !root.current) return;
+    if (reduced || !root.current) return;
     const ctx = gsap.context(() => {
       gsap.utils.toArray('[data-columna]').forEach((col, i) => {
         gsap.fromTo(
           col,
           { y: 0 },
           {
-            y: [-14, -64, -30, -84, -22][i % 5],
+            y: coarse ? [0, -56, -20][i % 3] : [-14, -64, -30, -84, -22][i % 5],
             ease: 'none',
-            scrollTrigger: { trigger: '[data-galeria]', start: 'top 70%', end: 'bottom 40%', scrub: 1.2 },
+            scrollTrigger: { trigger: '[data-galeria]', start: 'top 70%', end: 'bottom 40%', scrub: coarse ? 0.6 : 1.2 },
           }
         );
       });
@@ -121,12 +121,23 @@ export default function Projects() {
     return () => ctx.revert();
   }, [reduced, coarse, nCols, filtro]);
 
+  // Sin mouse, la foto que cruza el centro de la pantalla se enciende sola.
+  useEffect(() => {
+    if (!coarse || !root.current) return;
+    const io = new IntersectionObserver(
+      (es) => es.forEach((e) => e.target.toggleAttribute('data-luz', e.isIntersecting)),
+      { rootMargin: '-46% 0px -46% 0px' }
+    );
+    root.current.querySelectorAll('[data-card]').forEach((c) => io.observe(c));
+    return () => io.disconnect();
+  }, [coarse, nCols, filtro]);
+
   return (
     <section ref={root} id="proyectos" className="vista relative pb-24 pt-[var(--aire)] md:pb-36">
       <div className="shell relative z-10">
         <TituloEclipse title={t.projectsTitle}>
           <div
-            className="eclipse-filtros mb-12 mt-9 flex flex-wrap items-center gap-x-1 md:mb-16 md:mt-10 md:gap-x-2"
+            className="eclipse-filtros fila-desliza mb-12 mt-9 flex flex-wrap items-center gap-x-1 md:mb-16 md:mt-10 md:gap-x-2"
             role="group"
             aria-label={t.filterLabel}
           >

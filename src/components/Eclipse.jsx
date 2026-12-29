@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { useReducedMotion } from '../hooks/useMedia';
+import { seguirDedo, seguirInclinacion } from '../utils/dedo';
 
 /**
  * El eclipse: un disco negro a contraluz, dibujado en vivo con un shader (WebGL
@@ -339,13 +340,18 @@ export default function Eclipse({ className = '' }) {
     const encendido = { v: 0 };
     const luz = { x: -0.7, y: 0.7 };
     const meta = { x: -0.7, y: 0.7 };
+    let inclina = null; // { x, y } -1..1, segun como se incline el telefono
+    let calidad = 1; // baja sola si el equipo no alcanza a dibujar fluido
+    let cuenta = 0;
+    let suma = 0;
     let puntero = null; // { x, y } en px de la ventana, o null si anda sola
     let giro = Math.PI * 0.75;
 
     const medir = () => {
       w = canvas.clientWidth;
       h = canvas.clientHeight;
-      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      // Tope de pixeles: en 4K el resplandor es difuso y no necesita mas.
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5, Math.sqrt(4.2e6 / Math.max(1, w * h))) * calidad;
       const cw = Math.max(1, Math.round(w * dpr));
       const ch = Math.max(1, Math.round(h * dpr));
       if (canvas.width !== cw || canvas.height !== ch) {
@@ -438,9 +444,21 @@ export default function Eclipse({ className = '' }) {
     };
 
     const cuadro = (ahora) => {
-      const dt = Math.min(0.05, (ahora - antes) / 1000);
+      const real = ahora - antes;
+      const dt = Math.min(0.05, real / 1000);
       antes = ahora;
       t += dt;
+      if (real < 250) {
+        suma += real;
+        if (++cuenta === 45) {
+          if (suma / cuenta > 26 && calidad > 0.55) {
+            calidad *= 0.8;
+            medir();
+          }
+          cuenta = 0;
+          suma = 0;
+        }
+      }
       viajar(dt);
       if (puntero) {
         // Del centro del disco al cursor; llega a plena fuerza en medio radio.
@@ -455,6 +473,12 @@ export default function Eclipse({ className = '' }) {
         giro -= dt * 0.32;
         meta.x = Math.cos(giro);
         meta.y = Math.sin(giro);
+        if (inclina) {
+          const f = Math.min(1, Math.hypot(inclina.x, inclina.y) * 1.6);
+          const a = Math.atan2(-inclina.y, inclina.x);
+          meta.x += (Math.cos(a) - meta.x) * f;
+          meta.y += (Math.sin(a) - meta.y) * f;
+        }
       }
       // En el viaje la luz va adelante, hacia donde baja el disco.
       const guia = tramo(p, 0.02, 0.25) * (1 - tramo(p, 0.7, 0.95));
@@ -535,6 +559,12 @@ export default function Eclipse({ className = '' }) {
     };
     const salir = () => (puntero = null);
     const op = { passive: true };
+    const sinDedo = seguirDedo((d, fase) => {
+      const e = { clientX: d.x, clientY: d.y, type: fase, pointerType: 'touch' };
+      if (fase === 'suelta') irse(e);
+      else mover(e);
+    });
+    const sinInclinar = seguirInclinacion((i) => (inclina = i));
     window.addEventListener('pointermove', mover, op);
     window.addEventListener('pointerdown', mover, op);
     window.addEventListener('pointerup', irse, op);
@@ -548,6 +578,8 @@ export default function Eclipse({ className = '' }) {
       clearTimeout(soltar);
       encender?.kill();
       io.disconnect();
+      sinDedo();
+      sinInclinar();
       window.removeEventListener('contraluz:intro-fin', alEntrar);
       window.removeEventListener('pointermove', mover);
       window.removeEventListener('pointerdown', mover);

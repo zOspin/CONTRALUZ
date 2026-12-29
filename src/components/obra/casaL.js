@@ -70,8 +70,8 @@ const CERCO = [-0.19, -0.15, 21.68];
 
 /** Lugar del eclipse, que enmarca la obra, y del dibujo adentro, en px. */
 export function poseObra(w, h) {
-  const ancha = w >= 1024 && w > h;
-  const MENU = 72;
+  const ancha = w >= 1000 && w > h; // 1000: `w` no cuenta la barra de scroll
+  const MENU = ancha ? 4.5 * Math.max(14, Math.min(48, w / 90, h / 56.25)) : 72; // el rem de index.css
   const fondo = ancha ? h : h * 0.58; // en celular, abajo va el texto
   const r = ancha ? Math.min((h - MENU) * 0.47, w * 0.26) : Math.min(w * 0.465, (fondo - MENU) * 0.48);
   const disco = { x: ancha ? w * 0.7 : w * 0.5, y: (MENU + fondo) / 2, r };

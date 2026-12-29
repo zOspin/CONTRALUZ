@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { seguirDedo } from '../../utils/dedo';
 import { corteEn, DIBUJO, ELEVA, GRUA, gruaEn, poseObra, solEn, vistaEn } from './casaL';
 
 // Camara ortogonal comun a caras y trazos: px de pantalla y profundidad.
@@ -202,8 +203,10 @@ function preparar(gl) {
  * seccion llega, 1 terminado), `quieto` quita el giro y el suavizado. Solo dibuja
  * mientras esta cerca de la pantalla.
  */
-export default function Obra({ avance, quieto = false, className = '' }) {
+export default function Obra({ avance, quieto = false, className = '', alGirar }) {
   const lienzo = useRef(null);
+  const avisar = useRef(alGirar);
+  avisar.current = alGirar;
 
   useEffect(() => {
     const canvas = lienzo.current;
@@ -216,6 +219,8 @@ export default function Obra({ avance, quieto = false, className = '' }) {
     let q = avance();
     let mira = 0; // giro que pide el cursor
     let giro = 0;
+    let agarre = null; // x del dedo que lo esta girando
+    let peso = 3; // que tan rapido llega: al dedo responde mas pegado
     let tiempo = 0;
     let pintado = '';
     let raf = 0;
@@ -291,7 +296,7 @@ export default function Obra({ avance, quieto = false, className = '' }) {
       if (!quieto) tiempo += dt;
       const meta = avance();
       q = quieto || Math.abs(meta - q) < 0.0002 ? meta : q + (meta - q) * (1 - Math.exp(-dt * 9));
-      giro += (mira - giro) * (1 - Math.exp(-dt * 3));
+      giro += (mira - giro) * (1 - Math.exp(-dt * peso));
       pintar();
       raf = requestAnimationFrame(cuadro);
     };
@@ -324,6 +329,24 @@ export default function Obra({ avance, quieto = false, className = '' }) {
       if (e.pointerType === 'mouse') mira = (e.clientX / window.innerWidth - 0.5) * -0.16;
     };
     if (!quieto) window.addEventListener('pointermove', mover, { passive: true });
+    // En celular la casa se gira arrastrando de lado (la pantalla fija deja el
+    // arrastre vertical para el scroll: touch-action pan-y).
+    const sinDedo = quieto
+      ? () => {}
+      : seguirDedo((d, fase) => {
+          if (fase === 'toca') {
+            const c = canvas.getBoundingClientRect();
+            agarre = d.y > c.top && d.y < c.bottom && c.top < h * 0.3 && c.bottom > h * 0.7 ? d.x : null;
+          } else if (fase === 'suelta') agarre = null;
+          else if (agarre !== null) {
+            const dx = d.x - agarre;
+            agarre = d.x;
+            peso = 10;
+            // Con tope: por detras la casa no esta dibujada.
+            mira = Math.max(-0.3, Math.min(0.3, mira - (dx / w) * 1.3));
+            if (Math.abs(mira) > 0.12) avisar.current?.();
+          }
+        });
     const alPerder = (e) => {
       e.preventDefault();
       perdido = true;
@@ -340,6 +363,7 @@ export default function Obra({ avance, quieto = false, className = '' }) {
       ro.disconnect();
       io.disconnect();
       window.removeEventListener('pointermove', mover);
+      sinDedo();
       canvas.removeEventListener('webglcontextlost', alPerder);
       canvas.removeEventListener('webglcontextrestored', alVolver);
     };

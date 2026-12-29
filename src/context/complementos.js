@@ -8,6 +8,7 @@
  */
 export const COMPLEMENTOS = {
   es: {
+    obraGira: 'Arrastra para girar',
     obraFases: [
       { title: 'Suelo', text: 'Se traza la planta, se tallan terrazas y se funden los cimientos.', pide: ['Topografía', 'Estudio de suelos', 'Licencia'] },
       { title: 'Estructura', text: 'Dos módulos suben por separado, cada uno con su cubierta.', pide: ['Diseño estructural', 'Concreto', 'Acero'] },
@@ -23,6 +24,7 @@ export const COMPLEMENTOS = {
     whatsappAria: 'Escribir por WhatsApp',
   },
   en: {
+    obraGira: 'Drag to turn',
     obraFases: [
       { title: 'Ground', text: 'The plan is marked out on the slope, terraces are cut and the foundations are poured.', pide: ['Survey', 'Soil study', 'Permit'] },
       { title: 'Structure', text: 'Two volumes rise separately, each with its own sloping roof.', pide: ['Structural design', 'Concrete', 'Steel'] },
@@ -38,6 +40,7 @@ export const COMPLEMENTOS = {
     whatsappAria: 'Write to us on WhatsApp',
   },
   fr: {
+    obraGira: 'Glissez pour tourner',
     obraFases: [
       { title: 'Sol', text: 'On trace le plan, on taille des terrasses et on coule les fondations.', pide: ['Topographie', 'Étude de sol', 'Permis'] },
       { title: 'Structure', text: 'Deux volumes s’élèvent séparément, chacun sous son toit incliné.', pide: ['Étude structurelle', 'Béton', 'Acier'] },
@@ -53,6 +56,7 @@ export const COMPLEMENTOS = {
     whatsappAria: 'Écrire sur WhatsApp',
   },
   de: {
+    obraGira: 'Zum Drehen ziehen',
     obraFases: [
       { title: 'Boden', text: 'Der Grundriss wird am Hang abgesteckt, Terrassen und Fundamente entstehen.', pide: ['Vermessung', 'Bodengutachten', 'Genehmigung'] },
       { title: 'Tragwerk', text: 'Zwei Baukörper wachsen getrennt, jeder mit eigenem Schrägdach.', pide: ['Statik', 'Beton', 'Stahl'] },
@@ -68,6 +72,7 @@ export const COMPLEMENTOS = {
     whatsappAria: 'Über WhatsApp schreiben',
   },
   pt: {
+    obraGira: 'Arraste para girar',
     obraFases: [
       { title: 'Solo', text: 'Marca-se a planta na encosta, talham-se terraços e concretam-se as fundações.', pide: ['Topografia', 'Estudo do solo', 'Alvará'] },
       { title: 'Estrutura', text: 'Dois módulos sobem separados, cada um com sua cobertura inclinada.', pide: ['Projeto estrutural', 'Concreto', 'Aço'] },
@@ -83,6 +88,7 @@ export const COMPLEMENTOS = {
     whatsappAria: 'Escrever pelo WhatsApp',
   },
   it: {
+    obraGira: 'Trascina per girare',
     obraFases: [
       { title: 'Suolo', text: 'Si traccia la pianta sul pendio, si tagliano terrazze e si gettano le fondazioni.', pide: ['Topografia', 'Studio del suolo', 'Permesso'] },
       { title: 'Struttura', text: 'Due volumi salgono separati, ognuno con il suo tetto inclinato.', pide: ['Progetto strutturale', 'Calcestruzzo', 'Acciaio'] },
@@ -98,6 +104,7 @@ export const COMPLEMENTOS = {
     whatsappAria: 'Scrivi su WhatsApp',
   },
   zh: {
+    obraGira: '拖动旋转',
     obraFases: [
       { title: '地基', text: '在山坡上放线，开凿台地，并浇筑基础。', pide: ['地形测量', '地质勘察', '施工许可'] },
       { title: '结构', text: '两个体量各自升起，各有一片斜屋顶。', pide: ['结构设计', '混凝土', '钢材'] },
@@ -113,6 +120,7 @@ export const COMPLEMENTOS = {
     whatsappAria: '通过 WhatsApp 联系',
   },
   ja: {
+    obraGira: 'ドラッグで回転',
     obraFases: [
       { title: '地盤', text: '斜面に間取りを写し、段々に削って基礎を打ちます。', pide: ['測量', '地盤調査', '建築許可'] },
       { title: '構造', text: '二つの棟が別々に立ち上がり、それぞれに傾斜屋根が載ります。', pide: ['構造設計', 'コンクリート', '鋼材'] },

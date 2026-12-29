@@ -35,6 +35,7 @@ export default function ComoSeConstruye() {
   const { lang } = useLang();
   const t = UI[lang];
   const [fase, setFase] = useState(0);
+  const [girado, setGirado] = useState(false); // ya sabe que se puede girar
 
   const recorrido = useCallback(() => {
     const el = root.current;
@@ -94,9 +95,23 @@ export default function ComoSeConstruye() {
 
   return (
     <section ref={root} id="obra" aria-labelledby="obra-titulo" className="relative h-[400svh]">
-      <div data-eclipse-fijo className="sticky top-0 h-[100svh] overflow-hidden">
+      <div data-eclipse-fijo className="sticky top-0 h-[100svh] touch-pan-y overflow-hidden">
         <div ref={disco} data-eclipse-destino aria-hidden="true" className="absolute rounded-full" />
-        <Obra avance={avance} quieto={reduced} className="pointer-events-none absolute inset-0" />
+        <Obra avance={avance} quieto={reduced} alGirar={() => setGirado(true)} className="pointer-events-none absolute inset-0" />
+
+        {!reduced && (
+          <p
+            aria-hidden="true"
+            className={`shell label pointer-events-none absolute inset-x-0 bottom-7 hidden items-center gap-2.5 transition-opacity duration-700 [@media(hover:none)_and_(max-width:1023px)_and_(min-height:740px)]:flex ${
+              girado ? 'opacity-0' : ''
+            }`}
+          >
+            <svg viewBox="0 0 24 10" className="h-2.5 w-6 fill-none stroke-current" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M5 1 1 5l4 4M19 1l4 4-4 4M1 5h22" />
+            </svg>
+            {t.obraGira}
+          </p>
+        )}
 
         {/* En celular el texto va debajo del edificio; desde lg, a la izquierda. */}
         <div className="shell pointer-events-none absolute inset-x-0 bottom-0 top-[58%] lg:top-[4.5rem] lg:flex lg:flex-col lg:justify-center">

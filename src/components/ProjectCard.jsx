@@ -16,7 +16,7 @@ export default function ProjectCard({ project, aspect = 'aspect-[4/5]' }) {
     <article className="group">
       <Link
         to={`/proyecto/${project.id}`}
-        className="relative isolate block overflow-hidden rounded-2xl focus-visible:outline-ember"
+        className="relative isolate block overflow-hidden rounded-2xl transition-transform duration-300 active:scale-[0.98] focus-visible:outline-ember"
         aria-label={`${p.name}, ${p.year}, ${p.category}`}
         data-cursor="hover"
       >
@@ -37,7 +37,7 @@ export default function ProjectCard({ project, aspect = 'aspect-[4/5]' }) {
         />
 
         {project.video && (
-          <span className="label absolute right-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-full bg-void/55 px-2.5 py-1.5 text-[10px] text-bone md:right-4 md:top-4">
+          <span className="label absolute right-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-full bg-void/55 px-2.5 py-1.5 text-[0.625rem] text-bone md:right-4 md:top-4">
             <svg viewBox="0 0 8 10" className="h-2 w-auto fill-current" aria-hidden="true">
               <path d="M0 0l8 5-8 5z" />
             </svg>
@@ -54,7 +54,7 @@ export default function ProjectCard({ project, aspect = 'aspect-[4/5]' }) {
             className="label absolute inset-x-3.5 bottom-3.5 flex justify-between gap-3 text-bone/80 opacity-0 transition-opacity duration-500 group-focus-within:opacity-100 md:inset-x-4 md:bottom-4 [@media(hover:hover)]:group-hover:opacity-100"
           >
             <span>{p.category}</span>
-            <span className="tabular-nums">{p.year}</span>
+            <span className="tabular-nums max-md:hidden">{p.year}</span>
           </p>
         </div>
       </Link>
