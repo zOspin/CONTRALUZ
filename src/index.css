@@ -8,7 +8,7 @@
     --coal: 22 22 22;
     --bone: 236 236 236;
     --ember: 255 255 255;
-    --nav-h: 72px;
+    --nav-h: 4.5rem;
   }
 
   * {
@@ -25,6 +25,14 @@
    * `body`. Ver https://github.com/darkroomengineering/lenis — Lenis necesita
    * que body siga siendo visible para tomar el control del scroll.
    */
+  /* Todo el sitio se mide en rem: en PC el rem crece con la ventana y el diseno
+     guarda las proporciones de 1440x900 en cualquier monitor, del portatil a 4K.
+     Manda el lado que se quede corto, para que cada seccion quepa en 100vh. */
+  @media (min-width: 1024px) and (orientation: landscape) {
+    html {
+      font-size: clamp(14px, min(1.1111vw, 1.7778vh), 48px);
+    }
+  }
   html {
     scroll-behavior: auto;
     /* Recorta el desbordamiento horizontal sin crear un contenedor de scroll. */
@@ -78,7 +86,7 @@
   }
 
   .label {
-    @apply font-mono text-[11px] font-medium uppercase tracking-wide2 text-smoke;
+    @apply font-mono text-[0.6875rem] font-medium uppercase tracking-wide2 text-smoke;
   }
 
   /* El detalle en acento (blanco pleno) — usado con moderación. */
@@ -89,12 +97,12 @@
   /* ---- Layout ---- */
 
   .shell {
-    @apply mx-auto w-full max-w-[1600px] px-6 md:px-10 lg:px-16;
+    @apply mx-auto w-full max-w-[100rem] px-6 md:px-10 lg:px-16;
   }
 
   /* Línea de grilla del plano arquitectónico. */
   .rule-grid {
-    @apply pointer-events-none absolute inset-0 z-0 mx-auto w-full max-w-[1600px] px-6 md:px-10 lg:px-16;
+    @apply pointer-events-none absolute inset-0 z-0 mx-auto w-full max-w-[100rem] px-6 md:px-10 lg:px-16;
   }
   .rule-grid > span {
     @apply absolute inset-y-0 w-px bg-white/[0.04];
@@ -536,4 +544,71 @@
 }
 .boton-luz:hover:not(:disabled) {
   box-shadow: 0 0 34px rgba(255, 255, 255, 0.35);
+}
+
+/* ==========================================================================
+   Celular: lo que en PC hace el mouse, aqui lo hacen el dedo y el scroll.
+   ========================================================================== */
+/* La foto que pasa por el centro de la pantalla se enciende, como con el cursor. */
+[data-card][data-luz] img {
+  filter: none;
+}
+[data-card][data-luz] h3 {
+  transform: translateY(-1.5rem);
+}
+[data-card][data-luz] h3 + p {
+  opacity: 1;
+}
+
+@media (max-width: 767px) {
+  .carrete {
+    display: flex;
+    gap: 0.875rem;
+    margin-inline: -1.5rem;
+    padding-inline: 1.5rem;
+    scroll-padding-inline: 1.5rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  .carrete::-webkit-scrollbar,
+  .fila-desliza::-webkit-scrollbar {
+    display: none;
+  }
+  .carrete > * {
+    position: relative;
+    flex: 0 0 88%;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+    border-radius: 1.5rem;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(13, 13, 13, 0.82);
+    padding: 1.5rem 1.25rem;
+  }
+  /* La luz de la tarjeta: borde y resplandor arriba, segun que tan centrada este. */
+  .carrete > *::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    border: 1px solid rgba(255, 255, 255, 0.75);
+    background: radial-gradient(circle 15rem at 85% 0, rgba(236, 236, 236, 0.14), transparent 75%);
+    mask: linear-gradient(200deg, #000 10%, transparent 62%);
+    -webkit-mask: linear-gradient(200deg, #000 10%, transparent 62%);
+    opacity: var(--c, 0);
+    pointer-events: none;
+  }
+  .fila-desliza {
+    flex-wrap: nowrap;
+    width: calc(100% + 3rem);
+    margin-inline: -1.5rem;
+    padding-inline: 1.5rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .fila-desliza > * {
+    flex-shrink: 0;
+  }
 }
