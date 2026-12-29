@@ -612,3 +612,47 @@
     flex-shrink: 0;
   }
 }
+
+/* En pantallas grandes, el carrete de mision y vision: una tarjeta y media. */
+@media (min-width: 768px) {
+  .carrete-siempre {
+    display: flex;
+    gap: 1rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    border-radius: 1.5rem;
+  }
+  .carrete-siempre::-webkit-scrollbar {
+    display: none;
+  }
+  .carrete-siempre > * {
+    flex: 0 0 min(76%, 27rem);
+    scroll-snap-align: start;
+    border-radius: 1.5rem;
+    padding: 1.5rem;
+  }
+}
+
+/* Vidrio: deja ver la luz de atras, con el canto superior encendido. */
+.vidrio {
+  position: relative;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.035) 42%, rgba(255, 255, 255, 0.06));
+  -webkit-backdrop-filter: blur(16px) brightness(1.15);
+  backdrop-filter: blur(16px) brightness(1.15);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.38),
+    inset 1px 0 0 rgba(255, 255, 255, 0.1),
+    inset 0 -18px 32px -22px rgba(255, 255, 255, 0.22);
+}
+/* La luz que el vidrio recoge. */
+.halo::before {
+  content: '';
+  position: absolute;
+  inset: 0 -10% -8%;
+  z-index: -1;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.11), transparent);
+  pointer-events: none;
+}

@@ -7,21 +7,20 @@ import { useReducedMotion, useCoarse } from '../hooks/useMedia';
 import { useLang, UI } from '../context/LanguageContext';
 import { ESENCIA } from '../data/esencia';
 
-/** Mision o vision: el nombre grande a un lado y sus puntos al otro. */
-function Proposito({ titulo, puntos, columnas, className = '' }) {
+/** Mision o vision: el nombre y sus puntos en tarjetas de vidrio que se deslizan. */
+function Proposito({ titulo, puntos }) {
   return (
-    <div data-bloque data-filosofia className={`grid grid-cols-1 gap-x-12 gap-y-8 lg:grid-cols-12 ${className}`}>
-      <h3 data-principio className="display text-[2.75rem] leading-none text-bone lg:col-span-3 lg:text-[3.5rem]">
+    <div data-bloque className="halo relative flex min-w-0 flex-col">
+      <h3 data-principio className="display text-[2.75rem] leading-none text-bone lg:text-[2.75rem]">
         {titulo}
       </h3>
-      <div className="min-w-0 lg:col-span-9">
-        <Carrete className={`gap-x-12 gap-y-9 md:grid ${columnas}`}>
+      <div data-principio className="mt-6 flex flex-1 flex-col lg:mt-5">
+        <Carrete siempre className="flex-1" aria-label={titulo} tabIndex={0}>
           {puntos.map(([nombre, resumen, texto]) => (
-            <li key={nombre} data-principio className="group md:max-lg:last:odd:col-span-2">
-              <div className="mb-5 hidden h-px w-full bg-white/15 transition-colors duration-500 group-hover:bg-ember/60 md:block" />
+            <li key={nombre} className="vidrio">
               <h4 className="font-serif text-xl leading-tight text-bone">{nombre}</h4>
               <p className="mt-2 text-sm font-medium leading-snug text-bone/90">{resumen}</p>
-              <p className="mt-3 text-sm leading-relaxed text-bone/65">{texto}</p>
+              <p className="mt-3 text-sm leading-relaxed text-bone/70">{texto}</p>
             </li>
           ))}
         </Carrete>
@@ -148,7 +147,7 @@ export default function Studio() {
           </div>
         </div>
 
-        {/* Vista 2: los valores, con su simbolo, y la mision. */}
+        {/* Vista 2: los valores, con su simbolo; debajo, mision y vision lado a lado. */}
         <div className="vista pb-10 pt-16 lg:pt-[6.5rem]">
           <div data-valores>
             <div className="mb-10 flex items-center gap-5 lg:mb-8">
@@ -174,12 +173,10 @@ export default function Studio() {
             </ul>
           </div>
 
-          <Proposito titulo={e.misionT} puntos={e.mision} columnas="md:grid-cols-2" className="my-auto pt-14 lg:pt-[4.5rem]" />
-        </div>
-
-        {/* Vista 3: la vision. */}
-        <div className="vista pb-14 pt-16 lg:pt-20">
-          <Proposito titulo={e.visionT} puntos={e.vision} columnas="md:grid-cols-2 lg:grid-cols-3" className="my-auto" />
+          <div className="my-auto grid gap-x-12 gap-y-14 pt-14 md:grid-cols-2 lg:gap-x-16 lg:pt-12">
+            <Proposito titulo={e.misionT} puntos={e.mision} />
+            <Proposito titulo={e.visionT} puntos={e.vision} />
+          </div>
         </div>
       </div>
     </section>
