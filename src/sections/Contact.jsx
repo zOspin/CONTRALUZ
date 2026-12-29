@@ -5,16 +5,12 @@ import FotoEsfera from '../components/FotoEsfera';
 import TituloEclipse from '../components/TituloEclipse';
 import { useReducedMotion, useCoarse } from '../hooks/useMedia';
 import { useLang, UI } from '../context/LanguageContext';
-import { EMAIL, FORMULARIO, chatWhatsApp } from '../data/contacto';
+import { EMAIL, chatWhatsApp } from '../data/contacto';
 import { COTIZAR, mensajeWhatsApp } from '../data/cotizar';
-import { VIGENCIA } from '../data/legal';
 import { luzCursor } from '../components/luzCursor';
 import Versiculo from '../components/Versiculo';
 import InstagramLink from '../components/InstagramLink';
 import WhatsAppLink, { WhatsAppMarca } from '../components/WhatsAppLink';
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const TEL_RE = /^\+?[\d\s().-]{7,20}$/;
 
 const CAMPO =
   'mt-2 block w-full border-b border-white/15 bg-transparent pb-3 pt-1 text-lg text-bone placeholder:text-smoke/80 focus:outline-none';
@@ -44,13 +40,12 @@ const VACIO = {
   plazo: null,
   detalle: '',
   nombre: '',
-  contacto: '',
   autoriza: false,
 };
 
 const alternar = (lista, x) => (lista.includes(x) ? lista.filter((y) => y !== x) : [...lista, x].sort());
 
-/** Los datos ya con nombre, en el idioma pedido (el correo va en espanol). */
+/** Los datos ya con nombre, en el idioma pedido. */
 const enTexto = (d, lang) => {
   const t = UI[lang];
   return {
@@ -63,6 +58,7 @@ const enTexto = (d, lang) => {
     ciudad: d.ciudad.trim(),
     plazo: COTIZAR[lang].plazos[d.plazo],
     detalle: d.detalle.trim(),
+    autoriza: d.autoriza,
   };
 };
 
@@ -90,24 +86,26 @@ function Fichas({ titulo, opciones, name, elegidas, onElegir, unica = false }) {
   );
 }
 
+/** El mensaje como se vera en el chat: *negrita* y _cursiva_ de WhatsApp. */
+const conFormato = (texto) =>
+  texto.split(/(\*[^*\n]+\*|_[^_\n]+_)/).map((x, i) => {
+    if (i % 2 === 0) return x;
+    return x[0] === '*' ? (
+      <strong key={i} className="font-semibold text-bone">
+        {x.slice(1, -1)}
+      </strong>
+    ) : (
+      <span key={i} className="text-bone/60">
+        {x.slice(1, -1)}
+      </span>
+    );
+  });
+
 /**
  * Seccion Cotizar, en tres pasos cortos: que necesita, un poco del proyecto
- * (opcional) y como seguimos. Al final elige: WhatsApp, con el resumen ya
- * escrito, o el correo del estudio por FormSubmit (FORMULARIO), sin salir de la
- * pagina. Debajo, los datos de contacto directo.
+ * (opcional) y revisar. Al final abre el WhatsApp del estudio con el resumen ya
+ * escrito: la persona solo presiona enviar. Debajo, los datos de contacto directo.
  */
-// En el correo, el idioma en que navegaba el cliente, siempre en espanol.
-const IDIOMA_CORREO = {
-  es: 'Español',
-  en: 'Inglés',
-  fr: 'Francés',
-  de: 'Alemán',
-  pt: 'Portugués',
-  it: 'Italiano',
-  zh: 'Chino',
-  ja: 'Japonés',
-};
-
 export default function Contact() {
   const root = useRef(null);
   const panel = useRef(null);
@@ -117,8 +115,6 @@ export default function Contact() {
   const [sent, setSent] = useState(false);
   // { campo, texto }: el aviso y el campo que hay que corregir.
   const [error, setError] = useState(null);
-  const [fallo, setFallo] = useState(false);
-  const [enviando, setEnviando] = useState(false);
   const reduced = useReducedMotion();
   const coarse = useCoarse();
   const { lang } = useLang();
@@ -203,65 +199,29 @@ export default function Contact() {
   };
   const ir = (n) => {
     setError(null);
-    setFallo(false);
     setPaso(n);
   };
 
-  // En los dos primeros pasos avanza; en el ultimo, envia al correo.
-  const onSubmit = async (e) => {
+  const mensaje = mensajeWhatsApp(c, enTexto(d, lang));
+  const enChat = (texto) => ({ href: chatWhatsApp(texto), target: '_blank', rel: 'noopener noreferrer', 'data-cursor': 'hover' });
+
+  // En los dos primeros pasos avanza; en el ultimo, abre el chat con el mensaje.
+  const onSubmit = (e) => {
     e.preventDefault();
-    if (enviando) return;
     if (paso === 0 && !d.servicios.length) return avisar('servicio', c.errServicio);
     if (paso < 2) return ir(paso + 1);
-
-    const contacto = d.contacto.trim();
-    const esCorreo = contacto.includes('@');
-    setFallo(false);
     if (!d.nombre.trim()) return avisar('name', c.errNombre);
-    if (!(esCorreo ? EMAIL_RE : TEL_RE).test(contacto)) return avisar('contacto', c.errContacto);
     if (!d.autoriza) return avisar('consent', t.errConsent);
-    // Campo trampa: solo un robot lo llena.
-    if (e.currentTarget._honey.value) return;
-
-    // El correo va siempre en espanol, sin importar el idioma de la pagina.
-    const x = enTexto(d, 'es');
     setError(null);
-    setEnviando(true);
-    try {
-      const res = await fetch(FORMULARIO, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({
-          Nombre: x.nombre,
-          [esCorreo ? 'Email' : 'WhatsApp']: contacto,
-          Servicio: x.servicios.map((s) => (s.tipos.length ? `${s.nombre} (${s.tipos.join(', ')})` : s.nombre)).join(', '),
-          Área: x.area || '—',
-          Ciudad: x.ciudad || '—',
-          'Para cuándo': x.plazo || '—',
-          Mensaje: x.detalle || '—',
-          Idioma: IDIOMA_CORREO[lang] || lang,
-          // Prueba de la autorizacion (Ley 1581): cuando y con que version.
-          'Autorización de datos': `Sí, ${new Date().toISOString()} (política ${VIGENCIA})`,
-          _subject: `${UI.es.mailSubject} — ${x.nombre}`,
-          ...(esCorreo && { _replyto: contacto }),
-          _template: 'table',
-          _captcha: 'false',
-        }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || String(data.success) !== 'true') throw new Error(data.message || res.status);
-      setSent(true);
-      setD(VACIO);
-      setPaso(0);
-    } catch {
-      setFallo(true);
-    } finally {
-      setEnviando(false);
-    }
+    window.open(chatWhatsApp(mensaje), '_blank', 'noopener,noreferrer');
+    setSent(true);
+  };
+  const otra = () => {
+    setD(VACIO);
+    setPaso(0);
+    setSent(false);
   };
 
-  const mensaje = mensajeWhatsApp(c, enTexto(d, lang));
-  const chat = { href: chatWhatsApp(mensaje), target: '_blank', rel: 'noopener noreferrer', 'data-cursor': 'hover' };
   const invalido = (campo) => (error?.campo === campo ? { 'aria-invalid': true, 'aria-describedby': 'contacto-error' } : {});
   const aviso = error && (
     <p id="contacto-error" role="alert" className="border-l-2 border-ember pl-3 text-sm text-ember">
@@ -297,14 +257,28 @@ export default function Contact() {
               noValidate
             >
               {sent ? (
-                <div className="paso-entra my-auto space-y-8 py-10">
+                <div className="paso-entra my-auto py-10">
                   <p ref={titulo} tabIndex={-1} role="status" className="display text-3xl leading-tight text-bone focus:outline-none">
-                    {t.sentMsg}
+                    {c.listo}
                   </p>
-                  <a {...chat} className="inline-flex min-h-[2.75rem] items-center gap-3 text-bone/80 transition-colors hover:text-ember">
-                    <WhatsAppMarca className="h-5 w-5" />
-                    {t.whatsappAria}
-                  </a>
+                  <p className="mt-4 text-lg leading-relaxed text-bone/75">{c.listoTexto}</p>
+                  <div className="mt-9 flex flex-wrap items-center gap-x-8 gap-y-3">
+                    <a
+                      {...enChat(mensaje)}
+                      className="boton-luz inline-flex min-h-[3.5rem] items-center gap-2.5 rounded-full bg-bone px-7 text-base font-medium text-void hover:bg-ember"
+                    >
+                      <WhatsAppMarca className="h-6 w-6 shrink-0" />
+                      {c.abrirOtra}
+                    </a>
+                    <button
+                      type="button"
+                      onClick={otra}
+                      className="min-h-[2.75rem] text-sm text-bone/75 underline-offset-4 transition-colors hover:text-ember hover:underline"
+                      data-cursor="hover"
+                    >
+                      {c.otra}
+                    </button>
+                  </div>
                 </div>
               ) : (
                 <>
@@ -436,44 +410,11 @@ export default function Contact() {
                           <p
                             data-mensaje
                             data-lenis-prevent
-                            className="mt-3 max-h-36 overflow-y-auto whitespace-pre-line break-words rounded-2xl rounded-tl-sm bg-white/[0.07] px-4 py-3 text-sm leading-relaxed text-bone/85"
+                            tabIndex={0}
+                            className="mt-3 whitespace-pre-line break-words rounded-2xl rounded-tl-sm bg-white/[0.07] px-4 py-3 lg:max-h-60 lg:overflow-y-auto lg:pb-9 lg:[mask-image:linear-gradient(#000_80%,transparent)] text-sm leading-relaxed text-bone/85"
                           >
-                            {mensaje}
+                            {conFormato(mensaje)}
                           </p>
-                        </div>
-
-                        <a
-                          {...chat}
-                          className="boton-luz inline-flex min-h-[3.5rem] w-full items-center justify-center gap-2.5 rounded-full bg-bone px-3 text-base font-medium text-void hover:bg-ember"
-                        >
-                          <WhatsAppMarca className="h-6 w-6 shrink-0" />
-                          {c.porWhatsApp}
-                        </a>
-
-                        <div className="flex items-center gap-4 text-sm text-bone/60">
-                          <span aria-hidden="true" className="h-px flex-1 bg-white/10" />
-                          {c.oBien}
-                          <span aria-hidden="true" className="h-px flex-1 bg-white/10" />
-                        </div>
-
-                        <div className="campo">
-                          <label htmlFor="contacto-dato" className="label">
-                            {c.contacto}
-                          </label>
-                          <input
-                            id="contacto-dato"
-                            name="contacto"
-                            type="text"
-                            inputMode="email"
-                            autoCapitalize="none"
-                            maxLength={120}
-                            autoComplete="email"
-                            placeholder={t.emailPh}
-                            value={d.contacto}
-                            onChange={(e) => poner({ contacto: e.target.value })}
-                            {...invalido('contacto')}
-                            className={CAMPO}
-                          />
                         </div>
 
                         <label className="flex cursor-pointer items-start gap-4 text-sm leading-relaxed text-bone/80" data-cursor="hover">
@@ -498,17 +439,6 @@ export default function Contact() {
                           </span>
                         </label>
 
-                        {/* Trampa para robots: oculta para las personas. */}
-                        <input type="text" name="_honey" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
-
-                        {fallo && (
-                          <p role="alert" className="text-sm leading-relaxed text-ember">
-                            {t.errSend}{' '}
-                            <a href={`mailto:${EMAIL}`} className="underline underline-offset-4">
-                              {EMAIL}
-                            </a>
-                          </p>
-                        )}
                       </>
                     )}
 
@@ -517,7 +447,7 @@ export default function Contact() {
                     <div className="mt-auto flex flex-wrap items-center justify-between gap-x-6 gap-y-3 pt-2">
                       {paso === 0 ? (
                         <a
-                          {...chat}
+                          {...enChat(c.saludo)}
                           className="order-2 inline-flex min-h-[2.75rem] items-center gap-2.5 text-sm text-bone/75 transition-colors hover:text-ember sm:order-none"
                         >
                           <WhatsAppMarca className="h-4 w-4 shrink-0" />
@@ -540,12 +470,11 @@ export default function Contact() {
                       ) : (
                         <button
                           type="submit"
-                          disabled={enviando}
-                          aria-busy={enviando}
-                          className="inline-flex min-h-[3rem] items-center rounded-full border border-bone/40 px-6 text-sm text-bone transition-colors duration-400 hover:border-ember hover:bg-ember hover:text-void disabled:cursor-wait disabled:opacity-60"
+                          className="boton-luz inline-flex min-h-[3.5rem] w-full items-center justify-center gap-2.5 rounded-full bg-bone px-7 text-base font-medium text-void hover:bg-ember sm:w-auto"
                           data-cursor="hover"
                         >
-                          {enviando ? t.sendingBtn : c.porCorreo}
+                          <WhatsAppMarca className="h-6 w-6 shrink-0" />
+                          {c.enviar}
                         </button>
                       )}
                     </div>

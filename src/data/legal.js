@@ -7,7 +7,7 @@ import { EMAIL, WHATSAPP } from './contacto';
  *
  * Es un borrador: el estudio debe confirmar los datos de RESPONSABLE y hacerlo
  * revisar por un abogado. Lo que quede vacio no se muestra. Si cambia un texto,
- * cambiar tambien VIGENCIA (viaja en cada mensaje del formulario).
+ * cambiar tambien VIGENCIA.
  */
 export const RESPONSABLE = {
   nombre: 'CONTRA/LUZ',
@@ -16,7 +16,7 @@ export const RESPONSABLE = {
   matricula: '', // matricula profesional (CPNAA)
   direccion: 'Urbanización Los Cabos, Medellín, Colombia',
 };
-export const VIGENCIA = '2026-12-25';
+export const VIGENCIA = '2026-12-29';
 
 const R = RESPONSABLE;
 const ficha = (es) =>
@@ -36,8 +36,8 @@ export const LEGAL = {
       { h: 'Quién responde por tus datos', l: ficha(true) },
       {
         h: 'Qué datos recogemos',
-        p: ['Solo los que tú escribes en el formulario de Cotizar:'],
-        l: ['Tu nombre y un medio para responderte: WhatsApp o correo electrónico, el que prefieras.', 'El servicio que te interesa y lo que decidas contar de tu proyecto: tipo, área, ciudad, plazo y mensaje.', 'El idioma en que ves la página y la fecha de tu autorización.'],
+        p: ['Solo los que tú escribes en el formulario de Cotizar. La página no los guarda: los pone en un mensaje de WhatsApp que tú revisas y envías.'],
+        l: ['Tu nombre y, al enviarnos el mensaje, tu número de WhatsApp.', 'El servicio que te interesa y lo que decidas contar de tu proyecto: tipo, área, ciudad, plazo y mensaje.', 'Tu autorización, que va escrita en el mismo mensaje.'],
       },
       { p: ['No pedimos datos sensibles ni datos de menores de edad. Por favor no los incluyas en el mensaje.'] },
       {
@@ -48,9 +48,9 @@ export const LEGAL = {
       {
         h: 'Quién más interviene',
         p: ['Para que la página funcione usamos proveedores que pueden tratar datos fuera de Colombia, solo para prestar su servicio:'],
-        l: ['FormSubmit: entrega en nuestro correo los mensajes del formulario.', 'Google (Gmail): guarda el correo del estudio.', 'Vercel: aloja la página y puede registrar datos técnicos de la visita, como la dirección IP.', 'WhatsApp e Instagram: solo si tú abres esos enlaces; allí aplican sus propias políticas.'],
+        l: ['WhatsApp (Meta): recibe y entrega el mensaje de tu cotización, con sus propias políticas.', 'Google (Gmail): solo si nos escribes al correo del estudio.', 'Vercel: aloja la página y puede registrar datos técnicos de la visita, como la dirección IP.', 'Instagram: solo si tú abres ese enlace; allí aplican sus propias políticas.'],
       },
-      { p: ['Al enviar el formulario autorizas esa transmisión.'] },
+      { p: ['Al enviar el mensaje autorizas esa transmisión.'] },
       {
         h: 'Cuánto tiempo los guardamos',
         p: ['El tiempo necesario para atender tu solicitud y, si hay contrato, el que exija la ley. Después los eliminamos. Puedes pedir que los eliminemos antes.'],
@@ -69,7 +69,7 @@ export const LEGAL = {
       {
         h: 'Cookies',
         id: 'cookies',
-        p: ['Esta página no usa cookies de publicidad ni de analítica. Solo guarda en tu navegador dos datos que no te identifican: el idioma que elegiste y si ya viste la animación de entrada. Puedes borrarlos desde la configuración del navegador.'],
+        p: ['Esta página no usa cookies de publicidad ni de analítica. Solo guarda en tu navegador datos que no te identifican: el idioma que elegiste, si ya viste la animación de entrada y en qué punto de la página ibas. Puedes borrarlos desde la configuración del navegador.'],
       },
       { h: 'Seguridad', p: ['La página viaja cifrada (HTTPS) y limitamos el acceso a los mensajes al equipo del estudio. Ningún sistema es infalible: si ocurre un incidente que te afecte, te avisaremos y lo reportaremos a la autoridad.'] },
       { h: 'Cambios', p: ['Si esta política cambia, publicaremos aquí la nueva versión con su fecha.'] },
@@ -78,8 +78,8 @@ export const LEGAL = {
       { h: 'Who is responsible for your data', l: ficha(false) },
       {
         h: 'What we collect',
-        p: ['Only what you write in the quote form:'],
-        l: ['Your name and a way to reply to you: WhatsApp or email, whichever you prefer.', 'The service you are interested in and whatever you choose to share about your project: type, area, city, timing and message.', 'The language you view the site in and the date of your authorization.'],
+        p: ['Only what you write in the quote form. The site does not store it: it places it in a WhatsApp message that you review and send.'],
+        l: ['Your name and, when you send us the message, your WhatsApp number.', 'The service you are interested in and whatever you choose to share about your project: type, area, city, timing and message.', 'Your authorization, written in the same message.'],
       },
       { p: ['We do not ask for sensitive data or data about minors. Please do not include them in your message.'] },
       { h: 'What we use it for', l: ['To answer your request and prepare a quote.', 'To follow up on that conversation and, if we reach an agreement, on the project.', 'To meet legal obligations.'] },
@@ -87,9 +87,9 @@ export const LEGAL = {
       {
         h: 'Who else is involved',
         p: ['To run the site we use providers that may process data outside Colombia, only to provide their service:'],
-        l: ['FormSubmit: delivers the form messages to our inbox.', 'Google (Gmail): stores the studio email.', 'Vercel: hosts the site and may log technical data about the visit, such as the IP address.', 'WhatsApp and Instagram: only if you open those links; their own policies apply there.'],
+        l: ['WhatsApp (Meta): receives and delivers your quote message, under its own policies.', 'Google (Gmail): only if you write to the studio email.', 'Vercel: hosts the site and may log technical data about the visit, such as the IP address.', 'Instagram: only if you open that link; its own policies apply there.'],
       },
-      { p: ['By sending the form you authorize that transmission.'] },
+      { p: ['By sending the message you authorize that transmission.'] },
       { h: 'How long we keep it', p: ['For as long as needed to handle your request and, if there is a contract, for as long as the law requires. Then we delete it. You can ask us to delete it sooner.'] },
       {
         h: 'Your rights',
@@ -102,7 +102,7 @@ export const LEGAL = {
           'Queries are answered within 10 business days, which may be extended by 5. Claims, within 15 business days, which may be extended by 8. If we need the extension we will tell you why.',
         ],
       },
-      { h: 'Cookies', id: 'cookies', p: ['This site uses no advertising or analytics cookies. It only stores two items in your browser that do not identify you: the language you chose and whether you have already seen the opening animation. You can delete them in your browser settings.'] },
+      { h: 'Cookies', id: 'cookies', p: ['This site uses no advertising or analytics cookies. It only stores items in your browser that do not identify you: the language you chose, whether you have already seen the opening animation and where you were on the page. You can delete them in your browser settings.'] },
       { h: 'Security', p: ['The site travels encrypted (HTTPS) and access to the messages is limited to the studio team. No system is infallible: if an incident affects you, we will let you know and report it to the authority.'] },
       { h: 'Changes', p: ['If this policy changes, we will publish the new version here with its date.'] },
     ],
