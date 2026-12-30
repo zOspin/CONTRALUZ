@@ -54,24 +54,15 @@ export default function Studio() {
         scrollTrigger: { trigger: '[data-bio]', start: 'top 92%', once: true },
       });
 
-      // Los simbolos se dibujan trazo a trazo, uno detras de otro.
-      gsap.utils.toArray('[data-valor]').forEach((valor, i) => {
-        const tl = gsap.timeline({
-          delay: i * 0.14,
-          scrollTrigger: { trigger: '[data-valores]', start: 'top 84%', once: true },
-        });
-        tl.from(valor, { opacity: 0, duration: 0.5 }).fromTo(
-          valor.querySelectorAll('[data-trazo]'),
-          { strokeDasharray: 1, strokeDashoffset: 1 },
-          {
-            strokeDashoffset: 0,
-            duration: 1.6,
-            stagger: { amount: 0.5 },
-            ease: 'power2.inOut',
-            clearProps: 'strokeDasharray,strokeDashoffset',
-          },
-          0
-        );
+      // Los simbolos llegan uno detras de otro, creciendo mientras giran.
+      gsap.from('[data-valor]', {
+        y: coarse ? 30 : 50,
+        scale: 0.7,
+        opacity: 0,
+        duration: 1.3,
+        stagger: 0.11,
+        ease: 'expo.out',
+        scrollTrigger: { trigger: '[data-valores]', start: 'top 84%', once: true },
       });
 
       gsap.utils.toArray('[data-bloque]').forEach((bloque) => {
@@ -163,9 +154,11 @@ export default function Studio() {
                 >
                   <SimboloValor
                     nombre={nombre}
-                    className="h-[4.5rem] w-[4.5rem] text-bone transition-transform duration-700 ease-cine group-hover:-translate-y-1.5 group-hover:scale-110 lg:h-24 lg:w-24"
+                    orden={i}
+                    quieto={reduced}
+                    className="h-[6.5rem] w-[6.5rem] transition-transform duration-700 ease-cine group-hover:-translate-y-1.5 group-hover:scale-110 sm:h-32 sm:w-32 lg:h-[8.75rem] lg:w-[8.75rem]"
                   />
-                  <span className="mt-3 max-w-[8.5rem] font-serif text-[0.9375rem] leading-snug text-bone/75 transition-colors duration-500 group-hover:text-ember lg:max-w-none lg:text-base">
+                  <span className="mt-2 max-w-[8.5rem] font-serif text-[0.9375rem] leading-snug text-bone/75 transition-colors duration-500 group-hover:text-ember lg:max-w-none lg:text-base">
                     {e.valores[i]}
                   </span>
                 </li>

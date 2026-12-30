@@ -1,91 +1,98 @@
+import { useEffect, useRef } from 'react';
+import { gsap } from 'gsap';
+
 /**
- * Los siete simbolos de los valores, calcados de la presentacion del estudio y en
- * trazo unico para que hablen el mismo idioma que el edificio en lineas. Cada
- * trazo mide 1 (pathLength): Studio.jsx los dibuja al entrar en pantalla.
+ * Los siete simbolos de los valores, esculpidos en Blender (scripts/valores).
+ * Cada uno es una tira con 25 cuadros del objeto girando de lado a lado: aqui se
+ * mece despacio y, con raton, voltea a mirar el puntero.
  */
-const TRAZOS = {
-  corazon: [
-    'M208 135C190 108 170 90 144 90C104 90 74 122 74 162C74 232 150 285 208 324C266 285 342 232 342 162C342 122 312 90 272 90C246 90 226 108 208 135Z',
-  ],
-  ojo: [
-    'M50 192C88 130 140 103 198 103S308 130 350 192C308 255 256 283 198 283S88 255 50 192Z',
-    'M140 192a58 58 0 1 1 116 0a58 58 0 1 1-116 0Z',
-  ],
-  estrella: [
-    'M155 35H260L243 123H176Z',
-    'M176 37L196 123',
-    'M196 166H180a12 12 0 0 1-12-12v-19a12 12 0 0 1 12-12h58a12 12 0 0 1 12 12v19a12 12 0 0 1-12 12h-20',
-    'M196 170a11 20 0 1 1 22 0a11 20 0 1 1-22 0Z',
-    'M207 192L232 248L300 255L248 300L264 368L207 330L152 368L168 300L116 255L184 248Z',
-  ],
-  bombillo: [
-    'M172 298C172 245 131 238 131 190A84 84 0 0 1 299 190C299 238 258 245 258 298',
-    'M201 298V235H229V298',
-    'M201 235C180 236 174 215 190 213C201 212 201 224 201 235M229 235C250 236 256 215 240 213C229 212 229 224 229 235',
-    'M178 298h74a11 11 0 0 1 0 22h-74a11 11 0 0 1 0-22Z',
-    'M180 320c0 12 6 18 14 18h42c8 0 14-6 14-18',
-    'M192 338c2 12 10 19 23 19s21-7 23-19',
-    'M65 190h46M86 115l40 22M140 62l24 38M215 40v46M290 62l-24 38M345 115l-40 22M365 190h-46M345 265l-40-22M86 265l40-22',
-  ],
-  hoja: [
-    'M152 252C132 195 150 150 200 125C240 106 290 103 333 102C330 160 318 215 290 255C262 292 215 292 172 274',
-    'M100 296C160 296 196 262 214 214',
-  ],
-  manos: [
-    'M120 27L183 128L222 152L290 198L304 214L382 127',
-    'M222 152L320 27',
-    'M33 115L90 188L80 250V275L108 343L172 388L183 366',
-    'M80 240L33 290C45 302 62 302 80 296',
-    'M304 214C312 240 328 258 328 274C326 286 318 290 310 288',
-    'M288 250L310 288C306 308 294 316 282 312',
-    'M263 276L282 312C280 334 268 342 256 340',
-    'M238 306L256 340C254 370 236 380 214 374',
-    'M110 282L134 258C150 244 168 262 154 278L132 298C116 310 98 298 110 282Z',
-    'M136 306L166 270C182 256 204 274 192 292L166 322C150 334 126 322 136 306Z',
-    'M166 330L186 306C200 296 216 312 206 326L188 346C174 356 156 344 166 330Z',
-    'M188 354L206 336C218 326 234 340 224 354L210 370C198 380 178 368 188 354Z',
-  ],
-  huella: [
-    'M44 205A163 163 0 0 1 66 124',
-    'M77 107A163 163 0 0 1 190 43',
-    'M216 42A163 163 0 0 1 370 205',
-    'M67 205Q67 239 60 273M67 205A140 140 0 0 1 133 86',
-    'M164 72A140 140 0 0 1 328 135',
-    'M339 157A140 140 0 0 1 347 205L347 205Q347 254 340 302',
-    'M91 205Q91 252 75 298M91 205A116 116 0 0 1 256 100',
-    'M275 111A116 116 0 0 1 323 205L323 205Q323 268 308 332',
-    'M114 205Q114 262 92 320',
-    'M126 158A93 93 0 0 1 300 205L300 205Q300 279 278 353',
-    'M136 240Q130 288 110 335',
-    'M138 205A69 69 0 0 1 267 170',
-    'M276 205Q276 284 250 363',
-    'M151 285Q143 316 128 348',
-    'M161 260V205A46 46 0 0 1 188 163',
-    'M209 159A46 46 0 0 1 253 205V255',
-    'M246 280Q239 324 222 368',
-    'M176 285Q167 322 150 360',
-    'M185 262V205A22 22 0 0 1 229 205L229 205Q229 288 197 370',
-    'M207 205Q207 286 172 367',
-  ],
-};
+export const SIMBOLOS = ['corazon', 'ojo', 'estrella', 'bombillo', 'hoja', 'manos', 'huella'];
 
-export const SIMBOLOS = Object.keys(TRAZOS);
+const CUADROS = 25;
+const LADO = 256;
+const MITAD = (CUADROS - 1) / 2;
 
-export default function SimboloValor({ nombre, className = '' }) {
-  return (
-    <svg
-      viewBox="0 0 410 410"
-      aria-hidden="true"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="10"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-    >
-      {TRAZOS[nombre].map((d) => (
-        <path key={d} d={d} pathLength="1" data-trazo />
-      ))}
-    </svg>
-  );
+export default function SimboloValor({ nombre, orden = 0, quieto = false, className = '' }) {
+  const ref = useRef(null);
+
+  useEffect(() => {
+    const lienzo = ref.current;
+    const ctx = lienzo.getContext('2d');
+    const tira = new Image();
+    let lista = false;
+    let visible = false;
+    let puntero = null;
+    let giro = quieto ? 0 : -1;
+    let previo = null;
+
+    const pintar = () => {
+      const c = Math.min(CUADROS - 1, Math.max(0, MITAD + giro * MITAD));
+      if (previo !== null && Math.abs(c - previo) < 0.01) return;
+      previo = c;
+      const a = Math.floor(c);
+      const mezcla = c - a;
+      ctx.clearRect(0, 0, LADO, LADO);
+      ctx.globalAlpha = 1;
+      ctx.drawImage(tira, a * LADO, 0, LADO, LADO, 0, 0, LADO, LADO);
+      // Entre dos cuadros se funden: el giro se ve continuo.
+      if (mezcla > 0.02) {
+        ctx.globalAlpha = mezcla;
+        ctx.drawImage(tira, (a + 1) * LADO, 0, LADO, LADO, 0, 0, LADO, LADO);
+      }
+    };
+
+    const paso = (t, dt) => {
+      if (!lista || !visible) return;
+      let meta = 0.7 * Math.sin(t * 0.9 - orden * 0.55);
+      if (puntero !== null) {
+        const r = lienzo.getBoundingClientRect();
+        meta = Math.max(-1, Math.min(1, (puntero - r.left - r.width / 2) / (innerWidth * 0.3)));
+      }
+      giro += (meta - giro) * (1 - Math.exp(-dt / 260));
+      pintar();
+    };
+
+    tira.onload = () => {
+      lista = true;
+      pintar();
+    };
+
+    // La tira se pide poco antes de llegar; el giro solo corre a la vista.
+    const cerca = new IntersectionObserver(
+      ([e]) => {
+        if (!e.isIntersecting) return;
+        tira.src = `/valores/${nombre}.webp`;
+        cerca.disconnect();
+      },
+      { rootMargin: '900px 0px' }
+    );
+    const vista = new IntersectionObserver(([e]) => {
+      visible = e.isIntersecting;
+    });
+    cerca.observe(lienzo);
+    vista.observe(lienzo);
+
+    const zona = lienzo.closest('[data-valores]');
+    const mover = (e) => {
+      if (e.pointerType === 'mouse') puntero = e.clientX;
+    };
+    const salir = () => {
+      puntero = null;
+    };
+    if (!quieto) {
+      gsap.ticker.add(paso);
+      zona?.addEventListener('pointermove', mover);
+      zona?.addEventListener('pointerleave', salir);
+    }
+    return () => {
+      gsap.ticker.remove(paso);
+      zona?.removeEventListener('pointermove', mover);
+      zona?.removeEventListener('pointerleave', salir);
+      cerca.disconnect();
+      vista.disconnect();
+      tira.onload = null;
+    };
+  }, [nombre, orden, quieto]);
+
+  return <canvas ref={ref} width={LADO} height={LADO} aria-hidden="true" className={className} />;
 }
