@@ -531,11 +531,31 @@
 }
 @media (min-width: 768px) {
   [data-whatsapp-fijo][data-abierta='false']:not(:hover, :focus-visible) .capsula {
-    clip-path: inset(0 0 0 calc(100% - 3.75rem) round 999px);
+    clip-path: inset(0 0 0 calc(100% - 3rem) round 999px);
   }
   [data-whatsapp-fijo][data-abierta='false']:not(:hover, :focus-visible) .capsula-texto {
     opacity: 0;
     transform: translateX(1.25rem);
+  }
+}
+
+/* Barra de navegacion: capsula de vidrio oscuro que flota sobre la pagina. */
+.barra-flotante {
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  background: rgba(16, 16, 16, 0.72);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 12px 32px -12px rgba(0, 0, 0, 0.8);
+  transition: background-color 0.5s, border-color 0.5s, box-shadow 0.5s;
+}
+/* En movil, sobre la portada y con el menu abierto, solo queda el boton. */
+@media (max-width: 767px) {
+  .barra-libre {
+    border-color: transparent;
+    background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
   }
 }
 

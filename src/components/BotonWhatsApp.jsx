@@ -63,10 +63,10 @@ export default function BotonWhatsApp() {
         ver ? 'visible opacity-100' : 'invisible translate-y-4 opacity-0'
       }`}
     >
-      <span className={`capsula flex h-14 items-center rounded-full bg-ember text-void md:h-[3.75rem] ${ver ? 'pointer-events-auto' : ''}`}>
-        <span className="capsula-texto hidden whitespace-nowrap pl-6 text-base font-medium md:block">{c.boton}</span>
-        <span className="grid h-14 w-14 shrink-0 place-items-center md:h-[3.75rem] md:w-[3.75rem]">
-          <WhatsAppMarca className="h-7 w-7" />
+      <span className={`capsula flex h-12 items-center rounded-full bg-ember text-void ${ver ? 'pointer-events-auto' : ''}`}>
+        <span className="capsula-texto hidden whitespace-nowrap pl-5 text-sm font-medium md:block">{c.boton}</span>
+        <span className="grid h-12 w-12 shrink-0 place-items-center">
+          <WhatsAppMarca className="h-6 w-6" />
         </span>
       </span>
     </a>

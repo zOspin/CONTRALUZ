@@ -132,7 +132,7 @@ export default function SelectorIdioma({ vertical = false, className = '' }) {
       {/* La lista: debajo en el navbar; a la izquierda, hacia arriba, en el movil. */}
       <div
         className={`absolute z-[80] ${
-          vertical ? 'bottom-0 right-full mr-2' : 'right-0 top-full pt-1'
+          vertical ? 'bottom-0 right-full mr-2' : 'right-0 top-full pt-3'
         } transition-[opacity,transform] duration-300 ease-cine ${
           abierto
             ? 'translate-x-0 translate-y-0 opacity-100'
@@ -144,7 +144,7 @@ export default function SelectorIdioma({ vertical = false, className = '' }) {
         <ul
           role="menu"
           aria-label={t.language}
-          className="min-w-[10.5rem] border border-white/10 bg-void/95 py-1.5 backdrop-blur-md"
+          className="min-w-[10.5rem] overflow-hidden rounded-2xl border border-white/10 bg-void/95 py-1.5 backdrop-blur-md"
         >
           {IDIOMAS.map((o, i) => {
             const activo = o.code === lang;
