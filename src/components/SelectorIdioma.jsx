@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { IDIOMAS, useLang, UI } from '../context/LanguageContext';
+import Bandera from './Bandera';
 
 /**
- * Selector de idioma: muestra el idioma actual (ES ▾) y despliega la lista.
+ * Selector de idioma: muestra la bandera del idioma actual y despliega la lista.
  *
  * - Con mouse se abre al pasar por encima y se cierra al salir.
  * - Con clic, toque o teclado (Enter / espacio / flecha abajo) tambien abre;
@@ -111,13 +112,13 @@ export default function SelectorIdioma({ vertical = false, className = '' }) {
         onClick={() => setAbierto((v) => !v)}
         onKeyDown={teclaBoton}
         data-cursor="hover"
-        className={`inline-flex items-center uppercase transition-colors duration-400 ${
+        className={`inline-flex items-center transition-colors duration-400 ${
           vertical
-            ? 'h-11 w-11 flex-col justify-center gap-1 font-mono text-[0.6875rem] text-ember'
-            : 'min-h-[2.75rem] gap-1.5 text-[0.8125rem] text-bone'
+            ? 'h-11 w-11 flex-col justify-center gap-1.5 text-ember'
+            : 'min-h-[2.75rem] min-w-[2.75rem] justify-center gap-1.5 text-bone'
         }`}
       >
-        {lang}
+        <Bandera codigo={lang} className={vertical ? 'h-6 w-6' : 'h-[1.375rem] w-[1.375rem]'} />
         <svg
           aria-hidden="true"
           viewBox="0 0 10 6"
@@ -164,8 +165,14 @@ export default function SelectorIdioma({ vertical = false, className = '' }) {
                     activo ? 'text-bone' : 'text-smoke hover:text-bone'
                   }`}
                 >
-                  <span>{o.label}</span>
-                  <span aria-hidden="true" className="font-mono text-[0.625rem] uppercase tracking-wide text-smoke">
+                  <span className="flex items-center gap-3">
+                    <Bandera codigo={o.code} />
+                    {o.label}
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="font-mono text-[0.625rem] uppercase tracking-wide text-smoke"
+                  >
                     {o.code}
                   </span>
                 </button>

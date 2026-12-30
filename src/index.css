@@ -531,7 +531,7 @@
 }
 @media (min-width: 768px) {
   [data-whatsapp-fijo][data-abierta='false']:not(:hover, :focus-visible) .capsula {
-    clip-path: inset(0 0 0 calc(100% - 3rem) round 999px);
+    clip-path: inset(0 0 0 calc(100% - 2.5rem) round 999px);
   }
   [data-whatsapp-fijo][data-abierta='false']:not(:hover, :focus-visible) .capsula-texto {
     opacity: 0;

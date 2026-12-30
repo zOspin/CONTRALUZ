@@ -1,19 +1,19 @@
-import { useEffect, useRef, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
-import gsap from "gsap";
-import { useReducedMotion } from "../hooks/useMedia";
-import { useLang, UI } from "../context/LanguageContext";
-import InstagramLink from "./InstagramLink";
-import Redes from "./Redes";
-import SelectorIdioma from "./SelectorIdioma";
-import { EMAIL } from "../data/contacto";
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import gsap from 'gsap';
+import { useMediaQuery, useReducedMotion } from '../hooks/useMedia';
+import { useLang, UI } from '../context/LanguageContext';
+import InstagramLink from './InstagramLink';
+import Redes from './Redes';
+import SelectorIdioma from './SelectorIdioma';
+import { EMAIL } from '../data/contacto';
 
 // En el orden en que aparecen las secciones en la pagina.
 const LINKS = [
-  { key: "projects", href: "#proyectos", id: "proyectos" },
-  { key: "services", href: "#servicios", id: "servicios" },
-  { key: "studio", href: "#estudio", id: "estudio" },
-  { key: "contact", href: "#contacto", id: "contacto" },
+  { key: 'projects', href: '#proyectos', id: 'proyectos' },
+  { key: 'services', href: '#servicios', id: 'servicios' },
+  { key: 'studio', href: '#estudio', id: 'estudio' },
+  { key: 'contact', href: '#contacto', id: 'contacto' },
 ];
 
 /**
@@ -29,7 +29,7 @@ export default function Navbar({ lenisRef }) {
   const overlay = useRef(null);
   const location = useLocation();
   const navigate = useNavigate();
-  const isHome = location.pathname === "/";
+  const isHome = location.pathname === '/';
   const reduced = useReducedMotion();
   const [activa, setActiva] = useState(null); // seccion visible (solo home)
 
@@ -39,9 +39,7 @@ export default function Navbar({ lenisRef }) {
       setActiva(null);
       return;
     }
-    const secciones = LINKS.map((l) => document.getElementById(l.id)).filter(
-      Boolean,
-    );
+    const secciones = LINKS.map((l) => document.getElementById(l.id)).filter(Boolean);
     if (!secciones.length) return;
     const io = new IntersectionObserver(
       (entries) => {
@@ -51,7 +49,7 @@ export default function Navbar({ lenisRef }) {
         });
       },
       // Franja central de la pantalla: activa la seccion que la cruza.
-      { rootMargin: "-45% 0px -50% 0px" },
+      { rootMargin: '-45% 0px -50% 0px' }
     );
     secciones.forEach((el) => io.observe(el));
     return () => io.disconnect();
@@ -60,8 +58,8 @@ export default function Navbar({ lenisRef }) {
   useEffect(() => {
     const onScroll = () => setPasada(window.scrollY > window.innerHeight * 0.6);
     onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
   // Bloquear scroll con Lenis (no con body overflow, que rompe Lenis).
@@ -82,7 +80,7 @@ export default function Navbar({ lenisRef }) {
     if (reduced) {
       gsap.set(el, {
         autoAlpha: open ? 1 : 0,
-        pointerEvents: open ? "auto" : "none",
+        pointerEvents: open ? 'auto' : 'none',
       });
       return;
     }
@@ -90,28 +88,27 @@ export default function Navbar({ lenisRef }) {
     let tl;
     if (open) {
       tl = gsap.timeline();
-      tl.set(el, { pointerEvents: "auto", visibility: "visible" })
-        .to(el, { autoAlpha: 1, duration: 0.45, ease: "power2.out" })
+      tl.set(el, { pointerEvents: 'auto', visibility: 'visible' })
+        .to(el, { autoAlpha: 1, duration: 0.45, ease: 'power2.out' })
         .fromTo(
-          "[data-overlay-link]",
+          '[data-overlay-link]',
           { yPercent: 110, opacity: 0 },
           {
             yPercent: 0,
             opacity: 1,
             duration: 0.7,
             stagger: 0.06,
-            ease: "power3.out",
+            ease: 'power3.out',
           },
-          "-=0.2",
+          '-=0.2'
         );
     } else {
       tl = gsap.timeline();
       tl.to(el, {
         autoAlpha: 0,
         duration: 0.4,
-        ease: "power2.in",
-        onComplete: () =>
-          gsap.set(el, { pointerEvents: "none", visibility: "hidden" }),
+        ease: 'power2.in',
+        onComplete: () => gsap.set(el, { pointerEvents: 'none', visibility: 'hidden' }),
       });
     }
     return () => tl?.kill();
@@ -126,13 +123,15 @@ export default function Navbar({ lenisRef }) {
 
     // Cada seccion queda en el historial: "atras" devuelve a donde se estaba. El
     // scroll lo hace Home al ver `state.a`.
-    navigate("/", {
+    navigate('/', {
       state: { a: id },
       replace: isHome && location.state?.a === id,
     });
   };
 
   const conMarca = !isHome || pasada;
+  const movil = useMediaQuery('(max-width: 767px)');
+  const marcaOculta = movil && !conMarca;
   // Ya en el inicio, el nombre sube a la portada.
   const irInicio = (e) => {
     if (!isHome) return;
@@ -149,22 +148,23 @@ export default function Navbar({ lenisRef }) {
         // overlay tapaba el boton de cerrar y no habia forma de salir.
         // En movil deja libre la barra lateral.
         className={`pt-safe pointer-events-none fixed left-3 right-[3.75rem] top-3 md:inset-x-6 ${
-          open ? "z-[91]" : "z-40"
+          open ? 'z-[91]' : 'z-40'
         }`}
       >
         <nav
+          // En PC mide lo que mide su contenido, con el menu siempre al centro.
           // Sobre la portada, en movil solo queda el boton del menu.
-          className={`barra-flotante pointer-events-auto relative mx-auto flex h-[3.25rem] max-w-[60rem] items-center justify-between rounded-full pl-5 pr-4 md:h-14 md:pl-7 md:pr-5 ${
-            conMarca && !open ? "" : "barra-libre"
+          className={`barra-flotante pointer-events-auto relative mx-auto flex h-[3.25rem] items-center justify-between rounded-full pl-5 pr-4 md:grid md:h-12 md:w-fit md:grid-cols-[1fr_auto_1fr] md:gap-7 md:px-5 lg:gap-9 ${
+            conMarca && !open ? '' : 'barra-libre'
           }`}
           aria-label={t.nav}
         >
-          {/* En la portada manda el logo grande; al pasarla, este lleva al inicio. */}
+          {/* Lleva al inicio. En movil, sobre la portada manda el logo grande. */}
           <Link
             to="/"
             onClick={irInicio}
-            inert={conMarca ? undefined : ""}
-            className={`block py-2 transition-opacity duration-500 ${conMarca ? "opacity-100" : "opacity-0"} font-display text-[0.8125rem] font-semibold tracking-[0.02em] text-bone`}
+            inert={marcaOculta ? '' : undefined}
+            className={`block py-2 transition-opacity duration-500 ${marcaOculta ? 'opacity-0' : 'opacity-100'} font-display text-[0.8125rem] font-semibold tracking-[0.02em] text-bone`}
             aria-label="CONTRA/LUZ — inicio"
             data-cursor="hover"
           >
@@ -172,10 +172,7 @@ export default function Navbar({ lenisRef }) {
           </Link>
 
           {/* Escritorio: secciones al centro como texto simple, idioma a la derecha. */}
-          <ul
-            data-menu
-            className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-7 md:flex lg:gap-10"
-          >
+          <ul data-menu className="hidden items-center gap-7 md:flex lg:gap-10">
             {LINKS.map((l) => {
               const actual = activa === l.id;
               return (
@@ -183,9 +180,9 @@ export default function Navbar({ lenisRef }) {
                   <a
                     href={l.href}
                     onClick={(e) => handleLink(e, l.id)}
-                    aria-current={actual ? "location" : undefined}
+                    aria-current={actual ? 'location' : undefined}
                     className={`group relative inline-flex min-h-[44px] items-center text-[0.8125rem] transition-colors duration-400 hover:text-bone ${
-                      actual ? "text-bone" : "text-bone/70"
+                      actual ? 'text-bone' : 'text-bone/70'
                     }`}
                     data-cursor="hover"
                   >
@@ -193,7 +190,7 @@ export default function Navbar({ lenisRef }) {
                     <span
                       aria-hidden="true"
                       className={`absolute bottom-2.5 left-0 h-px w-full origin-left bg-bone transition-transform duration-500 ease-cine group-hover:scale-x-100 ${
-                        actual ? "scale-x-100" : "scale-x-0"
+                        actual ? 'scale-x-100' : 'scale-x-0'
                       }`}
                     />
                   </a>
@@ -201,7 +198,7 @@ export default function Navbar({ lenisRef }) {
               );
             })}
           </ul>
-          <div className="ml-auto hidden items-center gap-2 md:flex">
+          <div className="hidden items-center gap-1 justify-self-end md:flex">
             <Redes iconClassName="h-6 w-6" colorClassName="text-bone/85" />
             <SelectorIdioma />
           </div>
@@ -218,12 +215,12 @@ export default function Navbar({ lenisRef }) {
             <span className="relative block h-3.5 w-8">
               <span
                 className={`absolute left-0 block h-px w-full bg-bone transition-all duration-400 ease-cine ${
-                  open ? "top-1.5 rotate-45" : "top-0"
+                  open ? 'top-1.5 rotate-45' : 'top-0'
                 }`}
               />
               <span
                 className={`absolute left-0 block h-px w-full bg-bone transition-all duration-400 ease-cine ${
-                  open ? "top-1.5 -rotate-45" : "top-3"
+                  open ? 'top-1.5 -rotate-45' : 'top-3'
                 }`}
               />
             </span>
@@ -235,7 +232,7 @@ export default function Navbar({ lenisRef }) {
         ref={overlay}
         id="menu-movil"
         className="fixed inset-0 z-overlay bg-void md:hidden"
-        style={{ visibility: "hidden", opacity: 0, pointerEvents: "none" }}
+        style={{ visibility: 'hidden', opacity: 0, pointerEvents: 'none' }}
         aria-hidden={!open}
       >
         <div className="rule-grid" aria-hidden="true">

@@ -13,7 +13,8 @@ cursivas.
 El único color permitido es `rojo` (#d9102b). Era el de los pines del mapa, que ya
 no está en la web; hoy solo lo lleva la antena de Lux, el asistente en pausa.
 La excepción, pedida por el estudio, es el amarillo de dos símbolos de Valores: la
-luz del bombillo y la estrella (`scripts/valores/render.py`).
+luz del bombillo y la estrella (`scripts/valores/render.py`). También van a color las banderas del
+selector de idioma (`src/components/Bandera.jsx`).
 Si agregas un color, pregúntate si pertenece al concepto
 (luz y sombra) o si es decoración. Este sitio no admite colores decorativos.
 
